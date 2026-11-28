@@ -18,6 +18,52 @@ import {
   searchTerms,
 } from "@/lib/presetSearch"
 import { IconX } from "@tabler/icons-react"
+import { VirtualPresetList } from "@/components/wizard/common/VirtualPresetList"
+
+type ProSimPreset = SearchablePreset & {
+  CanWrite: boolean
+  CanRead: boolean
+  DataType: string
+  DataUnit: string
+}
+
+type ProSimPresetListItemProps = {
+  preset: ProSimPreset
+  isSelected: boolean
+  setSelectedPreset: (preset: ProSimPreset | null) => void
+}
+
+const ProSimPresetListItem = ({
+  preset,
+  isSelected,
+  setSelectedPreset,
+}: ProSimPresetListItemProps) => {
+  return (
+    <div
+      role="listitem"
+      className={cn(
+        "bg-accent/25 hover:bg-accent/50 border-background flex cursor-pointer flex-row justify-between gap-2 rounded-md border-2 px-2 pt-0.5 pb-1.5",
+        isSelected && "bg-primary/20 border-primary border-2",
+      )}
+      onClick={() => setSelectedPreset(preset)}
+    >
+      <div className="flex w-2/3 flex-col">
+        <div className="text-sm font-semibold">{preset.description}</div>
+        <div className="text-muted-foreground truncate text-sm">
+          {preset.code}
+        </div>
+      </div>
+      <div className="flex w-1/3 flex-col">
+        <div className="text-muted-foreground truncate text-right text-sm">
+          {preset.DataType}
+        </div>
+        <div className="text-muted-foreground truncate text-right text-xs">
+          {preset.DataUnit}
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export type ProSimDataRefPanelProps = {
   mode: ConfigItemType
@@ -100,6 +146,13 @@ const ProSimPresetListPanel = ({
     })
   }
 
+  const setSelectedPreset = (preset: ProSimPreset | null) => {
+    if (selectedPreset && preset) {
+      onPresetChange({
+        ...selectedPreset,
+      })
+    }
+  }
   return (
     <WizardSection>
       <SectionHeadline
@@ -143,47 +196,16 @@ const ProSimPresetListPanel = ({
               </Button>
             )}
           </div>
+
           {filteredPresets.length > 0 ? (
-            <div className="relative flex max-h-64 flex-0 flex-col overflow-x-hidden overflow-y-auto pr-3">
-              {filteredPresets.map((preset, index) => {
-                const isSelected = preset.code === selectedPreset?.Name
-                return (
-                  <div
-                    key={index}
-                    onClick={() =>
-                      onPresetChange({
-                        Name: preset.code,
-                        Description: preset.description,
-                        CanWrite: preset.CanWrite,
-                        CanRead: preset.CanRead,
-                        DataType: preset.DataType,
-                        DataUnit: preset.DataUnit,
-                      } as ProSimDataRefDefinition)
-                    }
-                    className={cn(
-                      "hover:bg-secondary flex cursor-pointer flex-row items-center gap-4 rounded p-2",
-                      isSelected ? "bg-secondary" : "",
-                    )}
-                  >
-                    <div className="flex w-2/3 flex-col">
-                      <div className="text-sm font-semibold">
-                        {preset.description}
-                      </div>
-                      <div className="text-muted-foreground truncate text-sm">
-                        {preset.code}
-                      </div>
-                    </div>
-                    <div className="flex w-1/3 flex-col">
-                      <div className="text-muted-foreground truncate text-right text-sm">
-                        {preset.DataType}
-                      </div>
-                      <div className="text-muted-foreground truncate text-right text-xs">
-                        {preset.DataUnit}
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
+            <div className="-mt-3 flex flex-col gap-2">
+              <VirtualPresetList<ProSimPreset>
+                presets={filteredPresets}
+                selectedId={selectedPath}
+                getPresetId={(preset) => preset.code!}
+                setSelectedPreset={(preset) => setSelectedPreset(preset)}
+                presetListItem={ProSimPresetListItem}
+              />
             </div>
           ) : (
             <div className="text-muted-foreground text-sm">
