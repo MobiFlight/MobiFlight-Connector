@@ -6827,6 +6827,55 @@ test.describe("Input Config Wizard - ProSim Input Action Panel", () => {
     await expect(actionEditor.locator("#path")).toHaveValue("aircraft.heading")
   })
 
+  test("Search results are sorted by relevance", async ({
+    configListPage,
+    page,
+  }) => {
+    const actionDialog = await openWizardAndReturnActionPanel(
+      configListPage,
+      page,
+      13,
+    )
+    await actionDialog
+      .getByRole("button", { name: "Edit On Press Action" })
+      .click()
+    const actionEditor = page.getByTestId("action-editor")
+
+    await configListPage.mobiFlightPage.publishMessage({
+      key: "ProSimDataRefDefinitionUpdate",
+      payload: {
+        DataRefs: {
+          "mcp.heading": {
+            Name: "mcp.heading",
+            Description: "Autopilot Course",
+            CanRead: true,
+            CanWrite: true,
+            DataType: "int",
+            DataUnit: "degrees",
+          },
+          "heading.bug": {
+            Name: "heading.bug",
+            Description: "Heading Bug",
+            CanRead: true,
+            CanWrite: true,
+            DataType: "int",
+            DataUnit: "degrees",
+          },
+        },
+      },
+    })
+
+    const items = actionEditor.getByRole("listitem")
+    // default order is by description
+    await expect(items.first()).toContainText("Autopilot Course")
+
+    // a match in the description ranks above a match in the path
+    await actionEditor.getByPlaceholder("Filter presets").fill("heading")
+    await expect(items).toHaveCount(2)
+    await expect(items.first()).toContainText("Heading Bug")
+    await expect(items.last()).toContainText("Autopilot Course")
+  })
+
   test("Newly created ProSim Input Action config values are saved correctly", async ({
     configListPage,
     page,

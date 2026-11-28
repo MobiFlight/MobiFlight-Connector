@@ -105,7 +105,11 @@ const ProSimPresetListPanel = ({
   const matchesSearch = (p: ProSimPreset) =>
     terms.length === 0 || (relevance.get(p) ?? 0) > 0
 
-  const filteredPresets = validPresets.filter(matchesSearch)
+  // search results are sorted by relevance, the stable sort keeps
+  // the default order for presets of equal relevance
+  const filteredPresets = validPresets
+    .filter(matchesSearch)
+    .sort((a, b) => (relevance.get(b) ?? 0) - (relevance.get(a) ?? 0))
 
   const refreshPresets = () => {
     publish({
