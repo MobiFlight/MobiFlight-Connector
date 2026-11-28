@@ -6824,9 +6824,7 @@ test.describe("Input Config Wizard - ProSim Input Action Panel", () => {
     await expect(actionEditor.getByText("Autopilot Altitude")).not.toBeVisible()
     // Clicking a preset updates the path
     await actionEditor.getByText("Aircraft Heading").click()
-    await expect(actionEditor.locator("#path")).toContainText(
-      "aircraft.heading",
-    )
+    await expect(actionEditor.locator("#path")).toHaveValue("aircraft.heading")
   })
 
   test("Newly created ProSim Input Action config values are saved correctly", async ({
@@ -6881,7 +6879,7 @@ test.describe("Input Config Wizard - ProSim Input Action Panel", () => {
 
     const pathValue = actionEditor.getByTestId("prosim-path")
     await expect(pathValue).toBeVisible()
-    await expect(pathValue).toHaveText("aircraft.heading")
+    await expect(pathValue).toHaveValue("aircraft.heading")
 
     const parameterInput = actionEditor.getByLabel("Parameter")
     await expect(parameterInput).toBeVisible()

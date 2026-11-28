@@ -20,12 +20,8 @@ import {
 import { IconX } from "@tabler/icons-react"
 import { VirtualPresetList } from "@/components/wizard/common/VirtualPresetList"
 
-type ProSimPreset = SearchablePreset & {
-  CanWrite: boolean
-  CanRead: boolean
-  DataType: string
-  DataUnit: string
-}
+// A ProSim DataRef with the fields the shared preset search reads
+type ProSimPreset = ProSimDataRefDefinition & SearchablePreset
 
 type ProSimPresetListItemProps = {
   preset: ProSimPreset
@@ -48,9 +44,9 @@ const ProSimPresetListItem = ({
       onClick={() => setSelectedPreset(preset)}
     >
       <div className="flex w-2/3 flex-col">
-        <div className="text-sm font-semibold">{preset.description}</div>
+        <div className="text-sm font-semibold">{preset.Description}</div>
         <div className="text-muted-foreground truncate text-sm">
-          {preset.code}
+          {preset.Name}
         </div>
       </div>
       <div className="flex w-1/3 flex-col">
@@ -79,40 +75,22 @@ const ProSimPresetListPanel = ({
   const { t } = useTranslation("wizard")
   const { dataRefs } = useProSimDataRefStore()
   const { publish } = messageExchange
-  const selectedPreset = selectedPath ? dataRefs[selectedPath] : null
 
   const [filter, setFilter] = useState({
     search: "",
   })
 
   // same default order as HubHop, sorted once and not on every render
-  const validPresets = useMemo(() => {
-    const data = Object.values(dataRefs)
-      // first filter all irrelevant presets based on mode
-      .filter((preset) => {
-        if (mode === "InputConfigItem" && !preset.CanWrite) return false
-        if (mode === "OutputConfigItem" && !preset.CanRead) return false
-        return true
-      })
-      // then map to searchable preset format
-      .map((preset) => {
-        return {
-          label: preset.Description,
-          code: preset.Name,
-          description: preset.Description,
-          CanWrite: preset.CanWrite,
-          CanRead: preset.CanRead,
-          DataType: preset.DataType,
-          DataUnit: preset.DataUnit,
-        } as SearchablePreset & {
-          CanWrite: boolean
-          CanRead: boolean
-          DataType: string
-          DataUnit: string
-        }
-      })
-    return [...data].sort(comparePresets)
-  }, [mode, dataRefs])
+  const validPresets = useMemo(
+    () =>
+      Object.values(dataRefs)
+        .filter((d) => (mode === "InputConfigItem" ? d.CanWrite : d.CanRead))
+        .map(
+          (d): ProSimPreset => ({ ...d, label: d.Description, code: d.Name }),
+        )
+        .sort(comparePresets),
+    [mode, dataRefs],
+  )
 
   const presetsAvailable = validPresets.length > 0
 
@@ -124,18 +102,10 @@ const ProSimPresetListPanel = ({
       : [],
   )
 
-  const matchesSearch = (
-    p: SearchablePreset & {
-      CanWrite: boolean
-      CanRead: boolean
-      DataType: string
-      DataUnit: string
-    },
-  ) => terms.length === 0 || (relevance.get(p) ?? 0) > 0
+  const matchesSearch = (p: ProSimPreset) =>
+    terms.length === 0 || (relevance.get(p) ?? 0) > 0
 
-  const filteredPresets = validPresets.filter((p) => {
-    return matchesSearch(p)
-  })
+  const filteredPresets = validPresets.filter(matchesSearch)
 
   const refreshPresets = () => {
     publish({
@@ -146,13 +116,6 @@ const ProSimPresetListPanel = ({
     })
   }
 
-  const setSelectedPreset = (preset: ProSimPreset | null) => {
-    if (selectedPreset && preset) {
-      onPresetChange({
-        ...selectedPreset,
-      })
-    }
-  }
   return (
     <WizardSection>
       <SectionHeadline
@@ -202,8 +165,8 @@ const ProSimPresetListPanel = ({
               <VirtualPresetList<ProSimPreset>
                 presets={filteredPresets}
                 selectedId={selectedPath}
-                getPresetId={(preset) => preset.code!}
-                setSelectedPreset={(preset) => setSelectedPreset(preset)}
+                getPresetId={(preset) => preset.Name}
+                setSelectedPreset={(preset) => preset && onPresetChange(preset)}
                 presetListItem={ProSimPresetListItem}
               />
             </div>
