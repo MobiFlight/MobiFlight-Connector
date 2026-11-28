@@ -17,6 +17,7 @@ import {
   SearchablePreset,
   searchTerms,
 } from "@/lib/presetSearch"
+import { IconX } from "@tabler/icons-react"
 
 export type ProSimDataRefPanelProps = {
   mode: ConfigItemType
@@ -56,7 +57,7 @@ const ProSimPresetListPanel = ({
           CanWrite: preset.CanWrite,
           CanRead: preset.CanRead,
           DataType: preset.DataType,
-          DataUnit: preset.DataUnit
+          DataUnit: preset.DataUnit,
         } as SearchablePreset & {
           CanWrite: boolean
           CanRead: boolean
@@ -108,7 +109,7 @@ const ProSimPresetListPanel = ({
         )}
       />
       {presetsAvailable && (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
           <Input
             placeholder={t(
               "ConfigWizard.Input.InputActions.ProSimDataRef.FilterPresetsPlaceholder",
@@ -118,6 +119,30 @@ const ProSimPresetListPanel = ({
               setFilter((prev) => ({ ...prev, search: e.target.value }))
             }
           />
+          <div className="flex flex-row items-center justify-between">
+            <div role="status" className="px-2 py-2 text-sm">
+              {t("ConfigWizard.Input.InputActions.Common.PresetsFound", {
+                count: filteredPresets.length,
+              })}
+            </div>
+            {filteredPresets.length > 0 && filter.search && (
+              <Button
+                size={"sm"}
+                className="w-fit px-2 py-0"
+                variant="ghost"
+                onClick={() =>
+                  setFilter({
+                    search: "",
+                  })
+                }
+              >
+                <IconX />
+                <span className="py-0 text-sm">
+                  {t("Dialog.General.ResetFilters")}
+                </span>
+              </Button>
+            )}
+          </div>
           {filteredPresets.length > 0 ? (
             <div className="relative flex max-h-64 flex-0 flex-col overflow-x-hidden overflow-y-auto pr-3">
               {filteredPresets.map((preset, index) => {
@@ -140,14 +165,21 @@ const ProSimPresetListPanel = ({
                       isSelected ? "bg-secondary" : "",
                     )}
                   >
-                    <div className="w-1/2 text-sm font-semibold">
-                      {preset.description}
+                    <div className="flex w-2/3 flex-col">
+                      <div className="text-sm font-semibold">
+                        {preset.description}
+                      </div>
+                      <div className="text-muted-foreground truncate text-sm">
+                        {preset.code}
+                      </div>
                     </div>
-                    <div className="text-muted-foreground w-1/4 truncate text-sm">
-                      {preset.code}
-                    </div>
-                    <div className="text-muted-foreground w-1/4 truncate text-xs">
-                      {preset.DataType}
+                    <div className="flex w-1/3 flex-col">
+                      <div className="text-muted-foreground truncate text-right text-sm">
+                        {preset.DataType}
+                      </div>
+                      <div className="text-muted-foreground truncate text-right text-xs">
+                        {preset.DataUnit}
+                      </div>
                     </div>
                   </div>
                 )
