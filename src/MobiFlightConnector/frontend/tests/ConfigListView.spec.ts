@@ -1061,6 +1061,47 @@ test.describe("Filter toolbar tests", () => {
     }
   })
 
+  test("Confirm `Names` filter toolbar uses controller device labels", async ({
+    configListPage,
+    page,
+  }) => {
+    // Arrange
+    await configListPage.gotoPage()
+    await configListPage.initControllerDefinitions()
+    await configListPage.mobiFlightPage.initWithTestData()
+    const rows = page.locator("tbody tr")
+    const clearFilterOption = page.getByRole("option", {
+      name: "Clear filters",
+    })
+
+    // Raw names "Button 1" (joystick), "Button 21" (joystick) and "CC 1_0" (midi)
+    // are offered with the labels from the controller definitions.
+    const deviceLabels = [
+      ["Line-Select-Key 1L", "MCDU - L1"],
+      ["Mode - ALT", "AP Knob - ALT"],
+      ["Button 1", "COM2 MIC"],
+    ] as Array<[string, string]>
+
+    // Act
+    await page.getByRole("button", { name: "Names" }).click()
+
+    // Assert
+    for (const [deviceLabel, configName] of deviceLabels) {
+      await page.getByRole("option", { name: deviceLabel, exact: true }).click()
+      await expect(rows).toHaveCount(1)
+      await expect(rows.first()).toContainText(configName)
+      await clearFilterOption.click()
+      await expect(rows).toHaveCount(16)
+    }
+
+    await expect(
+      page.getByRole("option", { name: "Button 21", exact: true }),
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole("option", { name: "CC 1_0", exact: true }),
+    ).toHaveCount(0)
+  })
+
   test("Confirm filter toolbar reset is working on Project change", async ({
     configListPage,
     page,

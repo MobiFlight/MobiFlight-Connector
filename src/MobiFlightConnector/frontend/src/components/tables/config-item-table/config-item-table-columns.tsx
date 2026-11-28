@@ -15,6 +15,8 @@ import {
 } from "./items"
 import ConfigItemTableFinalValueCell from "./items/ConfigItemTableFinalValueCell"
 import { Controller } from "@/types/controller"
+import { useControllerDefinitionsStore } from "@/stores/definitionStore"
+import { getDeviceFilterLabel } from "./deviceFilterLabel"
 
 export const columns: ColumnDef<IConfigItem>[] = [
   {
@@ -90,10 +92,14 @@ export const columns: ColumnDef<IConfigItem>[] = [
     cell: ConfigItemTableDeviceCell,
     filterFn: (row, _, value) => {
       const item = row.original as IConfigItem
-      const name =
-        (item.Device as IDeviceConfig)?.Name ??
-        (!isEmpty(item.Device?.Name) ? item.Device?.Name : "-")
-      return value.includes(name)
+      const { JoystickDefinitions, MidiControllerDefinitions } =
+        useControllerDefinitionsStore.getState()
+      const label = getDeviceFilterLabel(
+        item,
+        JoystickDefinitions,
+        MidiControllerDefinitions,
+      )
+      return value.includes(label)
     },
   },
   {
