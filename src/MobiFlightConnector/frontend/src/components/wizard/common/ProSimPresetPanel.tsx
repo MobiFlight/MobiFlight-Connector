@@ -76,7 +76,7 @@ export const ProSimPresetPanel = <T,>({
           </Label>
           <Input
             id="path"
-            className="rounded border p-2 font-mono text-sm"
+            className="rounded border p-2 font-mono text-sm wrap-break-word"
             data-testid="prosim-path"
             onChange={(e) =>
               onConfigChange?.(adapter.withCode(config, e.target.value))
@@ -85,6 +85,7 @@ export const ProSimPresetPanel = <T,>({
               "ConfigWizard.Input.InputActions.ProSim.PathPlaceholder",
             )}
             value={path ?? ""}
+            spellCheck={false}
           ></Input>
         </div>
         {adapter.mode === "InputConfigItem" && (
@@ -99,6 +100,7 @@ export const ProSimPresetPanel = <T,>({
                 "ConfigWizard.Input.InputActions.ProSim.ParameterPlaceholder",
               )}
               value={value ?? ""}
+              spellCheck={false}
               onChange={(e) =>
                 onConfigChange?.(adapter.withValue(config, e.target.value))
               }
