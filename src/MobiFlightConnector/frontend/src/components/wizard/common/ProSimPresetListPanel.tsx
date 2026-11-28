@@ -40,18 +40,18 @@ const ProSimPresetListItem = ({
       )}
       onClick={() => setSelectedPreset(preset)}
     >
-      <div className="flex w-2/3 flex-col">
+      <div className="flex w-1/2 flex-col">
         <div className="text-sm font-semibold">{preset.Description}</div>
         <div className="text-muted-foreground truncate text-sm">
-          {preset.Name}
+          {preset.DataUnit}
         </div>
       </div>
-      <div className="flex w-1/3 flex-col">
+      <div className="flex w-1/2 flex-col">
+        <div className="truncate text-right text-sm">
+          {preset.Name}
+        </div>
         <div className="text-muted-foreground truncate text-right text-sm">
           {preset.DataType}
-        </div>
-        <div className="text-muted-foreground truncate text-right text-xs">
-          {preset.DataUnit}
         </div>
       </div>
     </div>
@@ -162,7 +162,7 @@ const ProSimPresetListPanel = ({
           </div>
 
           {filteredPresets.length > 0 ? (
-            <div className="-mt-3 flex flex-col gap-2">
+            <div className="flex flex-col gap-2">
               <VirtualPresetList<ProSimPreset>
                 presets={filteredPresets}
                 selectedId={selectedPath}
