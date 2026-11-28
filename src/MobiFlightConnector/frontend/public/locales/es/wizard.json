@@ -498,6 +498,7 @@
             "Description": "Selecciona un preset para configurar tus acciones de entrada."
           },
           "PathLabel": "Ruta",
+          "PathPlaceholder": "Ingresa la ruta para DataRef, o selecciona un preset arriba",
           "NoPresetSelected": "No hay preset seleccionado",
           "ParameterLabel": "Parámetro (opcional)",
           "ParameterPlaceholder": "Establecer parámetro (opcional)",

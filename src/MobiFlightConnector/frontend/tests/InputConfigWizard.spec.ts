@@ -6775,6 +6775,27 @@ test.describe("Input Config Wizard - ProSim Input Action Panel", () => {
     await expect(actionPanel.getByText("$", { exact: true })).toBeVisible()
   })
 
+  test("Summary shows a hint when no path is set", async ({
+    configListPage,
+    page,
+  }) => {
+    const actionPanel = await openWizardAndReturnActionPanel(
+      configListPage,
+      page,
+      13,
+    )
+    await actionPanel
+      .getByRole("button", { name: "Edit On Press Action" })
+      .click()
+
+    const actionEditor = page.getByTestId("action-editor")
+    await actionEditor.getByTestId("prosim-path").fill("")
+    await page.getByRole("button", { name: "Done" }).click()
+    await expect(actionEditor).not.toBeVisible()
+
+    await expect(actionPanel.getByText("No preset selected")).toBeVisible()
+  })
+
   test("With presets loaded: filter and select updates the path", async ({
     configListPage,
     page,
