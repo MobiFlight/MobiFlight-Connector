@@ -283,7 +283,7 @@ const PresetPanel = ({
               selectedId={selectedPresetId}
               getPresetId={(preset) => preset.id}
               setSelectedPreset={setSelectedPreset}
-              presetListItem={PresetListItem}
+              ListItem={PresetListItem}
             />
           )}
         </div>

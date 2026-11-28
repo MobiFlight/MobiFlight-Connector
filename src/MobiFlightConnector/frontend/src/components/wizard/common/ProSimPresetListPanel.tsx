@@ -18,22 +18,19 @@ import {
   searchTerms,
 } from "@/lib/presetSearch"
 import { IconX } from "@tabler/icons-react"
-import { VirtualPresetList } from "@/components/wizard/common/VirtualPresetList"
+import {
+  PresetListItemProps,
+  VirtualPresetList,
+} from "@/components/wizard/common/VirtualPresetList"
 
 // A ProSim DataRef with the fields the shared preset search reads
 type ProSimPreset = ProSimDataRefDefinition & SearchablePreset
-
-type ProSimPresetListItemProps = {
-  preset: ProSimPreset
-  isSelected: boolean
-  setSelectedPreset: (preset: ProSimPreset | null) => void
-}
 
 const ProSimPresetListItem = ({
   preset,
   isSelected,
   setSelectedPreset,
-}: ProSimPresetListItemProps) => {
+}: PresetListItemProps<ProSimPreset>) => {
   return (
     <div
       role="listitem"
@@ -171,7 +168,7 @@ const ProSimPresetListPanel = ({
                 selectedId={selectedPath}
                 getPresetId={(preset) => preset.Name}
                 setSelectedPreset={(preset) => preset && onPresetChange(preset)}
-                presetListItem={ProSimPresetListItem}
+                ListItem={ProSimPresetListItem}
               />
             </div>
           ) : (

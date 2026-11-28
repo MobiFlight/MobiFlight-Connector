@@ -1,19 +1,21 @@
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useVirtualizer } from "@tanstack/react-virtual"
-import { ReactNode, useCallback, useEffect, useRef } from "react"
+import { ComponentType, useCallback, useEffect, useRef } from "react"
 
 const SCROLL_INTO_VIEW_TIMEOUT = 800
+
+export type PresetListItemProps<T> = {
+  preset: T
+  isSelected: boolean
+  setSelectedPreset: (preset: T | null) => void
+}
 
 type VirtualPresetListProps<T> = {
   presets: T[]
   selectedId: string | null
   getPresetId: (preset: T) => string
   setSelectedPreset: (preset: T | null) => void
-  presetListItem: (props: {
-    preset: T
-    isSelected: boolean
-    setSelectedPreset: (preset: T | null) => void
-  }) => ReactNode
+  ListItem: ComponentType<PresetListItemProps<T>>
 }
 
 export const VirtualPresetList = <T,>({
@@ -21,7 +23,7 @@ export const VirtualPresetList = <T,>({
   selectedId,
   getPresetId,
   setSelectedPreset,
-  presetListItem,
+  ListItem,
 }: VirtualPresetListProps<T>) => {
   "use no memo"
 
@@ -89,11 +91,11 @@ export const VirtualPresetList = <T,>({
               className="absolute top-0 left-0 w-full pb-1"
               style={{ transform: `translateY(${virtualRow.start}px)` }}
             >
-              {presetListItem({
-                preset,
-                isSelected: getPresetId(preset) === selectedId,
-                setSelectedPreset,
-              })}
+              <ListItem
+                preset={preset}
+                isSelected={getPresetId(preset) === selectedId}
+                setSelectedPreset={setSelectedPreset}
+              />
             </div>
           )
         })}
