@@ -199,7 +199,7 @@ namespace MobiFlight
         public int CommandTimeout = 2500;
         // A running board answers GetInfo in well under 100 ms; the margin covers USB latency and a busy PC.
         public int GetInfoTimeout = 2500;
-        // Issue 3321: a single attempt, since Connect() now flushes both ends. Raise again if logs show late replies.
+        // Issue 3321: the second attempt follows the DTR reset on boards opened without DTR. Raise if logs show late replies.
         public int GetInfoMaxAttempts = 2;
         public const int MessageSizeReductionValue = 10;
         internal int StopDelayInMs = 20;
@@ -346,6 +346,13 @@ namespace MobiFlight
             _transportLayer.Write(Encoding.ASCII.GetBytes(";;"));
             Thread.Sleep(50);
             _cmdMessenger.ClearReceiveBuffers();
+        }
+
+        // Some CH340 Megas do not answer when the port opens without DTR, until they are reset once.
+        internal virtual void ResetBoardWithDtr()
+        {
+            _transportLayer.PulseDtr();
+            Thread.Sleep(Board.Connection.ConnectionDelay);
         }
 
         public void ResetBoard()
@@ -969,6 +976,15 @@ namespace MobiFlight
                 }
 
                 Log.Instance.log($"GetInfo on {_comPort} timed out after {GetInfoTimeout} ms, attempt {attempt} of {GetInfoMaxAttempts}.", LogSeverity.Warn);
+
+                // Issue 3321: a board opened without DTR was never reset and may be stuck. Reset it before the next attempt.
+                if (attempt == 1 && attempt < GetInfoMaxAttempts && !Board.Connection.DtrEnable)
+                {
+                    Log.Instance.log($"GetInfo on {_comPort}: resetting the board via DTR before trying again.", LogSeverity.Warn);
+                    ResetBoardWithDtr();
+                    // Drop whatever the bootloader sent while the board restarted.
+                    _cmdMessenger.ClearReceiveBuffers();
+                }
             }
 
             if (InfoCommand.Ok)

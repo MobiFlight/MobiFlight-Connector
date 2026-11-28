@@ -135,6 +135,19 @@ namespace MobiFlight.Transport
             return result;
         }
 
+        /// <summary> Resets an Arduino with auto-reset by raising DTR briefly, the same way opening the port with DTR does. </summary>
+        public void PulseDtr()
+        {
+            if (!IsConnected()) return;
+
+            lock (_serialReadWriteLock)
+            {
+                _serialPort.DtrEnable = true;
+                System.Threading.Thread.Sleep(50);
+                _serialPort.DtrEnable = _currentSerialSettings.DtrEnable;
+            }
+        }
+
         /// <summary> Writes a parameter to the serial port. </summary>
         /// <param name="buffer"> The buffer to write. </param>
         public void Write(byte[] buffer)

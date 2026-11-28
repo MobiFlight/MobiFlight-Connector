@@ -846,15 +846,76 @@ namespace MobiFlight.Tests
             Assert.IsFalse(module.HasMfFirmware(), "Module should not be identified as running MobiFlight firmware.");
         }
 
+        [TestMethod()]
+        public void GetInfo_ShouldResetViaDtrBeforeSecondAttempt_WhenBoardWithoutDtrTimesOut()
+        {
+            // Arrange
+            // Issue 3321: some CH340 Megas opened without DTR stay silent until they are reset once.
+            var transport = new ScriptedTransport(null, InfoReply);
+            var module = CreateModuleWithTransport(transport, dtrEnable: false);
+
+            // Act
+            var info = module.GetInfo() as MobiFlightModuleInfo;
+
+            // Assert
+            Assert.AreEqual(1, module.DtrResetCount, "The silent board should be reset once via DTR.");
+            Assert.AreEqual(2, transport.WriteCount, "The reset should not add an extra GetInfo attempt.");
+            Assert.AreEqual("3.1.4", info.Version, "Version should come from the reply after the reset.");
+            Assert.IsTrue(module.HasMfFirmware(), "Module should be identified as running MobiFlight firmware.");
+        }
+
+        [TestMethod()]
+        public void GetInfo_ShouldNotResetViaDtr_WhenBoardWithoutDtrAnswers()
+        {
+            // Arrange
+            var transport = new ScriptedTransport(InfoReply);
+            var module = CreateModuleWithTransport(transport, dtrEnable: false);
+
+            // Act
+            module.GetInfo();
+
+            // Assert
+            Assert.AreEqual(0, module.DtrResetCount, "A board that answers must not be reset.");
+        }
+
+        [TestMethod()]
+        public void GetInfo_ShouldNotResetViaDtr_WhenBoardWithDtrNeverAnswers()
+        {
+            // Arrange
+            // Opening the port with DTR already reset this board, so another reset would not help.
+            var transport = new ScriptedTransport();
+            var module = CreateModuleWithTransport(transport, dtrEnable: true);
+
+            // Act
+            module.GetInfo();
+
+            // Assert
+            Assert.AreEqual(0, module.DtrResetCount, "A board opened with DTR should not be reset again.");
+        }
+
+        // Counts DTR resets instead of touching a serial port.
+        private class DtrResetCountingModule : MobiFlightModule
+        {
+            public int DtrResetCount { get; private set; }
+
+            public DtrResetCountingModule(string port, Board board) : base(port, board) { }
+
+            internal override void ResetBoardWithDtr()
+            {
+                DtrResetCount++;
+            }
+        }
+
         // Builds a module whose CmdMessenger talks to the given transport instead of a serial port.
-        private static MobiFlightModule CreateModuleWithTransport(ITransport transport)
+        private static DtrResetCountingModule CreateModuleWithTransport(ITransport transport, bool dtrEnable = true)
         {
             BoardDefinitions.LoadDefinitions();
 
-            var board = BoardDefinitions.GetBoardByMobiFlightType("MobiFlight Mega");
+            var board = BoardDefinitions.GetBoardsByMobiFlightType("MobiFlight Mega")
+                .FirstOrDefault(b => b.Connection.DtrEnable == dtrEnable);
             Assert.IsNotNull(board, "Board not found.");
 
-            var module = new MobiFlightModule("COM1", board)
+            var module = new DtrResetCountingModule("COM1", board)
             {
                 // A silent board would otherwise cost the full timeout per attempt.
                 CommandTimeout = 50,
