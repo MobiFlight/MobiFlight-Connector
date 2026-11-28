@@ -6843,6 +6843,21 @@ test.describe("Input Config Wizard - ProSim Input Action Panel", () => {
     await actionEditor.getByPlaceholder("Filter presets").fill("Heading")
     await expect(actionEditor.getByText("Aircraft Heading")).toBeVisible()
     await expect(actionEditor.getByText("Autopilot Altitude")).not.toBeVisible()
+    await expect(actionEditor.getByRole("status")).toHaveText(
+      "1 preset(s) found",
+    )
+    // Reset filters clears the search and shows all presets again
+    await actionEditor.getByRole("button", { name: "Reset filters" }).click()
+    await expect(actionEditor.getByPlaceholder("Filter presets")).toHaveValue(
+      "",
+    )
+    await expect(actionEditor.getByRole("status")).toHaveText(
+      "2 preset(s) found",
+    )
+    await expect(
+      actionEditor.getByRole("button", { name: "Reset filters" }),
+    ).not.toBeVisible()
+    await actionEditor.getByPlaceholder("Filter presets").fill("Heading")
     // Clicking a preset updates the path
     await actionEditor.getByText("Aircraft Heading").click()
     await expect(actionEditor.locator("#path")).toHaveValue("aircraft.heading")
