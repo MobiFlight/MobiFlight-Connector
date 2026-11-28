@@ -197,8 +197,8 @@ namespace MobiFlight
 
         // Not const so that tests can shorten the wait instead of running into the real timeout.
         public int CommandTimeout = 2500;
-        // A running board answers GetInfo in well under 100 ms; the margin covers USB latency and a busy PC.
-        public int GetInfoTimeout = 2500;
+        // A running board answers GetInfo in under 10 ms; the margin covers USB latency and a busy PC.
+        public int GetInfoTimeout = 500;
         // Issue 3321: the second attempt follows the DTR reset on boards opened without DTR. Raise if logs show late replies.
         public int GetInfoMaxAttempts = 2;
         public const int MessageSizeReductionValue = 10;
