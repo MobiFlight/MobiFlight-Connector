@@ -36,7 +36,7 @@ import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import { useLocation, useNavigate } from "react-router"
 import { ConfigItemTableContext } from "./ConfigItemTableContext"
 import { pointerIntersection } from "@dnd-kit/collision"
-import { CollisionPriority } from "@dnd-kit/abstract"
+import { visibleTableBodyIntersection } from "@/lib/dnd-kit/visible-table-body-intersection"
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
   data: TData[]
@@ -91,7 +91,7 @@ export function ConfigItemTable<TValue>({
   const { ref: setTableBodyRef } = useDroppable({
     id: "config-item-table-body",
     data: { type: "table" },
-    collisionPriority : CollisionPriority.Low,
+    collisionDetector: visibleTableBodyIntersection,
   })
 
   const { ref: setTableHeaderRef } = useDroppable({
@@ -166,10 +166,20 @@ export function ConfigItemTable<TValue>({
       tableBodyRef.current = node
       if (node) {
         setTableBodyRef(node)
+      }
+    },
+    [setTableBodyRef],
+  )
+
+  // The scroll container is the visible table area, the table body is taller
+  const handleScrollContainerRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      parentRef.current = node
+      if (node) {
         setTableContainerRef(node)
       }
     },
-    [setTableContainerRef, setTableBodyRef],
+    [setTableContainerRef],
   )
 
   // the useCallback hook is necessary so that playwright tests work correctly
@@ -373,8 +383,9 @@ export function ConfigItemTable<TValue>({
           {showTable ? (
             table.getRowModel().rows?.length ? (
               <div
-                ref={parentRef}
-                className="border-primary flex flex-col min-h-0 max-h-full overflow-y-auto rounded-lg border"
+                ref={handleScrollContainerRef}
+                data-table-scroll-container
+                className="border-primary relative flex flex-col min-h-0 max-h-full overflow-y-auto rounded-lg border"
               >
                 <table ref={tableRef} className="w-full caption-bottom text-sm table-fixed">
                   <ConfigItemTableHeader

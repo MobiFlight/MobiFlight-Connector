@@ -3,6 +3,7 @@ import {
   CollisionPriority,
   CollisionType,
 } from "@dnd-kit/abstract"
+import { getTableBodyPointer } from "./visible-table-body"
 
 const getTranslateY = (element: Element): number => {
   const { transform } = getComputedStyle(element)
@@ -14,9 +15,12 @@ export const untransformedPointerIntersection: CollisionDetector = ({
   dragOperation,
   droppable,
 }) => {
-  const pointer = dragOperation.position.current
+  const position = dragOperation.position.current
   const element = (droppable as unknown as { element?: Element }).element
-  if (!pointer || !element) return null
+  if (!position || !element) return null
+  // Only the visible rows count, rows outside are rendered but cannot be seen
+  const pointer = getTableBodyPointer(element, position)
+  if (!pointer) return null
 
   const rect = element.getBoundingClientRect()
   const translateY = getTranslateY(element)

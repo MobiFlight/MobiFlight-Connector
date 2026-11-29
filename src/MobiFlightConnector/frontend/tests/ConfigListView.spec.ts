@@ -433,9 +433,10 @@ test.describe("Drag and drop tests", () => {
     const dragHandle = thirdRow.getByRole("button").first()
     await dragHandle.hover()
     await page.mouse.down()
+    // (10, 10) is outside the table, so the small overlay is shown
     await page.mouse.move(10, 10)
     await expect(
-      page.getByTestId("config-item-drag-overlay-inside-table"),
+      page.getByTestId("config-item-drag-overlay-outside-table"),
     ).toBeVisible()
 
     await fifthRow.getByRole("button").first().hover()
@@ -477,9 +478,10 @@ test.describe("Drag and drop tests", () => {
     const dragHandle = thirdRow.getByRole("button").first()
     await dragHandle.hover()
     await page.mouse.down()
+    // (10, 10) is outside the table, so the small overlay is shown
     await page.mouse.move(10, 10)
     await expect(
-      page.getByTestId("config-item-drag-overlay-inside-table"),
+      page.getByTestId("config-item-drag-overlay-outside-table"),
     ).toBeVisible()
 
     // without the second mouse move
@@ -864,6 +866,159 @@ test.describe("Drag and drop tests", () => {
         .poll(() => overlayLeft(insideOverlay))
         .toBeCloseTo(rowBox.x, 0)
     })
+
+    await page.mouse.up()
+  })
+})
+
+test.describe("Drag and drop near the table edges", () => {
+  // A short window, so that the list can scroll
+  test.use({ viewport: { width: 1280, height: 560 } })
+
+  test("Confirm leaving the scrolled table at the top stops scrolling and shows the small overlay", async ({
+    configListPage,
+    page,
+  }) => {
+    // Arrange
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+
+    const scrollContainer = page.locator("[data-table-scroll-container]")
+    const outsideOverlay = page.getByTestId(
+      "config-item-drag-overlay-outside-table",
+    )
+    const headerBox = (await page.getByRole("rowgroup").nth(0).boundingBox())!
+    const containerBox = (await scrollContainer.boundingBox())!
+    const scrollTop = () => scrollContainer.evaluate((e) => e.scrollTop)
+
+    await page.mouse.move(600, containerBox.y + containerBox.height / 2)
+    await page.mouse.wheel(0, 5000)
+    await expect.poll(scrollTop).toBeGreaterThan(0)
+
+    const rows = page.getByRole("row")
+    const lastRow = rows.nth((await rows.count()) - 2)
+    const handleBox = (await lastRow.getByRole("button").first().boundingBox())!
+
+    // Act
+    await test.step("Drag a row up to the toolbar above the table", async () => {
+      await page.mouse.move(handleBox.x + 5, handleBox.y + 5)
+      await page.mouse.down()
+      await page.mouse.move(handleBox.x + 5, handleBox.y + 20, { steps: 3 })
+      await page.mouse.move(400, headerBox.y - 25, { steps: 10 })
+    })
+
+    // Assert
+    await expect(outsideOverlay).toBeVisible()
+    // the list stopped scrolling instead of scrolling all the way to the top
+    expect(await scrollTop()).toBeGreaterThan(0)
+
+    await page.mouse.up()
+  })
+
+  test("Confirm dragging below the table keeps scrolling the list without moving the page", async ({
+    configListPage,
+    page,
+  }) => {
+    // Arrange
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+
+    const scrollContainer = page.locator("[data-table-scroll-container]")
+    const insideOverlay = page.getByTestId(
+      "config-item-drag-overlay-inside-table",
+    )
+    const containerBox = (await scrollContainer.boundingBox())!
+    const handleBox = (await page
+      .getByRole("row")
+      .nth(2)
+      .getByRole("button")
+      .first()
+      .boundingBox())!
+    const belowTableY = containerBox.y + containerBox.height + 20
+
+    // Act
+    await test.step("Drag a row below the table", async () => {
+      await page.mouse.move(handleBox.x + 5, handleBox.y + 5)
+      await page.mouse.down()
+      await page.mouse.move(handleBox.x + 5, handleBox.y + 20, { steps: 3 })
+      await page.mouse.move(handleBox.x + 5, belowTableY, { steps: 8 })
+    })
+
+    // Assert
+    // still inside: the overlay stays a row and the list scrolls down
+    await expect(insideOverlay).toBeVisible()
+    await expect
+      .poll(() => scrollContainer.evaluate((e) => e.scrollTop))
+      .toBeGreaterThan(0)
+
+    // the overlay stays inside the table
+    const overlayBox = (await insideOverlay.boundingBox())!
+    const tableBox = (await scrollContainer.boundingBox())!
+    expect(overlayBox.y + overlayBox.height).toBeLessThanOrEqual(
+      tableBox.y + tableBox.height + 1,
+    )
+
+    // the page itself did not scroll, the table is still where it was
+    expect(
+      await page.evaluate(() => document.documentElement.scrollTop),
+    ).toEqual(0)
+    expect(tableBox.y).toBeCloseTo(containerBox.y, 0)
+
+    await page.mouse.up()
+  })
+
+  test("Confirm the drag overlay stays under the pointer after auto scrolling", async ({
+    configListPage,
+    page,
+  }) => {
+    // Arrange
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+
+    const scrollContainer = page.locator("[data-table-scroll-container]")
+    const insideOverlay = page.getByTestId(
+      "config-item-drag-overlay-inside-table",
+    )
+    const outsideOverlay = page.getByTestId(
+      "config-item-drag-overlay-outside-table",
+    )
+    const containerBox = (await scrollContainer.boundingBox())!
+    const headerBox = (await page.getByRole("rowgroup").nth(0).boundingBox())!
+    const handleBox = (await page
+      .getByRole("row")
+      .nth(2)
+      .getByRole("button")
+      .first()
+      .boundingBox())!
+    const x = handleBox.x + 5
+    const insideY = containerBox.y + containerBox.height / 2
+
+    // Act
+    await test.step("Scroll the list by dragging below the table", async () => {
+      await page.mouse.move(x, handleBox.y + 5)
+      await page.mouse.down()
+      await page.mouse.move(x, handleBox.y + 20, { steps: 3 })
+      await page.mouse.move(x, page.viewportSize()!.height + 60, { steps: 8 })
+      await expect
+        .poll(() => scrollContainer.evaluate((e) => e.scrollTop))
+        .toBeGreaterThan(0)
+    })
+
+    await test.step("Leave above the table and come back in", async () => {
+      await page.mouse.move(x, headerBox.y - 25, { steps: 10 })
+      await expect(outsideOverlay).toBeVisible()
+      await page.mouse.move(x, insideY, { steps: 6 })
+      await expect(insideOverlay).toBeVisible()
+    })
+
+    // Assert
+    // the middle of the overlay is on the pointer
+    await expect
+      .poll(async () => {
+        const box = (await insideOverlay.boundingBox())!
+        return Math.abs(box.y + box.height / 2 - insideY)
+      })
+      .toBeLessThan(5)
 
     await page.mouse.up()
   })

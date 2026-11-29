@@ -50,18 +50,10 @@ const ConfigItemTableBody = forwardRef<
         return 0
       }
       const activeSize = sizeOf(activeIndex)
+      // The dragged row stays in place: it is invisible, and moving it would
+      // also move the drag overlay, which the library anchors to it
       if (overIndex > activeIndex) {
-        if (index === activeIndex) {
-          let shift = 0
-          for (let i = activeIndex + 1; i <= overIndex; i++) shift += sizeOf(i)
-          return shift
-        }
         return index > activeIndex && index <= overIndex ? -activeSize : 0
-      }
-      if (index === activeIndex) {
-        let shift = 0
-        for (let i = overIndex; i < activeIndex; i++) shift -= sizeOf(i)
-        return shift
       }
       return index >= overIndex && index < activeIndex ? activeSize : 0
     }

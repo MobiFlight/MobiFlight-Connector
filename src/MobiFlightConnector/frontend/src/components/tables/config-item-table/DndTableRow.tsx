@@ -50,8 +50,10 @@ export const DndTableRow = forwardRef<HTMLTableRowElement, DndTableRowProps>(
         ? "opacity-0"
         : "opacity-0 collapse"
       : ""
+    // The dragged row itself only hides: the library places the drag overlay
+    // relative to it, so changing its size would move the overlay
     const outsideTableStyle =
-      !isInsideTable && isDragging ? "opacity-0 collapse" : ""
+      !isInsideTable && isDragging && !isActive ? "opacity-0 collapse" : ""
 
     return (
       <tr

@@ -18,10 +18,12 @@ import {
   validateDragEnd,
 } from "@/lib/dnd/utilities"
 import { CustomPointerSensor } from "@/lib/dnd-kit/CustomPointerSensor"
+import { AutoScrollInsideTableOnly } from "@/lib/dnd-kit/auto-scroll-inside-table-only"
+import { RecheckTargetAfterRender } from "@/lib/dnd-kit/recheck-target-after-render"
 import { SnapToCursor } from "@/lib/dnd-kit/snap-to-cursor"
 import { RestrictToBottomOfParentElement } from "@/components/dnd/modifiers/restrictToBottomOfParentElement"
 import { RestrictToVerticalAxisInsideTable } from "@/lib/dnd-kit/restrict-to-vertical-axis-inside-table"
-import { configure } from "@dnd-kit/abstract"
+import { configure, type Plugins } from "@dnd-kit/abstract"
 /**
  * The drag state that persists throughout the entire drag operation
  * This data survives tab switches and component re-renders
@@ -73,6 +75,12 @@ const TAB_HOVER_DELAY_MS = 600
 // One pointer sensor covers mouse, touch and pen.
 // Defined once so the provider receives a stable array.
 const SENSORS = [CustomPointerSensor]
+// Keep the library plugins and add our own
+const PLUGINS = (defaults: Plugins) => [
+  ...defaults,
+  AutoScrollInsideTableOnly,
+  RecheckTargetAfterRender,
+]
 /**
  * Props for the drag provider component
  */
@@ -441,6 +449,7 @@ export function ConfigItemDragProvider({
         {/* The actual DnD functionality wrapper */}
         <DragDropProvider
           sensors={SENSORS}
+          plugins={PLUGINS}
           modifiers={modifiers}
           onDragStart={handleDragStart}
           onDragOver={handleDragOver}
