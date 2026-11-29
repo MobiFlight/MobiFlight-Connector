@@ -37,6 +37,10 @@ import { useLocation, useNavigate } from "react-router"
 import { ConfigItemTableContext } from "./ConfigItemTableContext"
 import { pointerIntersection } from "@dnd-kit/collision"
 import { visibleTableBodyIntersection } from "@/lib/dnd-kit/visible-table-body-intersection"
+
+import { useProjectStore } from "@/stores/projectStore"
+
+
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
   data: TData[]
@@ -246,6 +250,16 @@ export function ConfigItemTable<TValue>({
     showNewConfigNotVisibleToast(pendingGuid)
   }, [location.pathname, showNewConfigNotVisibleToast])
 
+  const hasActiveProfile = useProjectStore((state) => {
+    const configFiles = state.project?.ConfigFiles
+
+    return (
+      configFiles != null &&
+      state.activeConfigFileIndex >= 0 &&
+      state.activeConfigFileIndex < configFiles.length
+    )
+  })
+
   useEffect(() => {
     const newItemWasCreatedOrDuplicated = lastAction.current !== null
     const listHasGrownByOneItem =
@@ -313,20 +327,18 @@ export function ConfigItemTable<TValue>({
   }, [publish, t, getLastSelectedGuid])
 
   const deleteSelected = useCallback(() => {
-    const action = "delete"
-    const selectedConfigs = table.getSelectedRowModel().rows.map((row) => {
-      return row.original as IConfigItem
-    })
-    if (selectedConfigs.length === 0) return
+    const selectedConfigs = table
+      .getSelectedRowModel()
+      .rows.map((row) => row.original as IConfigItem)
 
+    if (selectedConfigs.length === 0) return
     publish({
       key: "CommandConfigBulkAction",
       payload: {
-        action: action,
+        action: "delete",
         items: selectedConfigs,
       },
     })
-    // Clear selection after deletion
     table.setRowSelection({})
   }, [table, publish])
 
@@ -433,12 +445,14 @@ export function ConfigItemTable<TValue>({
             <Button
               className="bg-pink-600 text-white hover:bg-pink-500 dark:bg-pink-900 dark:hover:bg-pink-700"
               onClick={handleAddOutputConfig}
+              disabled={!hasActiveProfile}
             >
               {t("ConfigList.Actions.OutputConfigItem.Add")}
             </Button>
             <Button
               className="bg-teal-600 text-white hover:bg-teal-500 dark:bg-teal-900 dark:hover:bg-teal-700"
               onClick={handleAddInputConfig}
+              disabled={!hasActiveProfile}
             >
               {t("ConfigList.Actions.InputConfigItem.Add")}
             </Button>
