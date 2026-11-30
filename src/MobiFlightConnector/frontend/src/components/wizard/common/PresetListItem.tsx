@@ -1,15 +1,18 @@
 import { cn } from "@/lib/utils"
 import { Preset, XplanePreset } from "@/types/preset"
 import { forwardRef } from "react"
+import { PresetListItemProps } from "@/components/wizard/common/VirtualPresetList"
 
-type PresetListItemProps = {
-  preset: Preset | XplanePreset
-  isSelected: boolean
-  setSelectedPreset: (preset: Preset | XplanePreset | null) => void
-}
+type HubHopPresetListItemProps = PresetListItemProps<Preset | XplanePreset>
 
-export const PresetListItem = forwardRef<HTMLDivElement, PresetListItemProps>(
-  ({ preset, isSelected, setSelectedPreset }: PresetListItemProps, ref) => {
+export const PresetListItem = forwardRef<
+  HTMLDivElement,
+  HubHopPresetListItemProps
+>(
+  (
+    { preset, isSelected, setSelectedPreset }: HubHopPresetListItemProps,
+    ref,
+  ) => {
     return (
       <div
         ref={ref}

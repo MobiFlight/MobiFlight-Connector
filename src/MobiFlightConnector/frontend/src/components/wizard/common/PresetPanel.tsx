@@ -20,6 +20,7 @@ import LoadingSpinner from "@/components/wizard/common/LoadingSpinner"
 import SectionHeadline from "@/components/wizard/common/SectionHeadline"
 import { useHubHopPresets } from "@/lib/hooks/useHubHopPresets"
 import { ConfigItemType } from "@/types/config"
+import { PresetListItem } from "@/components/wizard/common/PresetListItem"
 
 type PresetPanelMode = ConfigItemType
 
@@ -277,11 +278,12 @@ const PresetPanel = ({
           {isLoading ? (
             <LoadingSpinner />
           ) : (
-            <VirtualPresetList
+            <VirtualPresetList<Preset | XplanePreset>
               presets={filteredPresets}
               selectedId={selectedPresetId}
               getPresetId={(preset) => preset.id}
               setSelectedPreset={setSelectedPreset}
+              ListItem={PresetListItem}
             />
           )}
         </div>

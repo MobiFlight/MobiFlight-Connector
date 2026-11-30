@@ -6775,6 +6775,27 @@ test.describe("Input Config Wizard - ProSim Input Action Panel", () => {
     await expect(actionPanel.getByText("$", { exact: true })).toBeVisible()
   })
 
+  test("Summary shows a hint when no path is set", async ({
+    configListPage,
+    page,
+  }) => {
+    const actionPanel = await openWizardAndReturnActionPanel(
+      configListPage,
+      page,
+      13,
+    )
+    await actionPanel
+      .getByRole("button", { name: "Edit On Press Action" })
+      .click()
+
+    const actionEditor = page.getByTestId("action-editor")
+    await actionEditor.getByTestId("prosim-path").fill("")
+    await page.getByRole("button", { name: "Done" }).click()
+    await expect(actionEditor).not.toBeVisible()
+
+    await expect(actionPanel.getByText("No preset selected")).toBeVisible()
+  })
+
   test("With presets loaded: filter and select updates the path", async ({
     configListPage,
     page,
@@ -6822,11 +6843,73 @@ test.describe("Input Config Wizard - ProSim Input Action Panel", () => {
     await actionEditor.getByPlaceholder("Filter presets").fill("Heading")
     await expect(actionEditor.getByText("Aircraft Heading")).toBeVisible()
     await expect(actionEditor.getByText("Autopilot Altitude")).not.toBeVisible()
+    await expect(actionEditor.getByRole("status")).toHaveText(
+      "1 preset(s) found",
+    )
+    // Reset filters clears the search and shows all presets again
+    await actionEditor.getByRole("button", { name: "Reset filters" }).click()
+    await expect(actionEditor.getByPlaceholder("Filter presets")).toHaveValue(
+      "",
+    )
+    await expect(actionEditor.getByRole("status")).toHaveText(
+      "2 preset(s) found",
+    )
+    await expect(
+      actionEditor.getByRole("button", { name: "Reset filters" }),
+    ).not.toBeVisible()
+    await actionEditor.getByPlaceholder("Filter presets").fill("Heading")
     // Clicking a preset updates the path
     await actionEditor.getByText("Aircraft Heading").click()
-    await expect(actionEditor.locator("#path")).toContainText(
-      "aircraft.heading",
+    await expect(actionEditor.locator("#path")).toHaveValue("aircraft.heading")
+  })
+
+  test("Search results are sorted by relevance", async ({
+    configListPage,
+    page,
+  }) => {
+    const actionDialog = await openWizardAndReturnActionPanel(
+      configListPage,
+      page,
+      13,
     )
+    await actionDialog
+      .getByRole("button", { name: "Edit On Press Action" })
+      .click()
+    const actionEditor = page.getByTestId("action-editor")
+
+    await configListPage.mobiFlightPage.publishMessage({
+      key: "ProSimDataRefDefinitionUpdate",
+      payload: {
+        DataRefs: {
+          "mcp.heading": {
+            Name: "mcp.heading",
+            Description: "Autopilot Course",
+            CanRead: true,
+            CanWrite: true,
+            DataType: "int",
+            DataUnit: "degrees",
+          },
+          "heading.bug": {
+            Name: "heading.bug",
+            Description: "Heading Bug",
+            CanRead: true,
+            CanWrite: true,
+            DataType: "int",
+            DataUnit: "degrees",
+          },
+        },
+      },
+    })
+
+    const items = actionEditor.getByRole("listitem")
+    // default order is by description
+    await expect(items.first()).toContainText("Autopilot Course")
+
+    // a match in the description ranks above a match in the path
+    await actionEditor.getByPlaceholder("Filter presets").fill("heading")
+    await expect(items).toHaveCount(2)
+    await expect(items.first()).toContainText("Heading Bug")
+    await expect(items.last()).toContainText("Autopilot Course")
   })
 
   test("Newly created ProSim Input Action config values are saved correctly", async ({
@@ -6881,7 +6964,7 @@ test.describe("Input Config Wizard - ProSim Input Action Panel", () => {
 
     const pathValue = actionEditor.getByTestId("prosim-path")
     await expect(pathValue).toBeVisible()
-    await expect(pathValue).toHaveText("aircraft.heading")
+    await expect(pathValue).toHaveValue("aircraft.heading")
 
     const parameterInput = actionEditor.getByLabel("Parameter")
     await expect(parameterInput).toBeVisible()

@@ -498,6 +498,7 @@
             "Description": "Wähle ein Preset, um deine Eingabeaktionen zu konfigurieren."
           },
           "PathLabel": "Pfad",
+          "PathPlaceholder": "Pfad für DataRef eingeben, oder oben ein Preset auswählen",
           "NoPresetSelected": "Kein Preset ausgewählt",
           "ParameterLabel": "Parameter (optional)",
           "ParameterPlaceholder": "Parameter setzen (optional)",

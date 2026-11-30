@@ -498,6 +498,7 @@
             "Description": "Select a preset to configure your input actions."
           },
           "PathLabel": "Path",
+          "PathPlaceholder": "Enter path for DataRef, or select a preset above",
           "NoPresetSelected": "No preset selected",
           "ParameterLabel": "Parameter (optional)",
           "ParameterPlaceholder": "Set parameter (optional)",
