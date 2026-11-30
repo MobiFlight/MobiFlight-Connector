@@ -109,10 +109,34 @@ namespace MobiFlight.Transport
                 ReadTimeout = ReadTimeout,
             };
 
-            _connected = Open();
+            _connected = Open() && WaitForBoardToLeaveBootloader();
             if (_connected) _worker.Start();
 
             return _connected;
+        }
+
+        // Boards with auto-reset restart when the port opens. Drop what the bootloader sends before the worker reads it.
+        private bool WaitForBoardToLeaveBootloader()
+        {
+            if (_currentSerialSettings.ConnectionDelay <= 0) return true;
+
+            try
+            {
+                System.Threading.Thread.Sleep(_currentSerialSettings.ConnectionDelay);
+                _serialPort.DiscardInBuffer();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                // The port can disappear while we wait, e.g. when the board is unplugged.
+                Status = Status.Failed;
+                ConnectionFailed?.Invoke(this, Tuple.Create(
+                    $"{_serialPort.PortName}: Serial port failed while waiting for the board to start",
+                    ex
+                ));
+                _serialPort.Close();
+                return false;
+            }
         }
 
         /// <summary> Query if the serial port is open. </summary>

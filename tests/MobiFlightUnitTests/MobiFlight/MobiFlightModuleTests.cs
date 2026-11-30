@@ -801,6 +801,7 @@ namespace MobiFlight.Tests
             // The board stays silent on the first GetInfo and answers the retry.
             var transport = new ScriptedTransport(null, InfoReply);
             var module = CreateModuleWithTransport(transport);
+            module.GetInfoMaxAttempts = 2;
 
             // Act
             var info = module.GetInfo() as MobiFlightModuleInfo;
@@ -811,6 +812,21 @@ namespace MobiFlight.Tests
             Assert.AreEqual("SN-G5E-45E", info.Serial, "Serial should come from the retried reply.");
             Assert.AreEqual("Nano", info.Name, "Name should come from the retried reply.");
             Assert.IsTrue(module.HasMfFirmware(), "Module should be identified as running MobiFlight firmware.");
+        }
+
+        [TestMethod()]
+        public void GetInfo_ShouldSendTwoCommandByDefault_WhenBoardNeverAnswers()
+        {
+            // Arrange
+            // Issue 3321: Connect() flushes both ends, so a silent board is not asked again.
+            var transport = new ScriptedTransport();
+            var module = CreateModuleWithTransport(transport);
+
+            // Act
+            module.GetInfo();
+
+            // Assert
+            Assert.AreEqual(2, transport.WriteCount, "A silent board should be asked only twice by default.");
         }
 
         [TestMethod()]
@@ -830,7 +846,144 @@ namespace MobiFlight.Tests
             Assert.IsFalse(module.HasMfFirmware(), "Module should not be identified as running MobiFlight firmware.");
         }
 
-        // Builds a module whose CmdMessenger talks to the given transport instead of a serial port.
+        #endregion
+
+        #region DTR Fallback Tests
+
+        [TestMethod()]
+        public void GetInfo_ShouldReconnectWithDtrBeforeSecondAttempt_WhenFallbackBoardWithoutDtrTimesOut()
+        {
+            // Arrange
+            // Issue 3321: some CH340 Megas only answer when the port was opened with DTR on.
+            var transport = new ScriptedTransport(null, InfoReply);
+            var module = CreateDtrTestModule(transport, dtrEnable: false, dtrEnableFallback: true);
+
+            // Act
+            var info = module.GetInfo() as MobiFlightModuleInfo;
+
+            // Assert
+            Assert.AreEqual(1, module.ReconnectCount, "The port should be reopened once.");
+            Assert.IsTrue(module.DtrEnabledOnReconnect, "The port should be reopened with DTR on.");
+            Assert.AreEqual(2, transport.WriteCount, "Reconnecting should not add an extra GetInfo attempt.");
+            Assert.AreEqual("3.1.4", info.Version, "Version should come from the reply after reconnecting.");
+            Assert.IsTrue(module.HasMfFirmware(), "Module should be identified as running MobiFlight firmware.");
+        }
+
+        [TestMethod()]
+        public void GetInfo_ShouldStopTrying_WhenReconnectWithDtrFails()
+        {
+            // Arrange
+            var transport = new ScriptedTransport(null, InfoReply);
+            var module = CreateDtrTestModule(transport, dtrEnable: false, dtrEnableFallback: true);
+            module.ReconnectSucceeds = false;
+
+            // Act
+            var info = module.GetInfo() as MobiFlightModuleInfo;
+
+            // Assert
+            Assert.AreEqual(1, transport.WriteCount, "No GetInfo should be sent without a connection.");
+            Assert.IsNull(info.Version, "No version should be reported without a reply.");
+            Assert.IsFalse(module.HasMfFirmware(), "Module should not be identified as running MobiFlight firmware.");
+        }
+
+        [TestMethod()]
+        public void GetInfo_ShouldKeepDtrOn_WhenBoardOnlyAnsweredAfterFallback()
+        {
+            // Arrange
+            var transport = new ScriptedTransport(null, InfoReply);
+            var module = CreateDtrTestModule(transport, dtrEnable: false, dtrEnableFallback: true);
+
+            // Act
+            module.GetInfo();
+            var clone = module.Clone() as MobiFlightModule;
+
+            // Assert
+            Assert.IsTrue(module.DtrEnabled, "Later connects should open the port with DTR on.");
+            Assert.IsTrue(clone.DtrEnabled, "A clone should keep DTR on as well.");
+        }
+
+        [TestMethod()]
+        public void GetInfo_ShouldNotReconnect_WhenFallbackBoardWithoutDtrAnswers()
+        {
+            // Arrange
+            // The Rowsfire GD32 shares the CH340 VID/PID and must never see DTR, it answers the first attempt.
+            var transport = new ScriptedTransport(InfoReply);
+            var module = CreateDtrTestModule(transport, dtrEnable: false, dtrEnableFallback: true);
+
+            // Act
+            module.GetInfo();
+
+            // Assert
+            Assert.AreEqual(0, module.ReconnectCount, "DTR must stay off for a board that answers.");
+            Assert.IsFalse(module.DtrEnabled, "Later connects should still open the port without DTR.");
+        }
+
+        [TestMethod()]
+        public void GetInfo_ShouldNotReconnect_WhenBoardWithoutFallbackNeverAnswers()
+        {
+            // Arrange
+            var transport = new ScriptedTransport();
+            var module = CreateDtrTestModule(transport, dtrEnable: false, dtrEnableFallback: false);
+
+            // Act
+            module.GetInfo();
+
+            // Assert
+            Assert.AreEqual(0, module.ReconnectCount, "DTR must stay off without DtrEnableFallback.");
+            Assert.IsFalse(module.DtrEnabled, "Later connects should still open the port without DTR.");
+        }
+
+        [TestMethod()]
+        public void GetInfo_ShouldNotReconnect_WhenBoardWithDtrNeverAnswers()
+        {
+            // Arrange
+            var transport = new ScriptedTransport();
+            var module = CreateDtrTestModule(transport, dtrEnable: true, dtrEnableFallback: true);
+
+            // Act
+            module.GetInfo();
+
+            // Assert
+            Assert.AreEqual(0, module.ReconnectCount, "A board opened with DTR has nothing to fall back to.");
+        }
+
+        [TestMethod()]
+        public void DtrEnableFallback_ShouldBeSetOnlyForCh340MegaWithoutDtr()
+        {
+            // Arrange
+            BoardDefinitions.LoadDefinitions();
+
+            // Act
+            var fallbackBoards = BoardDefinitions.Boards.Where(b => b.Connection.DtrEnableFallback).ToList();
+
+            // Assert
+            Assert.HasCount(1, fallbackBoards);
+            Assert.IsFalse(fallbackBoards[0].Connection.DtrEnable, "The fallback only makes sense for a board opened without DTR.");
+            Assert.Contains("^VID_1A86&PID_7523", fallbackBoards[0].HardwareIds);
+        }
+
+        #endregion
+
+        #region GetInfo Test Helpers
+
+        // Records reconnects instead of reopening a serial port, so the scripted CmdMessenger stays in place.
+        private class ReconnectRecordingModule : MobiFlightModule
+        {
+            public int ReconnectCount { get; private set; }
+            public bool DtrEnabledOnReconnect { get; private set; }
+            public bool ReconnectSucceeds { get; set; } = true;
+
+            public ReconnectRecordingModule(string port, Board board) : base(port, board) { }
+
+            internal override bool Reconnect()
+            {
+                ReconnectCount++;
+                DtrEnabledOnReconnect = DtrEnabled;
+                return ReconnectSucceeds;
+            }
+        }
+
+        // Builds a module for the real Mega definition whose CmdMessenger talks to the given transport.
         private static MobiFlightModule CreateModuleWithTransport(ITransport transport)
         {
             BoardDefinitions.LoadDefinitions();
@@ -838,13 +991,29 @@ namespace MobiFlight.Tests
             var board = BoardDefinitions.GetBoardByMobiFlightType("MobiFlight Mega");
             Assert.IsNotNull(board, "Board not found.");
 
-            var module = new MobiFlightModule("COM1", board)
+            return AttachTransport(new MobiFlightModule("COM1", board), transport);
+        }
+
+        // Builds a module for a test board with the given DTR settings whose CmdMessenger talks to the given transport.
+        private static ReconnectRecordingModule CreateDtrTestModule(ITransport transport, bool dtrEnable, bool dtrEnableFallback)
+        {
+            var board = new Board
             {
-                // A silent board would otherwise cost the full 2.5 s per attempt.
-                CommandTimeout = 50
+                Info = new Info { FriendlyName = "Test Mega", MobiFlightType = "MobiFlight Mega" },
+                Connection = new Connection { DtrEnable = dtrEnable, DtrEnableFallback = dtrEnableFallback, MessageSize = 90 },
+                HardwareIds = []
             };
 
-            var cmdMessenger = new CmdMessenger(transport, BoardType.Bit16, ',', ';', '\\', board.Connection.MessageSize);
+            return AttachTransport(new ReconnectRecordingModule("COM1", board), transport);
+        }
+
+        private static T AttachTransport<T>(T module, ITransport transport) where T : MobiFlightModule
+        {
+            // A silent board would otherwise cost the full timeout per attempt.
+            module.CommandTimeout = 50;
+            module.GetInfoTimeout = 50;
+
+            var cmdMessenger = new CmdMessenger(transport, BoardType.Bit16, ',', ';', '\\', module.Board.Connection.MessageSize);
             cmdMessenger.Connect();
 
             var messengerField = typeof(MobiFlightModule).GetField(

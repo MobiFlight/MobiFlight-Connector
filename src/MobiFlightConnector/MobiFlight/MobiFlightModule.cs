@@ -5,8 +5,10 @@ using MobiFlight.Transport;
 using MobiFlight.UI.Panels.Settings.Device;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO.Ports;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 
@@ -195,7 +197,10 @@ namespace MobiFlight
 
         // Not const so that tests can shorten the wait instead of running into the real timeout.
         public int CommandTimeout = 2500;
-        public int GetInfoMaxAttempts = 3;
+        // A running board answers GetInfo in under 10 ms; the margin covers USB latency and a busy PC.
+        public int GetInfoTimeout = 500;
+        // Issue 3321: the second attempt runs with DTR on for boards with DtrEnableFallback. Raise if logs show late replies.
+        public int GetInfoMaxAttempts = 2;
         public const int MessageSizeReductionValue = 10;
         internal int StopDelayInMs = 20;
 
@@ -242,6 +247,12 @@ namespace MobiFlight
 
         public Board Board { get; set; }
 
+        // Issue 3321: set once the board only answered with DTR on, so later connects keep DTR on
+        // even after Board was replaced by the definition matching the firmware type.
+        private bool _dtrFallbackActive = false;
+
+        internal bool DtrEnabled => Board.Connection.DtrEnable || _dtrFallbackActive;
+
         public MobiFlightModule(String port, Board board)
         {
             Name = board.Info.FriendlyName;
@@ -265,6 +276,7 @@ namespace MobiFlight
         {
             var clone = new MobiFlightModule(this.ToMobiFlightModuleInfo());
             clone.CoreVersion = this.CoreVersion;
+            clone._dtrFallbackActive = this._dtrFallbackActive;
             return clone;
         }
 
@@ -282,7 +294,7 @@ namespace MobiFlight
                 int baudRate = 115200;
                 _transportLayer = new SerialTransport()
                 {
-                    CurrentSerialSettings = { PortName = _comPort, BaudRate = baudRate, DtrEnable = Board.Connection.DtrEnable } // object initializer
+                    CurrentSerialSettings = { PortName = _comPort, BaudRate = baudRate, DtrEnable = DtrEnabled, ConnectionDelay = Board.Connection.ConnectionDelay } // object initializer
                 };
 
                 _transportLayer.ConnectionFailed += (sender, args) =>
@@ -295,7 +307,7 @@ namespace MobiFlight
                     Log.Instance.log($"{_comPort}: Exception message: {exception?.Message}", LogSeverity.Debug);
                 };
 
-                Log.Instance.log($"Connecting to {_comPort} - Baud rate: {baudRate}, DtrEnable: {Board.Connection.DtrEnable}", LogSeverity.Debug);
+                Log.Instance.log($"Connecting to {_comPort} - Baud rate: {baudRate}, DtrEnable: {DtrEnabled}", LogSeverity.Debug);
 
                 _cmdMessenger = new CmdMessenger(_transportLayer, BoardType.Bit16, ',', ';', '\\', Board.Connection.MessageSize);
 
@@ -318,13 +330,7 @@ namespace MobiFlight
                 _outputsDirty = true;
                 _powerSaveActive = false;
 
-                // this sleep helps during initialization
-                // without this line modules did not connect properly
-                if (Board.Connection.ConnectionDelay > 0)
-                {
-                    Thread.Sleep(Board.Connection.ConnectionDelay);
-                }
-
+                FlushMessageBuffer();
                 return ConnectResult.Connected;
             }
             catch (Exception ex)
@@ -333,6 +339,20 @@ namespace MobiFlight
                 Log.Instance.log($"Error connecting to device: {ex.Message}", LogSeverity.Error);
                 return ConnectResult.NotResponding;
             }
+        }
+
+        public void FlushMessageBuffer()
+        {
+            _transportLayer.Write(Encoding.ASCII.GetBytes(";;"));
+            Thread.Sleep(50);
+            _cmdMessenger.ClearReceiveBuffers();
+        }
+
+        // Reopens the port so DTR is set when it opens, the only way seen to work on the affected CH340 boards.
+        internal virtual bool Reconnect()
+        {
+            Disconnect();
+            return Connect() == ConnectResult.Connected;
         }
 
         public void ResetBoard()
@@ -622,13 +642,10 @@ namespace MobiFlight
         }
 
         // Callback function that prints the Arduino status to the console
+        // Only reached by Info messages nobody was waiting for, e.g. a reply that arrived after its request timed out.
         void OnInfo(ReceivedCommand arguments)
         {
-            String port = arguments.ReadStringArg();
-            String type = arguments.ReadStringArg();
-            String name = arguments.ReadStringArg();
-            //addLog("Arduino status: ");
-            //addLog(arguments.ReadStringArg() + "\n");
+            Log.Instance.log($"{_comPort}: Received an Info message after its request timed out: {arguments.RawString?.Trim()}", LogSeverity.Warn);
         }
 
         // Callback function that prints the Arduino status to the console
@@ -944,17 +961,36 @@ namespace MobiFlight
                 HardwareId = HardwareId
             };
 
-            var command = new SendCommand((int)MobiFlightModule.Command.GetInfo, (int)MobiFlightModule.Command.Info, CommandTimeout);
+            var command = new SendCommand((int)MobiFlightModule.Command.GetInfo, (int)MobiFlightModule.Command.Info, GetInfoTimeout);
 
-            // Sometimes first attempt times out, same as for the Config getter.
-            // Seen on the first launch after a Windows cold boot (#3321).
             ReceivedCommand InfoCommand = null;
             for (var attempt = 1; attempt <= GetInfoMaxAttempts; attempt++)
             {
+                var stopwatch = Stopwatch.StartNew();
                 InfoCommand = _cmdMessenger.SendCommand(command);
-                if (InfoCommand.Ok) break;
 
-                Log.Instance.log($"GetInfo timed out on {_comPort}, attempt {attempt} of {GetInfoMaxAttempts}.", LogSeverity.Debug);
+                if (InfoCommand.Ok)
+                {
+                    Log.Instance.log($"GetInfo on {_comPort} answered after {stopwatch.ElapsedMilliseconds} ms, attempt {attempt} of {GetInfoMaxAttempts}.", LogSeverity.Debug);
+                    break;
+                }
+
+                Log.Instance.log($"GetInfo on {_comPort} timed out after {GetInfoTimeout} ms, attempt {attempt} of {GetInfoMaxAttempts}.", LogSeverity.Warn);
+
+                // Issue 3321: CH340 boards share one VID/PID, so they are opened without DTR, which the Rowsfire GD32 needs.
+                // Some CH340 Megas only answer with DTR on. A GD32 answers the first attempt, so it never gets here.
+                var shouldFallBackToDtr = attempt < GetInfoMaxAttempts && !DtrEnabled && Board.Connection.DtrEnableFallback;
+                if (shouldFallBackToDtr)
+                {
+                    Log.Instance.log($"GetInfo on {_comPort}: reconnecting with DTR on before trying again.", LogSeverity.Info);
+                    _dtrFallbackActive = true;
+
+                    if (!Reconnect())
+                    {
+                        Log.Instance.log($"GetInfo on {_comPort}: reconnecting with DTR on failed.", LogSeverity.Error);
+                        break;
+                    }
+                }
             }
 
             if (InfoCommand.Ok)
