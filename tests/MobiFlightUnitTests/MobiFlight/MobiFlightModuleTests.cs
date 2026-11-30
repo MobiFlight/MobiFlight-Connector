@@ -1,7 +1,6 @@
 using CommandMessenger;
 using CommandMessenger.Transport;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -857,7 +856,7 @@ namespace MobiFlight.Tests
             // Arrange
             // Issue 3321: some CH340 Megas only answer when the port was opened with DTR on.
             var transport = new ScriptedTransport(null, InfoReply);
-            var module = CreateModuleWithTransport(transport, dtrEnable: false, dtrEnableFallback: true);
+            var module = CreateDtrTestModule(transport, dtrEnable: false, dtrEnableFallback: true);
 
             // Act
             var info = module.GetInfo() as MobiFlightModuleInfo;
@@ -875,7 +874,7 @@ namespace MobiFlight.Tests
         {
             // Arrange
             var transport = new ScriptedTransport(null, InfoReply);
-            var module = CreateModuleWithTransport(transport, dtrEnable: false, dtrEnableFallback: true);
+            var module = CreateDtrTestModule(transport, dtrEnable: false, dtrEnableFallback: true);
             module.ReconnectSucceeds = false;
 
             // Act
@@ -892,7 +891,7 @@ namespace MobiFlight.Tests
         {
             // Arrange
             var transport = new ScriptedTransport(null, InfoReply);
-            var module = CreateModuleWithTransport(transport, dtrEnable: false, dtrEnableFallback: true);
+            var module = CreateDtrTestModule(transport, dtrEnable: false, dtrEnableFallback: true);
 
             // Act
             module.GetInfo();
@@ -909,7 +908,7 @@ namespace MobiFlight.Tests
             // Arrange
             // The Rowsfire GD32 shares the CH340 VID/PID and must never see DTR, it answers the first attempt.
             var transport = new ScriptedTransport(InfoReply);
-            var module = CreateModuleWithTransport(transport, dtrEnable: false, dtrEnableFallback: true);
+            var module = CreateDtrTestModule(transport, dtrEnable: false, dtrEnableFallback: true);
 
             // Act
             module.GetInfo();
@@ -924,7 +923,7 @@ namespace MobiFlight.Tests
         {
             // Arrange
             var transport = new ScriptedTransport();
-            var module = CreateModuleWithTransport(transport, dtrEnable: false, dtrEnableFallback: false);
+            var module = CreateDtrTestModule(transport, dtrEnable: false, dtrEnableFallback: false);
 
             // Act
             module.GetInfo();
@@ -939,7 +938,7 @@ namespace MobiFlight.Tests
         {
             // Arrange
             var transport = new ScriptedTransport();
-            var module = CreateModuleWithTransport(transport, dtrEnable: true, dtrEnableFallback: true);
+            var module = CreateDtrTestModule(transport, dtrEnable: true, dtrEnableFallback: true);
 
             // Act
             module.GetInfo();
@@ -984,27 +983,37 @@ namespace MobiFlight.Tests
             }
         }
 
-        // Builds a module whose CmdMessenger talks to the given transport instead of a serial port.
-        private static ReconnectRecordingModule CreateModuleWithTransport(ITransport transport, bool dtrEnable = true, bool dtrEnableFallback = false)
+        // Builds a module for the real Mega definition whose CmdMessenger talks to the given transport.
+        private static MobiFlightModule CreateModuleWithTransport(ITransport transport)
         {
             BoardDefinitions.LoadDefinitions();
 
-            var definition = BoardDefinitions.GetBoardsByMobiFlightType("MobiFlight Mega").FirstOrDefault();
-            Assert.IsNotNull(definition, "Board not found.");
+            var board = BoardDefinitions.GetBoardByMobiFlightType("MobiFlight Mega");
+            Assert.IsNotNull(board, "Board not found.");
 
-            // Copy the definition so the shared one keeps its connection settings for other tests.
-            var board = JsonConvert.DeserializeObject<Board>(JsonConvert.SerializeObject(definition));
-            board.Connection.DtrEnable = dtrEnable;
-            board.Connection.DtrEnableFallback = dtrEnableFallback;
+            return AttachTransport(new MobiFlightModule("COM1", board), transport);
+        }
 
-            var module = new ReconnectRecordingModule("COM1", board)
+        // Builds a module for a test board with the given DTR settings whose CmdMessenger talks to the given transport.
+        private static ReconnectRecordingModule CreateDtrTestModule(ITransport transport, bool dtrEnable, bool dtrEnableFallback)
+        {
+            var board = new Board
             {
-                // A silent board would otherwise cost the full timeout per attempt.
-                CommandTimeout = 50,
-                GetInfoTimeout = 50
+                Info = new Info { FriendlyName = "Test Mega", MobiFlightType = "MobiFlight Mega" },
+                Connection = new Connection { DtrEnable = dtrEnable, DtrEnableFallback = dtrEnableFallback, MessageSize = 90 },
+                HardwareIds = []
             };
 
-            var cmdMessenger = new CmdMessenger(transport, BoardType.Bit16, ',', ';', '\\', board.Connection.MessageSize);
+            return AttachTransport(new ReconnectRecordingModule("COM1", board), transport);
+        }
+
+        private static T AttachTransport<T>(T module, ITransport transport) where T : MobiFlightModule
+        {
+            // A silent board would otherwise cost the full timeout per attempt.
+            module.CommandTimeout = 50;
+            module.GetInfoTimeout = 50;
+
+            var cmdMessenger = new CmdMessenger(transport, BoardType.Bit16, ',', ';', '\\', module.Board.Connection.MessageSize);
             cmdMessenger.Connect();
 
             var messengerField = typeof(MobiFlightModule).GetField(
