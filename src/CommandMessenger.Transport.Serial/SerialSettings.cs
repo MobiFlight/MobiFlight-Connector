@@ -63,6 +63,11 @@ namespace CommandMessenger.Transport.Serial
         /// </summary>
         public int Timeout { get; set; }
 
+        /// <summary>
+        /// Time in ms to wait after opening the port so the board can leave its bootloader.
+        /// </summary>
+        public int ConnectionDelay { get; set; }
+
         #endregion
 
         public SerialSettings()

@@ -12,6 +12,7 @@
     "ForceResetOnFirmwareUpdate": false,
     "DelayAfterFirmwareUpdate": 0,
     "DtrEnable": false,
+    "DtrEnableFallback": true,
     "MessageSize": 90,
     "EEPROMSize": 1496
   },

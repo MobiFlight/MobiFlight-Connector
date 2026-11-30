@@ -118,6 +118,11 @@ namespace MobiFlight
         public Boolean DtrEnable;
 
         /// <summary>
+        /// True if DTR should be switched on, and kept on, when a board opened without DTR does not answer GetInfo.
+        /// </summary>
+        public Boolean DtrEnableFallback;
+
+        /// <summary>
         /// Maximum size of EEPROM storage, in bytes.
         /// </summary>
         public int EEPROMSize;

@@ -199,7 +199,7 @@ namespace MobiFlight
         public int CommandTimeout = 2500;
         // A running board answers GetInfo in under 10 ms; the margin covers USB latency and a busy PC.
         public int GetInfoTimeout = 500;
-        // Issue 3321: the second attempt follows the DTR reset on boards opened without DTR. Raise if logs show late replies.
+        // Issue 3321: the second attempt runs with DTR on for boards with DtrEnableFallback. Raise if logs show late replies.
         public int GetInfoMaxAttempts = 2;
         public const int MessageSizeReductionValue = 10;
         internal int StopDelayInMs = 20;
@@ -247,6 +247,12 @@ namespace MobiFlight
 
         public Board Board { get; set; }
 
+        // Issue 3321: set once the board only answered with DTR on, so later connects keep DTR on
+        // even after Board was replaced by the definition matching the firmware type.
+        private bool _dtrFallbackActive = false;
+
+        internal bool DtrEnabled => Board.Connection.DtrEnable || _dtrFallbackActive;
+
         public MobiFlightModule(String port, Board board)
         {
             Name = board.Info.FriendlyName;
@@ -270,6 +276,7 @@ namespace MobiFlight
         {
             var clone = new MobiFlightModule(this.ToMobiFlightModuleInfo());
             clone.CoreVersion = this.CoreVersion;
+            clone._dtrFallbackActive = this._dtrFallbackActive;
             return clone;
         }
 
@@ -287,7 +294,7 @@ namespace MobiFlight
                 int baudRate = 115200;
                 _transportLayer = new SerialTransport()
                 {
-                    CurrentSerialSettings = { PortName = _comPort, BaudRate = baudRate, DtrEnable = Board.Connection.DtrEnable } // object initializer
+                    CurrentSerialSettings = { PortName = _comPort, BaudRate = baudRate, DtrEnable = DtrEnabled, ConnectionDelay = Board.Connection.ConnectionDelay } // object initializer
                 };
 
                 _transportLayer.ConnectionFailed += (sender, args) =>
@@ -300,7 +307,7 @@ namespace MobiFlight
                     Log.Instance.log($"{_comPort}: Exception message: {exception?.Message}", LogSeverity.Debug);
                 };
 
-                Log.Instance.log($"Connecting to {_comPort} - Baud rate: {baudRate}, DtrEnable: {Board.Connection.DtrEnable}", LogSeverity.Debug);
+                Log.Instance.log($"Connecting to {_comPort} - Baud rate: {baudRate}, DtrEnable: {DtrEnabled}", LogSeverity.Debug);
 
                 _cmdMessenger = new CmdMessenger(_transportLayer, BoardType.Bit16, ',', ';', '\\', Board.Connection.MessageSize);
 
@@ -323,13 +330,6 @@ namespace MobiFlight
                 _outputsDirty = true;
                 _powerSaveActive = false;
 
-                // this sleep helps during initialization
-                // without this line modules did not connect properly
-                if (Board.Connection.ConnectionDelay > 0)
-                {
-                    Thread.Sleep(Board.Connection.ConnectionDelay);
-                }
-
                 FlushMessageBuffer();
                 return ConnectResult.Connected;
             }
@@ -348,11 +348,11 @@ namespace MobiFlight
             _cmdMessenger.ClearReceiveBuffers();
         }
 
-        // Some CH340 Megas do not answer when the port opens without DTR, until they are reset once.
-        internal virtual void ResetBoardWithDtr()
+        // Reopens the port so DTR is set when it opens, the only way seen to work on the affected CH340 boards.
+        internal virtual bool Reconnect()
         {
-            _transportLayer.PulseDtr();
-            Thread.Sleep(Board.Connection.ConnectionDelay);
+            Disconnect();
+            return Connect() == ConnectResult.Connected;
         }
 
         public void ResetBoard()
@@ -977,13 +977,19 @@ namespace MobiFlight
 
                 Log.Instance.log($"GetInfo on {_comPort} timed out after {GetInfoTimeout} ms, attempt {attempt} of {GetInfoMaxAttempts}.", LogSeverity.Warn);
 
-                // Issue 3321: a board opened without DTR was never reset and may be stuck. Reset it before the next attempt.
-                if (attempt == 1 && attempt < GetInfoMaxAttempts && !Board.Connection.DtrEnable)
+                // Issue 3321: CH340 boards share one VID/PID, so they are opened without DTR, which the Rowsfire GD32 needs.
+                // Some CH340 Megas only answer with DTR on. A GD32 answers the first attempt, so it never gets here.
+                var shouldFallBackToDtr = attempt < GetInfoMaxAttempts && !DtrEnabled && Board.Connection.DtrEnableFallback;
+                if (shouldFallBackToDtr)
                 {
-                    Log.Instance.log($"GetInfo on {_comPort}: resetting the board via DTR before trying again.", LogSeverity.Warn);
-                    ResetBoardWithDtr();
-                    // Drop whatever the bootloader sent while the board restarted.
-                    _cmdMessenger.ClearReceiveBuffers();
+                    Log.Instance.log($"GetInfo on {_comPort}: reconnecting with DTR on before trying again.", LogSeverity.Info);
+                    _dtrFallbackActive = true;
+
+                    if (!Reconnect())
+                    {
+                        Log.Instance.log($"GetInfo on {_comPort}: reconnecting with DTR on failed.", LogSeverity.Error);
+                        break;
+                    }
                 }
             }
 
