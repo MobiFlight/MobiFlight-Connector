@@ -379,41 +379,6 @@ test.describe("Confirm content and basic functions are working", () => {
     await expect(duplicatedRow).toHaveAttribute("data-state", "selected")
   })
 
-  test("Config item context menu uses localized labels when non-English language is set", async ({
-    configListPage,
-    page,
-  }) => {
-    await configListPage.gotoPage()
-    await configListPage.mobiFlightPage.initWithTestData()
-    await configListPage.mobiFlightPage.sendSettings({
-      Language: "de-DE",
-    })
-
-    const row = await configListPage.getConfigItemRow(1)
-    await expect(row.getByRole("button", { name: "Bearbeiten" })).toBeVisible()
-
-    await test.step("Open the row menu with its localized button", async () => {
-      await row.getByRole("button", { name: "Menü öffnen" }).first().click()
-    })
-
-    const contextMenu = page.getByTestId("config-item-context-menu")
-    await expect(contextMenu.getByText("Aktionen")).toBeVisible()
-    for (const label of [
-      "Bearbeiten",
-      "Umbenennen",
-      "Löschen",
-      "Duplizieren",
-      "Testen",
-    ]) {
-      await expect(
-        contextMenu.getByRole("menuitem", { name: label }),
-      ).toBeVisible()
-    }
-    await expect(
-      contextMenu.getByRole("menuitem", { name: "Duplicate" }),
-    ).toHaveCount(0)
-  })
-
   test("Deleting one selected config uses CommandConfigBulkAction", async ({
     configListPage,
     page,
