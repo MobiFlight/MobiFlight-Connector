@@ -163,7 +163,8 @@ namespace MobiFlight.Tests.Nvan
             // Arrange
             var cache = new Mock<NvanCacheInterface>();
             cache.Setup(c => c.IsConnected()).Returns(true);
-            cache.Setup(c => c.readDataref("overhead.elec.bat1.pressed")).Returns(1.0);
+            object current = 1.0;
+            cache.Setup(c => c.TryReadDataref("overhead.elec.bat1.pressed", out current)).Returns(true);
             var action = new NvanInputAction { Path = "overhead.elec.bat1.pressed", Expression = "if($=1,0,1)" };
 
             // Act
@@ -171,6 +172,40 @@ namespace MobiFlight.Tests.Nvan
 
             // Assert
             cache.Verify(c => c.writeDataref("overhead.elec.bat1.pressed", 0.0), Times.Once);
+        }
+
+        [TestMethod]
+        public void Execute_ShouldIncrementEncoderCounter_WhenCurrentValueIsKnown()
+        {
+            // Arrange
+            var cache = new Mock<NvanCacheInterface>();
+            cache.Setup(c => c.IsConnected()).Returns(true);
+            object current = 57.0;
+            cache.Setup(c => c.TryReadDataref("glare.fcu.hdgKnob", out current)).Returns(true);
+            var action = new NvanInputAction { Path = "glare.fcu.hdgKnob", Expression = "$+1" };
+
+            // Act
+            action.execute(new CacheCollection { nvanCache = cache.Object }, new InputEventArgs { Value = 0 }, null);
+
+            // Assert
+            cache.Verify(c => c.writeDataref("glare.fcu.hdgKnob", 58.0), Times.Once);
+        }
+
+        [TestMethod]
+        public void Execute_ShouldSkipWrite_WhenExpressionUsesDollarAndValueIsUnknown()
+        {
+            // Arrange
+            var cache = new Mock<NvanCacheInterface>();
+            cache.Setup(c => c.IsConnected()).Returns(true);
+            object current = null;
+            cache.Setup(c => c.TryReadDataref("glare.fcu.hdgKnob", out current)).Returns(false);
+            var action = new NvanInputAction { Path = "glare.fcu.hdgKnob", Expression = "$+1" };
+
+            // Act
+            action.execute(new CacheCollection { nvanCache = cache.Object }, new InputEventArgs { Value = 0 }, null);
+
+            // Assert
+            cache.Verify(c => c.writeDataref(It.IsAny<string>(), It.IsAny<object>()), Times.Never);
         }
 
         [TestMethod]

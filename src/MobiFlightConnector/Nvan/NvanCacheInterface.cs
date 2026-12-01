@@ -15,6 +15,12 @@ namespace MobiFlight.Nvan
         object readDataref(string datarefPath);
 
         /// <summary>
+        /// Like <see cref="readDataref"/>, but false while the value is not known yet (first read, or
+        /// waiting for Systems), so a relative write such as an encoder's "$+1" is not computed from 0.
+        /// </summary>
+        bool TryReadDataref(string datarefPath, out object value);
+
+        /// <summary>
         /// Writes a dataref. Numbers and bools are sent as numbers, strings are sent as text to string datarefs.
         /// </summary>
         void writeDataref(string datarefPath, object value);

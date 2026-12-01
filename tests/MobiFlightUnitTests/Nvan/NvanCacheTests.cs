@@ -36,6 +36,20 @@ namespace MobiFlight.Tests.Nvan
         }
 
         [TestMethod]
+        public void TryReadDataref_ShouldReturnFalse_WhenNotConnected()
+        {
+            // Arrange
+            var cache = new NvanCache();
+
+            // Act
+            var known = cache.TryReadDataref("glare.fcu.hdgKnob", out var value);
+
+            // Assert
+            Assert.IsFalse(known);
+            Assert.IsNull(value);
+        }
+
+        [TestMethod]
         public void WriteDataref_ShouldNotThrow_WhenNotConnected()
         {
             // Arrange

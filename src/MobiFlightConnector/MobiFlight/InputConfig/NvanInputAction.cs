@@ -60,7 +60,12 @@ namespace MobiFlight.InputConfig
 
                 if (expression.Contains("$"))
                 {
-                    var currentValue = nvanCache.readDataref(Path);
+                    // Encoders are click counters: writing "$+1" computed from an unknown value would jump the knob
+                    if (!nvanCache.TryReadDataref(Path, out var currentValue))
+                    {
+                        Log.Instance.log($"NVAN Input Action skipped: waiting for the current value of {Path}", LogSeverity.Debug);
+                        return;
+                    }
                     replacements.Add(new Tuple<string, string>("$", Convert.ToString(currentValue, CultureInfo.InvariantCulture) ?? "0"));
                 }
 

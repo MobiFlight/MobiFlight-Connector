@@ -36,6 +36,10 @@ namespace MobiFlight.Nvan
         // A null value marks a path Systems refused so that it is not tried again on every read.
         private readonly ConcurrentDictionary<string, DatarefSubscription> _subscriptions = new ConcurrentDictionary<string, DatarefSubscription>();
 
+        // Numeric values written in the last moment, read back instead of the not yet echoed value
+        private const long RecentWriteValidityMs = 1000;
+        private readonly ConcurrentDictionary<string, (double Value, long TickCount)> _recentWrites = new ConcurrentDictionary<string, (double Value, long TickCount)>();
+
         private Dictionary<string, NvanDataRefDescription> _dataRefDescriptions = new Dictionary<string, NvanDataRefDescription>();
 
         // The in-flight refresh; concurrent callers share this task. Guarded by _refreshGate.
@@ -161,6 +165,7 @@ namespace MobiFlight.Nvan
             }
 
             _subscriptions.Clear();
+            _recentWrites.Clear();
             ResetRefreshState();
 
             if (oldClient == null)
@@ -227,10 +232,16 @@ namespace MobiFlight.Nvan
 
         public object readDataref(string datarefPath)
         {
+            return TryReadDataref(datarefPath, out var value) ? value : (double)0;
+        }
+
+        public bool TryReadDataref(string datarefPath, out object value)
+        {
+            value = null;
             var client = CurrentClient();
             if (!IsConnected() || client == null || string.IsNullOrWhiteSpace(datarefPath))
             {
-                return (double)0;
+                return false;
             }
 
             try
@@ -238,28 +249,39 @@ namespace MobiFlight.Nvan
                 if (!_subscriptions.ContainsKey(datarefPath))
                 {
                     SubscribeToDataRef(client, datarefPath);
-                    return (double)0;
+                    return false;
                 }
 
-                if (!client.TryGetValue(datarefPath, out var value))
+                // Encoders are click counters written as "$+1": Systems echoes a write after up to a
+                // tick plus 30 ms, so clicks faster than that must build on the value written last.
+                if (_recentWrites.TryGetValue(datarefPath, out var written) &&
+                    Environment.TickCount64 - written.TickCount < RecentWriteValidityMs)
+                {
+                    value = written.Value;
+                    return true;
+                }
+
+                if (!client.TryGetValue(datarefPath, out var received))
                 {
                     // Wait for Systems to send the first value
-                    return (double)0;
+                    return false;
                 }
 
-                if (value.IsText)
+                if (received.IsText)
                 {
-                    return value.Text;
+                    value = received.Text;
+                    return true;
                 }
 
                 // Floats travel as the double of a single (26.2 arrives as 26.200000762939453);
                 // AsString formats them with single precision so displays show 26.2.
-                return double.Parse(value.AsString(), NumberStyles.Float, CultureInfo.InvariantCulture);
+                value = double.Parse(received.AsString(), NumberStyles.Float, CultureInfo.InvariantCulture);
+                return true;
             }
             catch (Exception ex)
             {
                 Log.Instance.log($"Error reading NVAN dataref {datarefPath}: {ex.Message}", LogSeverity.Error);
-                return (double)0;
+                return false;
             }
         }
 
@@ -306,11 +328,48 @@ namespace MobiFlight.Nvan
                 }
 
                 var isStringDataRef = description?.DataType == "string";
+                RememberWrite(datarefPath, value, isStringDataRef);
                 LogTaskFault(SendWriteAsync(client, datarefPath, value, isStringDataRef), $"Failed to write NVAN dataref {datarefPath}");
             }
             catch (Exception ex)
             {
                 Log.Instance.log($"Error writing NVAN dataref {datarefPath}: {ex.Message}", LogSeverity.Error);
+            }
+        }
+
+        private void RememberWrite(string datarefPath, object value, bool isStringDataRef)
+        {
+            var number = isStringDataRef ? null : ToNumber(value);
+            if (number is null)
+            {
+                _recentWrites.TryRemove(datarefPath, out _);
+                return;
+            }
+
+            _recentWrites[datarefPath] = (number.Value, Environment.TickCount64);
+        }
+
+        private static double? ToNumber(object value)
+        {
+            switch (value)
+            {
+                case bool flag:
+                    return flag ? 1 : 0;
+                case string text:
+                    return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
+                case null:
+                    return 0;
+                case IConvertible:
+                    try
+                    {
+                        return Convert.ToDouble(value, CultureInfo.InvariantCulture);
+                    }
+                    catch (Exception)
+                    {
+                        return null;
+                    }
+                default:
+                    return null;
             }
         }
 
