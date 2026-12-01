@@ -134,9 +134,11 @@ export interface CommandAddConfigFile extends CommandMessageBase {
 export interface CommandFileContextMenu extends CommandMessageBase {
   key: "CommandFileContextMenu"
   payload: {
-    action: "rename" | "remove" | "export" | "moveLeft" | "moveRight"
+    action: "rename" | "remove" | "export" | "moveLeft" | "moveRight" | "move"
     index: number
     file: ConfigFile
+    // used by "move"
+    targetIndex?: number
   }
 }
 

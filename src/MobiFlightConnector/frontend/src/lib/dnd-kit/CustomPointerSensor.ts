@@ -1,4 +1,5 @@
 import { PointerActivationConstraints, PointerSensor } from "@dnd-kit/dom"
+import { PROFILE_TAB_DRAG_TYPE } from "@/lib/dnd/profileTab"
 
 const preventDragWhileEditing = (element: Element | null): boolean => {
   let currentElement = element
@@ -42,6 +43,11 @@ export const CustomPointerSensor = PointerSensor.configure({
     if (event.pointerType === "touch") {
       const defaults = PointerSensor.defaults.activationConstraints
       return typeof defaults === "function" ? defaults(event, source) : defaults
+    }
+
+    // Shorter distance for profile tabs
+    if (source.type === PROFILE_TAB_DRAG_TYPE) {
+      return [new PointerActivationConstraints.Distance({ value: 4 })]
     }
 
     // Must move 10 pixels before a drag starts so normal clicks still work

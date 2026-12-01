@@ -17,6 +17,7 @@ interface ProjectState {
   setConfigItems: (index: number, items: IConfigItem[]) => void
   setActiveConfigFileIndex: (index: number) => void // Add this
   updateActiveIndexAfterMove: (fromIndex: number, toIndex: number) => void
+  moveConfigFile: (fromIndex: number, toIndex: number) => void
   updateConfigItems: (index: number, items: IConfigItem[]) => void // Add this
   updateConfigItem: (index: number, item: IConfigItem, upsert: boolean) => void // Add this
   clearProject: () => void
@@ -72,6 +73,27 @@ export const useProjectStore = create<ProjectState>((set) => ({
         }
       }
       return state
+    }),
+
+  moveConfigFile: (fromIndex, toIndex) =>
+    set((state) => {
+      if (state.project === null) return state
+
+      const configFiles = [...state.project.ConfigFiles]
+      const isIndexInvalid = (index: number) =>
+        index < 0 || index >= configFiles.length
+      if (
+        fromIndex === toIndex ||
+        isIndexInvalid(fromIndex) ||
+        isIndexInvalid(toIndex)
+      ) {
+        return state
+      }
+
+      const [movedFile] = configFiles.splice(fromIndex, 1)
+      configFiles.splice(toIndex, 0, movedFile)
+
+      return { project: { ...state.project, ConfigFiles: configFiles } }
     }),
 
   setConfigItems: (index, items) =>
