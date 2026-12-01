@@ -1,0 +1,30 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace MobiFlight.Nvan
+{
+    /// <summary>
+    /// Connection to NVAN A320 Professional Systems over its WebSocket dataref API.
+    /// </summary>
+    public interface NvanCacheInterface : Base.CacheInterface
+    {
+        /// <summary>
+        /// Returns the last value of a dataref: a string for string datarefs, a double otherwise.
+        /// The first read of a path subscribes to it and returns 0 until Systems sends its value.
+        /// </summary>
+        object readDataref(string datarefPath);
+
+        /// <summary>
+        /// Writes a dataref. Numbers and bools are sent as numbers, strings are sent as text to string datarefs.
+        /// </summary>
+        void writeDataref(string datarefPath, object value);
+
+        Dictionary<string, NvanDataRefDescription> GetDataRefDescriptions();
+
+        /// <summary>
+        /// Reads the dataref catalog from Systems.
+        /// </summary>
+        /// <returns>true if the catalog was read</returns>
+        Task<bool> RefreshDataDefinitionsAsync();
+    }
+}

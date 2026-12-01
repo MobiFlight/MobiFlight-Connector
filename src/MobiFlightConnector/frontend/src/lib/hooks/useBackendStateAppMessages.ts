@@ -15,6 +15,7 @@ import {
   MobiFlightVariablesUpdate,
   ProjectStatus,
   ProSimDataRefDefinitionUpdate,
+  NvanDataRefDefinitionUpdate,
   RecentProjects,
   ConfigListUndoState,
   ProfileMoveUndone,
@@ -36,6 +37,7 @@ import _ from "lodash"
 import { Controller } from "@/types/controller"
 import { useVariableStore } from "@/stores/variableStore"
 import { useProSimDataRefStore } from "@/stores/prosimDataRefStore"
+import { useNvanDataRefStore } from "@/stores/nvanDataRefStore"
 import { useLogsStore } from "@/stores/logsStore"
 import { useQueryClient } from "@tanstack/react-query"
 import { useHistoryStore } from "@/stores/historyStore"
@@ -56,6 +58,7 @@ export const useBackendStateAppMessages = () => {
   const { setIsRunning, setIsTesting } = useExecutionStateStore()
   const { setVariables } = useVariableStore()
   const { setDataRefs } = useProSimDataRefStore()
+  const { setDataRefs: setNvanDataRefs } = useNvanDataRefStore()
 
   const setHubHopState = useHubHopStateActions()
   const auth = useAuth()
@@ -201,6 +204,12 @@ export const useBackendStateAppMessages = () => {
     const update = message.payload as ProSimDataRefDefinitionUpdate
     console.log("ProSimDataRefDefinitionUpdate message received", message)
     setDataRefs(update.DataRefs)
+  })
+
+  useAppMessage("NvanDataRefDefinitionUpdate", (message) => {
+    const update = message.payload as NvanDataRefDefinitionUpdate
+    console.log("NvanDataRefDefinitionUpdate message received", message)
+    setNvanDataRefs(update.DataRefs)
   })
 
   useAppMessage("LogEntry", (message) => {
