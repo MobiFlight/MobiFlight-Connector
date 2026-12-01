@@ -24,7 +24,7 @@ namespace MobiFlight
         public bool IsActive = false;
         public MidiBoardOutputDevice()
         {
-            Type = DeviceType.LedModule;
+            Type = DeviceType.Output;
         }
     }
 }
