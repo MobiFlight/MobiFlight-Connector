@@ -21,6 +21,12 @@ namespace MobiFlight.Nvan
         bool TryReadDataref(string datarefPath, out object value);
 
         /// <summary>
+        /// Subscribes to datarefs before they are first used, so relative writes ("1-$", "$+1")
+        /// already know the current value on the first press. Paths already subscribed are skipped.
+        /// </summary>
+        void Prefetch(IEnumerable<string> datarefPaths);
+
+        /// <summary>
         /// Writes a dataref. Numbers and bools are sent as numbers, strings are sent as text to string datarefs.
         /// </summary>
         void writeDataref(string datarefPath, object value);

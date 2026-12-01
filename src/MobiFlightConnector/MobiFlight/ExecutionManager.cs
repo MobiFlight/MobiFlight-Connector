@@ -1174,10 +1174,59 @@ namespace MobiFlight
             _nvanConnectionAttempts = 0;
             _nvanConnectionDisabled = false;
             this.OnSimCacheConnected(sender, e);
+            PrefetchNvanInputValues();
             RunNvanRefreshAndPublishAsync().ContinueWith(t =>
             {
                 Log.Instance.log($"Error refreshing NVAN data definitions after connect: {t.Exception?.GetBaseException().Message}", LogSeverity.Error);
             }, TaskContinuationOptions.OnlyOnFaulted);
+        }
+
+        /// <summary>
+        /// Subscribes the NVAN datarefs that input actions read with "$" (toggles "1-$", encoders "$+1"),
+        /// so their first press already knows the current value instead of being skipped.
+        /// </summary>
+        internal void PrefetchNvanInputValues()
+        {
+            if (!nvanCache.IsConnected() || Project?.ConfigFiles == null)
+            {
+                return;
+            }
+
+            try
+            {
+                var paths = GetNvanInputActions(Project.ConfigFiles.SelectMany(file => file.ConfigItems))
+                    .Where(action => action.Expression?.Contains('$') == true)
+                    .Select(action => action.Path)
+                    .ToList();
+
+                nvanCache.Prefetch(paths);
+            }
+            catch (Exception ex)
+            {
+                Log.Instance.log($"Error prefetching NVAN input values: {ex.Message}", LogSeverity.Error);
+            }
+        }
+
+        internal static IEnumerable<NvanInputAction> GetNvanInputActions(IEnumerable<IConfigItem> configItems)
+        {
+            var type = typeof(NvanInputAction);
+            foreach (var item in configItems)
+            {
+                var actions = item switch
+                {
+                    InputConfigItem input => input.GetInputActionsByType(type),
+                    OutputConfigItem output => [
+                        .. output.ButtonInputConfig?.GetInputActionsByType(type) ?? [],
+                        .. output.AnalogInputConfig?.GetInputActionsByType(type) ?? []
+                    ],
+                    _ => []
+                };
+
+                foreach (var action in actions.OfType<NvanInputAction>())
+                {
+                    yield return action;
+                }
+            }
         }
 
         private void nvan_ConnectionLost(object sender, EventArgs e)
@@ -1274,6 +1323,8 @@ namespace MobiFlight
             if (IsStarted()) return;
 
             InitInputEventExecutor();
+            // the project may have been loaded after NVAN connected
+            PrefetchNvanInputValues();
             simConnectCache.Start();
             xplaneCache.Start();
 

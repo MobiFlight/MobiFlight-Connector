@@ -285,6 +285,45 @@ namespace MobiFlight.Nvan
             }
         }
 
+        public void Prefetch(IEnumerable<string> datarefPaths)
+        {
+            var client = CurrentClient();
+            if (!IsConnected() || client == null || datarefPaths == null)
+            {
+                return;
+            }
+
+            // Exact paths only: a pattern ending in '*' would subscribe a whole panel
+            var newPaths = datarefPaths
+                .Where(path => !string.IsNullOrWhiteSpace(path) && !path.Contains('*') && !_subscriptions.ContainsKey(path))
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+
+            if (newPaths.Length == 0)
+            {
+                return;
+            }
+
+            DatarefSubscription subscription;
+            try
+            {
+                // One subscription for all of them: a single request to Systems
+                subscription = client.Subscribe(newPaths);
+            }
+            catch (Exception ex)
+            {
+                Log.Instance.log($"Cannot prefetch {newPaths.Length} NVAN datarefs: {ex.Message}", LogSeverity.Error);
+                return;
+            }
+
+            foreach (var path in newPaths)
+            {
+                _subscriptions.TryAdd(path, subscription);
+            }
+
+            Log.Instance.log($"Prefetching {newPaths.Length} NVAN datarefs used by input actions", LogSeverity.Debug);
+        }
+
         private void SubscribeToDataRef(SystemsClient client, string datarefPath)
         {
             DatarefSubscription subscription = null;
