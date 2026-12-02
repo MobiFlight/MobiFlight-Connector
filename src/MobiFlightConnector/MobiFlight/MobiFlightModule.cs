@@ -378,6 +378,9 @@ namespace MobiFlight
             shiftRegisters.Clear();
             customDevices.Clear();
 
+            // When board not connected, Config will be null
+            if (Config?.Items == null) return;
+
             foreach (Firmware.BaseDevice device in Config.Items)
             {
                 if (device == null) continue; // Can happen during development if trying with an older firmware, which prevents you from starting.

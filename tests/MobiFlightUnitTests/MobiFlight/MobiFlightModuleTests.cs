@@ -848,6 +848,27 @@ namespace MobiFlight.Tests
 
         #endregion
 
+        #region LoadConfig Tests
+
+        [TestMethod()]
+        public void LoadConfig_ShouldNotThrow_WhenNotConnected()
+        {
+            // Arrange
+            // Issue 3672: after a Pico is flashed from its drive letter, connecting to that port fails and Config is null.
+            BoardDefinitions.LoadDefinitions();
+            var board = BoardDefinitions.GetBoardByMobiFlightType("MobiFlight Mega");
+            var module = new MobiFlightModule("G:\\", board);
+
+            // Act
+            module.LoadConfig();
+
+            // Assert
+            Assert.IsNull(module.Config);
+            Assert.IsEmpty(module.GetConnectedDevices());
+        }
+
+        #endregion
+
         #region DTR Fallback Tests
 
         [TestMethod()]
