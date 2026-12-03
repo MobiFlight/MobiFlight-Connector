@@ -1536,10 +1536,6 @@ test.describe("Controller device labels are displayed correctly", () => {
           ConfigItems: [
             {
               Active: true,
-              Controller: {
-                Name: "MobiFlight Mega",
-                Serial: "SN-3F1-FDD",
-              },
               GUID: "71278826-2bab-4ed6-9745-96e737c3669a",
               Name: configName,
               Type: "OutputConfigItem",

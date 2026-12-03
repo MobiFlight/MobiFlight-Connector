@@ -503,5 +503,37 @@ namespace MobiFlight.Tests
         }
 
         #endregion
+
+        #region XML backward compatibility
+
+        [TestMethod]
+        public void ReadXml_ShouldIgnoreSerial_WhenDisplayTypeIsInputAction()
+        {
+            // Arrange
+            var xml = """
+                <settings>
+                  <source type="SimConnect" VarType="CODE" Value="(A:INDICATED ALTITUDE,Feet)" />
+                  <display type="InputAction" serial="Mega/ SN-1234" trigger="normal">
+                    <button>
+                      <onPress type="MSFS2020CustomInputAction" command="Test" />
+                    </button>
+                  </display>
+                  <preconditions />
+                  <configrefs />
+                </settings>
+                """;
+            var reader = XmlReader.Create(new StringReader(xml), new XmlReaderSettings { IgnoreWhitespace = true });
+            var item = new OutputConfigItem();
+
+            // Act
+            item.ReadXml(reader);
+
+            // Assert
+            Assert.IsNull(item.Controller);
+            Assert.IsNotNull(item.ButtonInputConfig);
+            Assert.IsTrue(item.HasInputAction);
+        }
+
+        #endregion
     }
 }
