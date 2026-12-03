@@ -221,11 +221,9 @@ const ConfigWizard = ({
   const removeOutputDevice = () => {
     onConfigChange({
       ...outputItem,
+      // Issue 3682: a hidden input config from older versions comes back on purpose, see startInputAction
       Controller: undefined,
       Device: null,
-      // Issue 3682: stale input configs would otherwise turn the item into an input action
-      ButtonInputConfig: undefined,
-      AnalogInputConfig: undefined,
     } as OutputConfigItem)
   }
 
