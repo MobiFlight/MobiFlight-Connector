@@ -30,19 +30,24 @@ namespace MobiFlight.Joysticks.Tests
             Assert.IsTrue(HidControllerFactory.CanCreate("Logitech Switch Panel"));
         }
 
+        // Logitech panels report no USB serial (confirmed for the Multi Panel), so JoystickManager
+        // passes null and the controller must fall back to its static identity.
         [TestMethod]
-        public void Create_SwitchPanelDefinition_ReturnsSwitchPanel()
+        [DataRow("Logitech Switch Panel", typeof(Logitech.SwitchPanel), "JS-LOGITECH-SWITCH-PANEL-1234-ABCD-12345678")]
+        [DataRow("Logitech Radio Panel", typeof(Logitech.RadioPanel), "JS-LOGITECH-RADIO-PANEL-06A3-0D05")]
+        [DataRow("Logitech Multi Panel", typeof(Logitech.MultiPanel), "JS-LOGITECH-MULTI-PANEL-1234-ABCD-12345678")]
+        public void Create_ShouldUseFallbackSerial_WhenLogitechPanelHasNoSerial(string instanceName, Type expectedType, string expectedSerial)
         {
-            var definition = new JoystickDefinition
-            {
-                InstanceName = "Logitech Switch Panel"
-            };
+            // Arrange
+            var definition = new JoystickDefinition { InstanceName = instanceName };
 
+            // Act
             var controller = HidControllerFactory.Create(null, definition, new FakeCduWebsocketHub());
 
-            Assert.IsInstanceOfType(controller, typeof(Logitech.SwitchPanel));
-            Assert.AreEqual("Logitech Switch Panel", controller.Name);
-            Assert.AreEqual("JS-LOGITECH-SWITCH-PANEL-1234-ABCD-12345678", controller.Serial);
+            // Assert
+            Assert.IsInstanceOfType(controller, expectedType);
+            Assert.AreEqual(instanceName, controller.Name);
+            Assert.AreEqual(expectedSerial, controller.Serial);
         }
 
         [TestMethod]
