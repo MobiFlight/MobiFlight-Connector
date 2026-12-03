@@ -48,6 +48,8 @@ namespace MobiFlight.Base.Migration
 
             if (deviceType == InputActionDeviceType)
             {
+                // ConfigItemConverter would recreate the Controller from the legacy ModuleSerial
+                configItem.Remove("ModuleSerial");
                 configItem.Remove("Controller");
                 configItem.Remove("Device");
                 return;

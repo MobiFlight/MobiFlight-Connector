@@ -56,6 +56,29 @@ namespace MobiFlightUnitTests.Base.Migration
         }
 
         [TestMethod]
+        public void Apply_ShouldResultInInputAction_WhenStaleControllerIsStoredAsModuleSerial()
+        {
+            // Arrange
+            var document = CreateDocument($@"{{
+                ""Type"": ""OutputConfigItem"",
+                ""GUID"": ""11111111-1111-1111-1111-111111111111"",
+                ""DeviceType"": ""InputAction"",
+                ""ModuleSerial"": ""Mega/ SN-1234"",
+                ""Device"": {StaleLedModule},
+                ""ButtonInputConfig"": {{}}
+            }}");
+
+            // Act
+            var result = V0_11_OutputConfigItemDeviceMigration.Apply(document);
+            var item = JsonConvert.DeserializeObject<IConfigItem>(GetConfigItem(result).ToString()) as OutputConfigItem;
+
+            // Assert
+            Assert.IsNotNull(item);
+            Assert.IsNull(item.Controller);
+            Assert.IsTrue(item.HasInputAction);
+        }
+
+        [TestMethod]
         public void Apply_ShouldResultInInputAction_WhenMigratedItemIsDeserialized()
         {
             // Arrange
