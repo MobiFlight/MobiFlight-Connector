@@ -28,9 +28,14 @@ namespace MobiFlight.Joysticks.Moza
         }
 
         /// <summary>Returns null (and logs why) if the port can't be opened.</summary>
-        public static MozaCdcPort Open(string deviceName, int vendorId, int productId)
+        public static MozaCdcPort Open(string deviceName, int vendorId, int productId, string serial)
         {
-            var ports = MozaPortLocator.FindPorts(vendorId, [productId]);
+            var ports = MozaPortLocator.FindPorts(vendorId, productId, serial);
+            foreach (var candidate in ports)
+            {
+                Log.Instance.log($"{deviceName} - CDC port candidate: {candidate.PortName} VID:{candidate.VendorId:X4} PID:{candidate.ProductId:X4} Serial:{candidate.SerialNumber ?? "<none>"}", LogSeverity.Debug);
+            }
+
             if (ports.Count == 0)
             {
                 Log.Instance.log($"{deviceName} - No CDC port found, backlight control is not available.", LogSeverity.Error);

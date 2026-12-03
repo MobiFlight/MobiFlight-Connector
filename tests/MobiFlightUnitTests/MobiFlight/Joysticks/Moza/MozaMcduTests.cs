@@ -2,6 +2,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MobiFlight.Joysticks.Cdu;
 using MobiFlight.Joysticks.Cdu.Tests.Mocks;
 using MobiFlight.Joysticks.Moza.Tests.Mocks;
+using MobiFlightMoza.Protocol;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
@@ -15,7 +16,8 @@ namespace MobiFlight.Joysticks.Moza.Tests
         {
             var screenControl = new FakeMozaScreenControl();
             var hub = new FakeCduWebsocketHub();
-            var device = new MozaMcdu(new JoystickDefinition(), hub, screenControl);
+            var serial = "1234567890";
+            var device = new MozaMcdu(serial, new JoystickDefinition() { VendorId = MozaHardwareIds.VendorId, ProductId = MozaHardwareIds.McduProductIds[0] }, hub, screenControl);
             return (device, screenControl, hub);
         }
 
@@ -25,13 +27,16 @@ namespace MobiFlight.Joysticks.Moza.Tests
             var hub = new FakeCduWebsocketHub();
             var definition = new JoystickDefinition
             {
+                VendorId = MozaHardwareIds.VendorId,
+                ProductId = MozaHardwareIds.McduProductIds[0],
                 Outputs = new List<JoystickOutput>
                 {
                     new JoystickOutput { Id = "FM1.led", Label = "FM1", Byte = 0, Bit = 0 },
                     new JoystickOutput { Id = "FAIL.led", Label = "FAIL", Byte = 0, Bit = 5 },
                 }
             };
-            var device = new MozaMcdu(definition, hub, screenControl);
+            var serial = "1234567890";
+            var device = new MozaMcdu(serial, definition, hub, screenControl);
             device.Connect(IntPtr.Zero);
             // Connecting already resyncs the (all-off) initial LED state - isolate each
             // test's assertions from that.
@@ -168,12 +173,15 @@ namespace MobiFlight.Joysticks.Moza.Tests
             var hub = new FakeCduWebsocketHub();
             var definition = new JoystickDefinition
             {
+                VendorId = MozaHardwareIds.VendorId,
+                ProductId = MozaHardwareIds.McduProductIds[0],
                 Outputs = new List<JoystickOutput>
                 {
                     new JoystickOutput { Id = "FAIL.led", Label = "FAIL", Byte = 0, Bit = 5 },
                 }
             };
-            var device = new MozaMcdu(definition, hub, screenControl);
+            var serial = "1234567890";
+            var device = new MozaMcdu(serial, definition, hub, screenControl);
 
             device.Connect(IntPtr.Zero);
 
