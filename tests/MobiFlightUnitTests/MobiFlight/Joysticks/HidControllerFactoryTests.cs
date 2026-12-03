@@ -82,5 +82,30 @@ namespace MobiFlight.Joysticks.Tests
 
             Assert.IsInstanceOfType(controller, typeof(Moza.MozaMcdu));
         }
+
+        #region Serial forwarding
+
+        // Issue 3669: each MOZA controller selects its own HID device and CDC port by serial,
+        // so every factory branch must forward the serial instead of dropping it.
+        [TestMethod]
+        [DataRow("MOZA MA3F MFCD Display")]
+        [DataRow("MOZA MB7F MFCD Display")]
+        [DataRow("MOZA MGX1000 Instrument Panel")]
+        public void Create_ShouldForwardSerialToController_WhenSameModelIsCreatedWithDifferentSerials(string instanceName)
+        {
+            // Arrange
+            var definition = new JoystickDefinition { InstanceName = instanceName };
+            var hub = new FakeCduWebsocketHub();
+
+            // Act
+            var first = HidControllerFactory.Create("SN0001", definition, hub);
+            var second = HidControllerFactory.Create("SN0002", definition, hub);
+
+            // Assert
+            Assert.AreEqual("JS-SN0001", first.Serial);
+            Assert.AreEqual("JS-SN0002", second.Serial);
+        }
+
+        #endregion
     }
 }
