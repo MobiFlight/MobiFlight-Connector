@@ -201,8 +201,12 @@ const ConfigWizard = ({
       ...outputItem,
       Controller: undefined,
       Device: null,
-      ButtonInputConfig: kind === "button" ? {} : undefined,
-      AnalogInputConfig: kind === "analog" ? {} : undefined,
+      // Issue 3682: configs from older versions can still have an input config next to a device.
+      // The device wins, so the input config is hidden; keep it here so the user gets their action back.
+      ButtonInputConfig:
+        kind === "button" ? (outputItem.ButtonInputConfig ?? {}) : undefined,
+      AnalogInputConfig:
+        kind === "analog" ? (outputItem.AnalogInputConfig ?? {}) : undefined,
     } as OutputConfigItem)
   }
 
