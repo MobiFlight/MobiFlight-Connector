@@ -341,17 +341,23 @@ namespace MobiFlight
                     {
                         var vendorId = hidDevice.VendorID;
                         var productId = hidDevice.ProductID;
-                        var definition = GetDefinitionByProductId(vendorId, productId);
-                        if (definition == null) return;
 
-                        if (Joysticks.Values.Where(j => j.Name == definition.InstanceName).Count() > 0)
+                        string serial;
+
+                        try
                         {
-                            // already loaded as regular DirectInput controller
+                            serial = hidDevice.GetSerialNumber();
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.Instance.log($"Error getting serial number for HID controller {hidDevice.GetFriendlyName()}: {ex.Message}", LogSeverity.Error);
                             return;
                         }
 
-                        var joystick = HidControllerFactory.Create(definition, CduHub);
+                        var definition = GetDefinitionByProductId(vendorId, productId);
+                        if (definition == null) return;
 
+                        var joystick = HidControllerFactory.Create(serial, definition, CduHub);
                         if (joystick == null) return;
 
                         if (TryExcludeJoystick(joystick, settingsExcludedJoysticks))

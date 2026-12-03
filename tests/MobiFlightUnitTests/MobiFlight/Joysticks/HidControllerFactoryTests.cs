@@ -38,7 +38,7 @@ namespace MobiFlight.Joysticks.Tests
                 InstanceName = "Logitech Switch Panel"
             };
 
-            var controller = HidControllerFactory.Create(definition, new FakeCduWebsocketHub());
+            var controller = HidControllerFactory.Create(null, definition, new FakeCduWebsocketHub());
 
             Assert.IsInstanceOfType(controller, typeof(Logitech.SwitchPanel));
             Assert.AreEqual("Logitech Switch Panel", controller.Name);
@@ -59,7 +59,7 @@ namespace MobiFlight.Joysticks.Tests
                 InstanceName = "MOZA MA3F MFCD Display"
             };
 
-            var controller = HidControllerFactory.Create(definition, new FakeCduWebsocketHub());
+            var controller = HidControllerFactory.Create("SN0001", definition, new FakeCduWebsocketHub());
 
             Assert.IsInstanceOfType(controller, typeof(Moza.MozaMcdu));
         }
@@ -78,7 +78,7 @@ namespace MobiFlight.Joysticks.Tests
                 InstanceName = "MOZA MB7F MFCD Display"
             };
 
-            var controller = HidControllerFactory.Create(definition, new FakeCduWebsocketHub());
+            var controller = HidControllerFactory.Create("SN0001", definition, new FakeCduWebsocketHub());
 
             Assert.IsInstanceOfType(controller, typeof(Moza.MozaMcdu));
         }

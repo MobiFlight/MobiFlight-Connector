@@ -1,3 +1,5 @@
+using MobiFlightMoza.Protocol;
+
 namespace MobiFlight.Joysticks.Moza.Tests
 {
     [TestClass]
@@ -9,6 +11,8 @@ namespace MobiFlight.Joysticks.Moza.Tests
         {
             return new JoystickDefinition
             {
+                VendorId = MozaHardwareIds.VendorId,
+                ProductId = 0x1304,
                 Outputs = new List<JoystickOutput>
                 {
                     new JoystickOutput { Id = "backlight", Label = BacklightLabel, Byte = 0, Bit = 0 }
@@ -19,7 +23,8 @@ namespace MobiFlight.Joysticks.Moza.Tests
         private static (MozaMxg1000 Device, MemoryStream Stream) CreateConnectedDevice()
         {
             var stream = new MemoryStream();
-            var device = new MozaMxg1000(CreateDefinition(), () => new MozaCdcPort(stream));
+            var serial = "1234567890";
+            var device = new MozaMxg1000(serial, CreateDefinition(), () => new MozaCdcPort(stream));
             device.Connect(IntPtr.Zero);
             return (device, stream);
         }
@@ -85,7 +90,8 @@ namespace MobiFlight.Joysticks.Moza.Tests
         public void UpdateOutputDeviceStates_ShouldIgnoreBacklight_WhenCdcPortIsNotAvailable()
         {
             // Arrange
-            var device = new MozaMxg1000(CreateDefinition(), () => null);
+            var serial = "1234567890";
+            var device = new MozaMxg1000(serial, CreateDefinition(), () => null);
             device.Connect(IntPtr.Zero);
 
             // Act
