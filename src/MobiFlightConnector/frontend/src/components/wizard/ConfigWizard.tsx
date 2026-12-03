@@ -26,6 +26,7 @@ import type { HistoryAction } from "@/types/history"
 import SourceEditor from "@/components/wizard/OutputConfig/SourceEditor"
 import OutputActionBindingCard from "@/components/wizard/OutputConfig/OutputActionBindingCard"
 import OutputDeviceEditor from "@/components/wizard/OutputConfig/OutputDeviceEditor"
+import { hasInputAction } from "@/lib/configItem"
 
 export type ConfigWizardProps = {
   variant: ConfigItemType
@@ -93,8 +94,7 @@ const ConfigWizard = ({
 
   const isOutputConfig = variant === "OutputConfigItem"
 
-  const hasInputAction =
-    outputItem.ButtonInputConfig != null || outputItem.AnalogInputConfig != null
+  const isInputAction = hasInputAction(outputItem)
 
   const currentButtonTrigger = (
     isOutputConfig
@@ -219,6 +219,9 @@ const ConfigWizard = ({
       ...outputItem,
       Controller: undefined,
       Device: null,
+      // Issue 3682: stale input configs would otherwise turn the item into an input action
+      ButtonInputConfig: undefined,
+      AnalogInputConfig: undefined,
     } as OutputConfigItem)
   }
 
@@ -424,7 +427,7 @@ const ConfigWizard = ({
           onTriggerChange={() => {}}
         />
       )}
-      {variant == "OutputConfigItem" && !hasInputAction && (
+      {variant == "OutputConfigItem" && !isInputAction && (
         <OutputActionBindingCard
           config={configItem as OutputConfigItem}
           onEdit={() => {
@@ -439,6 +442,7 @@ const ConfigWizard = ({
         />
       )}
       {variant == "OutputConfigItem" &&
+        isInputAction &&
         outputItem.ButtonInputConfig != null && (
           <ActionBindingPanel
             variant="button"
@@ -454,6 +458,7 @@ const ConfigWizard = ({
           />
         )}
       {variant == "OutputConfigItem" &&
+        isInputAction &&
         outputItem.AnalogInputConfig != null && (
           <ActionBindingPanel
             variant="analog"
