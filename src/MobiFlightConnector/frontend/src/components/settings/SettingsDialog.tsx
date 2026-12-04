@@ -58,7 +58,7 @@ export default function SettingsDialog({
       [key]: value,
     }))
   }
-  const { triggerSyncCheck } = useCloudSettingsSync()
+  const { triggerSyncCheck } = useCloudSettingsSync({ autoCheck: false })
   const handleSave = async () => {
     const isEnablingSync =
       draftSettings.CloudSettingsSyncEnabled &&
