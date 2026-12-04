@@ -144,7 +144,7 @@ describe("ProjectStore - moveItemsBetweenConfigs", () => {
 
     // Config 0 should only have item2
     expect(afterState.project!.ConfigFiles[0].ConfigItems).toHaveLength(0)
-    
+
     // Config 1 should have item1
     expect(afterState.project!.ConfigFiles[1].ConfigItems).toHaveLength(2)
     expect(afterState.project!.ConfigFiles[1].ConfigItems[0].GUID).toBe("item1")
@@ -237,5 +237,62 @@ describe("ProjectStore - moveItemsBetweenConfigs", () => {
 
     expect(guids.length).toBe(uniqueGuids.size) // No duplicates
     expect(afterState.project!.ConfigFiles[0].ConfigItems).toHaveLength(3) // Same count
+  })
+})
+
+describe("ProjectStore - moveConfigFile", () => {
+  const initialStoreState = useProjectStore.getState()
+
+  const createProject = () =>
+    ({
+      ConfigFiles: [
+        { Label: "A", FileName: null, ConfigItems: [] },
+        { Label: "B", FileName: null, ConfigItems: [] },
+        { Label: "C", FileName: null, ConfigItems: [] },
+      ],
+    }) as unknown as Project
+
+  const labels = () =>
+    useProjectStore.getState().project?.ConfigFiles.map((file) => file.Label)
+
+  beforeEach(() => {
+    useProjectStore.setState(initialStoreState)
+    useProjectStore.getState().setProject(createProject())
+  })
+
+  afterEach(() => {
+    useProjectStore.getState().clearProject()
+  })
+
+  it("moves a profile to the right", () => {
+    useProjectStore.getState().moveConfigFile(0, 2)
+    expect(labels()).toEqual(["B", "C", "A"])
+  })
+
+  it("moves a profile to the left", () => {
+    useProjectStore.getState().moveConfigFile(2, 0)
+    expect(labels()).toEqual(["C", "A", "B"])
+  })
+
+  it("keeps the same file objects, so dragged tabs can be recognized", () => {
+    const [fileA] = useProjectStore.getState().project!.ConfigFiles
+    useProjectStore.getState().moveConfigFile(0, 1)
+    expect(useProjectStore.getState().project!.ConfigFiles[1]).toBe(fileA)
+  })
+
+  it.each([
+    ["the same index", 1, 1],
+    ["a source index below range", -1, 1],
+    ["a target index above range", 0, 3],
+  ])("does nothing for %s", (_, fromIndex, toIndex) => {
+    const projectBefore = useProjectStore.getState().project
+    useProjectStore.getState().moveConfigFile(fromIndex, toIndex)
+    expect(useProjectStore.getState().project).toBe(projectBefore)
+  })
+
+  it("does nothing without a project", () => {
+    useProjectStore.getState().clearProject()
+    useProjectStore.getState().moveConfigFile(0, 1)
+    expect(useProjectStore.getState().project).toBeNull()
   })
 })

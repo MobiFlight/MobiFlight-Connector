@@ -10,7 +10,13 @@ import {
   ConfigItemDragContext,
   ConfigItemDragVisualContext,
 } from "./ConfigItemContext"
-import { useProjectStoreActions } from "@/stores/projectStore"
+import { useProjectStore, useProjectStoreActions } from "@/stores/projectStore"
+import messageExchange from "@/lib/messageExchange"
+import { CommandFileContextMenu } from "@/types/commands"
+import {
+  isProfileTabDrag,
+  RestrictProfileTabToHorizontalAxis,
+} from "@/lib/dnd/profileTab"
 import {
   calculateInsertionIndex,
   executeDrop,
@@ -127,6 +133,8 @@ export function ConfigItemDragProvider({
       configure(RestrictToBottomOfParentElement, {
         element: tableContainerRef,
       }),
+      // Must stay last
+      RestrictProfileTabToHorizontalAxis,
     ],
     [tableContainerRef],
   )
@@ -137,6 +145,9 @@ export function ConfigItemDragProvider({
    */
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
+      // Profile tabs need no drag state
+      if (isProfileTabDrag(event.operation)) return
+
       console.log("🚀 Drag start - Initial config:", initialConfigIndex)
 
       if (!table) {
@@ -288,12 +299,56 @@ export function ConfigItemDragProvider({
   }, [dragState, restoreItemsToOriginalPositions, selectActiveFile])
 
   /**
+   * Moves a dropped profile tab to the tab under the pointer
+   */
+  const handleProfileTabDragEnd = useCallback((event: DragEndEvent) => {
+    if (event.canceled) return
+
+    const { source, target } = event.operation
+    if (target?.data?.type !== "tab") return
+
+    const fromIndex: number | undefined = source?.data?.index
+    const toIndex: number | undefined = target.data.index
+    if (fromIndex === undefined || toIndex === undefined) return
+    if (fromIndex === toIndex) return
+
+    const { project, moveConfigFile, updateActiveIndexAfterMove } =
+      useProjectStore.getState()
+    const file = project?.ConfigFiles[fromIndex]
+    if (!file) return
+
+    console.log("🗂️ Profile tab moved:", { fromIndex, toIndex })
+
+    // Backend first, so the next active index matches
+    messageExchange.publish({
+      key: "CommandFileContextMenu",
+      payload: {
+        action: "move",
+        index: fromIndex,
+        targetIndex: toIndex,
+        file: file,
+      },
+    } as CommandFileContextMenu)
+
+    // Render the new order before the drag ends, avoids a jump
+    flushSync(() => {
+      moveConfigFile(fromIndex, toIndex)
+      updateActiveIndexAfterMove(fromIndex, toIndex)
+    })
+  }, [])
+
+  /**
    * Called when user drops the dragged items
    * Universal handler for both same-config and cross-config drops
    * Works directly with project store, independent of table implementation
    */
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
+      if (isProfileTabDrag(event.operation)) {
+        handleProfileTabDragEnd(event)
+        return
+      }
+
       const { source, target } = event.operation
 
       console.log("🎯 Drag end:", {
@@ -346,7 +401,13 @@ export function ConfigItemDragProvider({
         )
       })
     },
-    [dragState, getConfigItems, handleDragCancel, moveItemsBetweenConfigs],
+    [
+      dragState,
+      getConfigItems,
+      handleDragCancel,
+      handleProfileTabDragEnd,
+      moveItemsBetweenConfigs,
+    ],
   )
 
   const handleDragOver = useCallback(

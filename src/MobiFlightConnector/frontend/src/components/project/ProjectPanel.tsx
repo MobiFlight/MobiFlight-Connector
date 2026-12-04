@@ -20,6 +20,11 @@ import { cn } from "@/lib/utils"
 import ConfirmationDialog from "@/components/ConfirmationDialog"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import ConfigWizardDialog from "@/components/wizard/ConfigWizardDialog"
+import { useDragOperation } from "@dnd-kit/react"
+import {
+  getProfileTabShiftX,
+  PROFILE_TAB_DRAG_TYPE,
+} from "@/lib/dnd/profileTab"
 
 const ProjectPanel = () => {
   const SCROLL_TAB_INTO_VIEW_DELAY_MS = 1500
@@ -171,6 +176,23 @@ const ProjectPanel = () => {
 
   const { dragState } = useConfigItemDragContext()
 
+  // Other tabs move aside while a tab is dragged
+  const { source: dragSource, target: dragTarget } = useDragOperation()
+  // Stop shifting once the tabs are reordered on drop
+  const isTabDragActive =
+    dragSource?.type === PROFILE_TAB_DRAG_TYPE &&
+    configFiles[dragSource.data?.index] === dragSource.data?.file
+  const draggedTabIndex: number = isTabDragActive
+    ? (dragSource?.data?.index ?? -1)
+    : -1
+  const overTabIndex: number =
+    isTabDragActive && dragTarget?.data?.type === "tab"
+      ? (dragTarget.data.index ?? -1)
+      : -1
+  const draggedTabWidth = isTabDragActive
+    ? (dragSource?.element?.getBoundingClientRect().width ?? 0)
+    : 0
+
   const discardChanges = () => {
     // Implement discard logic here
     setIsDialogOpen(false)
@@ -296,6 +318,13 @@ const ProjectPanel = () => {
                   index={index}
                   selectActiveFile={selectActiveFile}
                   resizeCallback={checkOverflow}
+                  shiftX={getProfileTabShiftX(
+                    index,
+                    draggedTabIndex,
+                    overTabIndex,
+                    draggedTabWidth,
+                  )}
+                  isTabDragActive={isTabDragActive}
                 />
               )
             })}
