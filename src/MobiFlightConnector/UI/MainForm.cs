@@ -506,6 +506,7 @@ namespace MobiFlight.UI
             FsuipcToolStripMenuItem.Image = Properties.Resources.warning;
             simConnectToolStripMenuItem.Image = Properties.Resources.warning;
             proSimToolStripMenuItem.Image = Properties.Resources.warning;
+            nvanToolStripMenuItem.Image = Properties.Resources.warning;
             xPlaneDirectToolStripMenuItem.Image = Properties.Resources.warning;
             toolStripConnectedDevicesIcon.Image = Properties.Resources.warning;
 
@@ -973,6 +974,7 @@ namespace MobiFlight.UI
             UpdateXplaneDirectConnectStatusIcon();
             UpdateFsuipcStatusIcon();
             UpdateProSimStatusIcon();
+            UpdateNvanStatusIcon();
             UpdateSeparatorInStatusMenu();
         }
 
@@ -1574,6 +1576,10 @@ namespace MobiFlight.UI
             {
                 UpdateProSimStatusIcon();
             }
+            else if (sender is Nvan.NvanCacheInterface)
+            {
+                UpdateNvanStatusIcon();
+            }
 
             UpdateSeparatorInStatusMenu();
 
@@ -1744,6 +1750,13 @@ namespace MobiFlight.UI
                 proSimToolStripMenuItem.Enabled = true;
                 Log.Instance.log("Connected to ProSim", LogSeverity.Info);
             }
+            else if (sender is Nvan.NvanCacheInterface)
+            {
+                nvanToolStripMenuItem.Text = "NVAN";
+                nvanToolStripMenuItem.Image = Properties.Resources.check;
+                nvanToolStripMenuItem.Enabled = true;
+                Log.Instance.log("Connected to NVAN", LogSeverity.Info);
+            }
 
             UpdateSeparatorInStatusMenu();
         }
@@ -1792,6 +1805,11 @@ namespace MobiFlight.UI
             {
                 ShowConnectionLost("ProSim", i18n._tr("uiMessageProSimConnectionLost"));
                 UpdateProSimStatusIcon();
+            }
+            else if (sender is Nvan.NvanCacheInterface)
+            {
+                ShowConnectionLost("NVAN", i18n._tr("uiMessageNvanConnectionLost"));
+                UpdateNvanStatusIcon();
             }
             else
             {
@@ -2465,7 +2483,7 @@ namespace MobiFlight.UI
 
         private void UpdateSeparatorInStatusMenu()
         {
-            separatorToolStripMenuItem.Visible = simConnectToolStripMenuItem.Enabled || xPlaneDirectToolStripMenuItem.Enabled || FsuipcToolStripMenuItem.Enabled || proSimToolStripMenuItem.Enabled;
+            separatorToolStripMenuItem.Visible = simConnectToolStripMenuItem.Enabled || xPlaneDirectToolStripMenuItem.Enabled || FsuipcToolStripMenuItem.Enabled || proSimToolStripMenuItem.Enabled || nvanToolStripMenuItem.Enabled;
         }
 
         private void UpdateXplaneDirectConnectStatusIcon()
@@ -2525,6 +2543,20 @@ namespace MobiFlight.UI
             if (execManager.GetProSimCache().IsConnected())
             {
                 proSimToolStripMenuItem.Image = Properties.Resources.check;
+            }
+
+            UpdateSeparatorInStatusMenu();
+        }
+
+        private void UpdateNvanStatusIcon()
+        {
+            nvanToolStripMenuItem.Image = Properties.Resources.warning;
+            nvanToolStripMenuItem.Visible = true;
+            nvanToolStripMenuItem.Enabled = true;
+
+            if (execManager.GetNvanCache().IsConnected())
+            {
+                nvanToolStripMenuItem.Image = Properties.Resources.check;
             }
 
             UpdateSeparatorInStatusMenu();
@@ -3098,6 +3130,13 @@ namespace MobiFlight.UI
                         .Any(x => x is OutputConfigItem && (x as OutputConfigItem)?.Source is ProSimSource) ||
                          configItems
                         .Any(x => x is InputConfigItem && (x as InputConfigItem)?.GetInputActionsByType(typeof(ProSimInputAction)).Count > 0);
+            }
+            else if (type is NvanSource)
+            {
+                result = configItems
+                        .Any(x => x is OutputConfigItem && (x as OutputConfigItem)?.Source is NvanSource) ||
+                         configItems
+                        .Any(x => x is InputConfigItem && (x as InputConfigItem)?.GetInputActionsByType(typeof(NvanInputAction)).Count > 0);
             }
             return result;
         }

@@ -34,4 +34,5 @@ export interface ProjectInfo {
 export interface ProjectFeatures {
   FSUIPC: boolean
   ProSim: boolean
+  Nvan?: boolean
 }

@@ -448,6 +448,46 @@ test.describe("Project settings modal features", () => {
     expect(await prosimCheckbox.isChecked()).toBeFalsy()
   })
 
+  test("NVAN feature is available for every simulator and kept when changing simulator", async ({
+    dashboardPage,
+    page,
+  }) => {
+    await dashboardPage.gotoPage()
+    await dashboardPage.mobiFlightPage.trackCommand("CommandMainMenu")
+    const createProjectButton = page.getByRole("button", { name: "Project" })
+    const createProjectDialog = page.getByRole("dialog", {
+      name: "Create New Project",
+    })
+    const nvanCheckbox = createProjectDialog.getByLabel("NVAN")
+    const projectNameInput = createProjectDialog.getByLabel("Project Name")
+
+    await createProjectButton.click()
+    await projectNameInput.fill("X-Plane with NVAN")
+
+    await test.step("Enable NVAN for X-Plane", async () => {
+      await createProjectDialog.getByRole("radio", { name: "xplane" }).click()
+      await nvanCheckbox.check()
+      await expect(nvanCheckbox).toBeChecked()
+    })
+
+    await test.step("NVAN stays enabled after switching simulator", async () => {
+      await createProjectDialog.getByRole("radio", { name: "fsx" }).click()
+      await expect(nvanCheckbox).toBeChecked()
+      await createProjectDialog.getByRole("radio", { name: "xplane" }).click()
+      await expect(nvanCheckbox).toBeChecked()
+    })
+
+    await test.step("NVAN feature is saved with the project", async () => {
+      await createProjectDialog.getByRole("button", { name: "Create" }).click()
+      await expect(createProjectDialog).not.toBeVisible()
+      const postedCommands =
+        await dashboardPage.mobiFlightPage.getTrackedCommands()
+      const lastCommand = postedCommands!.pop()
+      expect(lastCommand.payload.options.project.Sim).toEqual("xplane")
+      expect(lastCommand.payload.options.project.Features.Nvan).toEqual(true)
+    })
+  })
+
   test("Dont allow new project without a name", async ({
     dashboardPage,
     page,

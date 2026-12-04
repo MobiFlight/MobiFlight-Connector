@@ -163,6 +163,9 @@
   <data name="uiMessageProSimConnectionLost" xml:space="preserve">
     <value>The connection to ProSim got lost</value>
   </data>
+  <data name="uiMessageNvanConnectionLost" xml:space="preserve">
+    <value>The connection to NVAN got lost</value>
+  </data>
   <data name="uiMessageXplaneConnectionLost" xml:space="preserve">
     <value>The connection to X-Plane got lost</value>
   </data>

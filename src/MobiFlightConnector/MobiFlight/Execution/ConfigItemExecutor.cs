@@ -3,6 +3,7 @@ using MobiFlight.BrowserMessages;
 using MobiFlight.FSUIPC;
 using MobiFlight.InputConfig;
 using MobiFlight.OutputConfig;
+using MobiFlight.Nvan;
 using MobiFlight.ProSim;
 using MobiFlight.SimConnectMSFS;
 using MobiFlight.xplane;
@@ -24,6 +25,7 @@ namespace MobiFlight.Execution
         private readonly XplaneCacheInterface xplaneCache;
         private readonly MobiFlightCacheInterface mobiFlightCache;
         private readonly ProSimCacheInterface proSimCache;
+        private readonly NvanCacheInterface nvanCache;
         private readonly JoystickManager joystickManager;
         private readonly MidiBoardManager midiBoardManager;
         private readonly InputActionExecutionCache inputActionExecutionCache;
@@ -40,6 +42,7 @@ namespace MobiFlight.Execution
             XplaneCacheInterface xplaneCache,
             MobiFlightCacheInterface mobiFlightCache,
             ProSimCacheInterface proSimCache,
+            NvanCacheInterface nvanCache,
             JoystickManager joystickManager,
             MidiBoardManager midiBoardManager,
             InputActionExecutionCache inputActionExecutionCache,
@@ -53,6 +56,7 @@ namespace MobiFlight.Execution
             this.simConnectCache = simConnectCache;
             this.xplaneCache = xplaneCache;
             this.proSimCache = proSimCache;
+            this.nvanCache = nvanCache;
             this.mobiFlightCache = mobiFlightCache;
             this.joystickManager = joystickManager;
             this.midiBoardManager = midiBoardManager;
@@ -297,6 +301,10 @@ namespace MobiFlight.Execution
             {
                 cfg.Status[ConfigItemStatusType.Source] = "PROSIM_NOT_AVAILABLE";
             }
+            else if (cfg.Source is NvanSource && !nvanCache.IsConnected())
+            {
+                cfg.Status[ConfigItemStatusType.Source] = "NVAN_NOT_AVAILABLE";
+            }
             else
             {
                 cfg.Status.Remove(ConfigItemStatusType.Source);
@@ -315,7 +323,7 @@ namespace MobiFlight.Execution
             }
             catch (Exception ex)
             {
-                // Error reading from source (FSUIPC, SimConnect, XPlane, ProSim, Variables)
+                // Error reading from source (FSUIPC, SimConnect, XPlane, ProSim, NVAN, Variables)
                 Log.Instance.log($"Source read error ({cfg.Name}): {ex.Message}", LogSeverity.Error);
                 cfg.Status[ConfigItemStatusType.Source] = "ReadError";
                 return null;
@@ -370,6 +378,21 @@ namespace MobiFlight.Execution
                     result.Float64 = (double)datarefValue;
                 }
             }
+            else if (cfg.Source is NvanSource)
+            {
+                var source = cfg.Source as NvanSource;
+                var datarefValue = nvanCache.readDataref(source.NvanDataRef.Path);
+                if (datarefValue is string text)
+                {
+                    result.type = FSUIPCOffsetType.String;
+                    result.String = text;
+                }
+                else
+                {
+                    result.type = FSUIPCOffsetType.Float;
+                    result.Float64 = Convert.ToDouble(datarefValue);
+                }
+            }
             else
             {
                 Log.Instance.log("Unknown source type: " + cfg.Source?.SourceType ?? "none", LogSeverity.Error);
@@ -406,6 +429,7 @@ namespace MobiFlight.Execution
                     moduleCache = mobiFlightCache,
                     xplaneCache = xplaneCache,
                     proSimCache = proSimCache,
+                    nvanCache = nvanCache,
                     joystickManager = joystickManager,
                 };
 

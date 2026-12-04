@@ -33,6 +33,7 @@
         "SimConnectSource": { "label": "Microsoft Flight Simulator" },
         "XplaneSource": { "label": "X-Plane" },
         "ProSimSource": { "label": "ProSim" },
+        "NvanSource": { "label": "NVAN A320 Professional" },
         "VariableSource": { "label": "MobiFlight - Variable" },
         "FsuipcSource": { "label": "FSUIPC" }
       }
@@ -339,6 +340,10 @@
             "label": "ProSim",
             "short": "ProSim Preset"
           },
+          "NvanInputAction": {
+            "label": "NVAN A320 Professional",
+            "short": "NVAN Preset"
+          },
           "VariableInputAction": {
             "label": "MobiFlight - Variable",
             "short": "Variable"
@@ -504,6 +509,18 @@
           "ParameterPlaceholder": "Set parameter (optional)",
           "ParameterNone": "None"
         },
+        "Nvan": {
+          "Preset": {
+            "Title": "Step 2 - NVAN Input Action",
+            "Description": "Select a dataref to configure your input actions."
+          },
+          "PathLabel": "Path",
+          "PathPlaceholder": "Enter path for DataRef, e.g. glare.fcu.ap1.pressed, or select a preset above",
+          "NoPresetSelected": "No preset selected",
+          "ParameterLabel": "Value (optional)",
+          "ParameterPlaceholder": "Value to write, e.g. 1 on press and 0 on release for pushbuttons",
+          "ParameterNone": "None"
+        },
         "VJoy": {
           "Title": "Step 2 - Configure vJoy",
           "Description": "Define the vJoy button or axis that you want to use.",
@@ -595,6 +612,11 @@
           "FilterPresetsPlaceholder": "Filter presets",
           "NoPresetsAvailable": "No presets available",
           "RefreshPresets": "Refresh Presets"
+        },
+        "NvanDataRef": {
+          "FilterPresetsPlaceholder": "Filter datarefs",
+          "NoPresetsAvailable": "No datarefs available. Is NVAN Systems running and connected?",
+          "RefreshPresets": "Refresh datarefs"
         },
         "EventIdPresets": {
           "SelectPresetLabel": "Select Preset",

@@ -181,6 +181,13 @@ namespace MobiFlight.Base
                          configItems
                         .Any(x => x is InputConfigItem && (x as InputConfigItem)?.GetInputActionsByType(typeof(ProSimInputAction)).Count > 0);
             }
+            else if (type is NvanSource)
+            {
+                result = configItems
+                        .Any(x => x is OutputConfigItem && (x as OutputConfigItem)?.Source is NvanSource) ||
+                         configItems
+                        .Any(x => x is InputConfigItem && (x as InputConfigItem)?.GetInputActionsByType(typeof(NvanInputAction)).Count > 0);
+            }
             return result;
         }
     }
