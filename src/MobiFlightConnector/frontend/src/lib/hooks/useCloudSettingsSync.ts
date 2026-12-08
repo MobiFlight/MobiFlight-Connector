@@ -17,8 +17,6 @@ import { isEqual } from "lodash-es"
 let isSyncCheckRunning = false
 let conflictCloudHash: string | undefined
 
-export const useCloudSettingsSync = () => {
-
 type UseCloudSettingsSyncOptions = {
   /** Run the sync check automatically after login. Set to false to only check via triggerSyncCheck. */
   autoSyncCheck?: boolean
