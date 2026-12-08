@@ -1,4 +1,7 @@
 import Settings from "@/types/settings"
+import { useSettingsStore } from "@/stores/settingsStore"
+import messageExchange from "@/lib/messageExchange"
+import { toCloudContent } from "@/lib/cloudSettings"
 
 const STORAGE_KEYS = {
   LAST_SYNCED_HASH: "cloud_last_synced_hash",
@@ -8,11 +11,27 @@ const STORAGE_KEYS = {
 
 export const cloudSyncStorage = {
   getLastSyncedHash: (): string | null => {
-    return localStorage.getItem(STORAGE_KEYS.LAST_SYNCED_HASH)
+    return (
+      useSettingsStore.getState().settings?.CloudSettingsLastSyncedHash || null
+    )
   },
 
   setLastSyncedHash: (hash: string): void => {
-    localStorage.setItem(STORAGE_KEYS.LAST_SYNCED_HASH, hash)
+    const { settings, setSettings } = useSettingsStore.getState()
+    if (!settings || (settings.CloudSettingsLastSyncedHash ?? "") === hash) {
+      return
+    }
+    const updatedSettings: Settings = {
+      ...settings,
+      CloudSettingsLastSyncedHash: hash,
+    }
+    setSettings(updatedSettings)
+    messageExchange.publish({
+      key: "CommandUpdateSettings",
+      payload: {
+        Settings: updatedSettings,
+      },
+    })
   },
 
   getLastSyncedSettings: (): Settings | null => {
@@ -28,7 +47,7 @@ export const cloudSyncStorage = {
   setLastSyncedSettings: (settings: Settings): void => {
     localStorage.setItem(
       STORAGE_KEYS.LAST_SYNCED_SETTINGS,
-      JSON.stringify(settings),
+      JSON.stringify(toCloudContent(settings)),
     )
   },
 
@@ -41,12 +60,14 @@ export const cloudSyncStorage = {
   },
 
   clearSyncState: (): void => {
+    cloudSyncStorage.setLastSyncedHash("")
     localStorage.removeItem(STORAGE_KEYS.LAST_SYNCED_HASH)
     localStorage.removeItem(STORAGE_KEYS.LAST_SYNCED_SETTINGS)
     localStorage.removeItem(STORAGE_KEYS.LAST_SYNCED_USER_ID)
   },
 
   clearSyncDataForNewUser: (newUserId: string): void => {
+    cloudSyncStorage.setLastSyncedHash("")
     localStorage.removeItem(STORAGE_KEYS.LAST_SYNCED_HASH)
     localStorage.removeItem(STORAGE_KEYS.LAST_SYNCED_SETTINGS)
     localStorage.setItem(STORAGE_KEYS.LAST_SYNCED_USER_ID, newUserId)

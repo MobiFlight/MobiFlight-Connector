@@ -5,6 +5,7 @@ import Settings from "@/types/settings"
 import {
   CloudSettingsPayload,
   fetchCloudSettings,
+  toCloudContent,
   uploadCloudSettings,
 } from "@/lib/cloudSettings"
 import messageExchange from "@/lib/messageExchange"
@@ -128,7 +129,11 @@ export const useCloudSettingsSync = () => {
 
   const handleAutoDownload = useCallback(
     (current: Settings, cloudData: CloudSettingsPayload) => {
-      const newSettings: Settings = { ...current, ...cloudData.content }
+      const newSettings: Settings = {
+        ...current,
+        ...cloudData.content,
+        CloudSettingsLastSyncedHash: cloudData.contentHash,
+      }
       setSettings(newSettings)
       messageExchange.publish({
         key: "CommandUpdateSettings",
@@ -136,7 +141,6 @@ export const useCloudSettingsSync = () => {
           Settings: newSettings,
         },
       })
-      cloudSyncStorage.setLastSyncedHash(cloudData.contentHash)
       cloudSyncStorage.setLastSyncedSettings(newSettings)
       showSyncNotification("restored")
     },
@@ -164,8 +168,8 @@ export const useCloudSettingsSync = () => {
         }
 
         const localSettingsAndCloudAreSame = isEqual(
-          current,
-          cloudData.content,
+          toCloudContent(current),
+          toCloudContent(cloudData.content),
         )
         if (localSettingsAndCloudAreSame) {
           if (cloudData.contentHash) {
@@ -176,9 +180,15 @@ export const useCloudSettingsSync = () => {
         }
 
         const lastSyncedHash = cloudSyncStorage.getLastSyncedHash()
+        if (!lastSyncedHash) {
+          handleAutoDownload(current, cloudData)
+          return
+        }
+
         const lastSyncedSettings = cloudSyncStorage.getLastSyncedSettings()
         const localModified =
-          !lastSyncedSettings || !isEqual(current, lastSyncedSettings)
+          !lastSyncedSettings ||
+          !isEqual(toCloudContent(current), toCloudContent(lastSyncedSettings))
 
         const cloudUnchangedSinceLastSync =
           lastSyncedHash !== null &&
@@ -251,10 +261,12 @@ export const useCloudSettingsSync = () => {
 
   const handleUseCloud = useCallback(() => {
     if (!cloudSettings || !settings) return
-    if (cloudHashRef.current) {
-      cloudSyncStorage.setLastSyncedHash(cloudHashRef.current)
+    const newSettings: Settings = {
+      ...settings,
+      ...cloudSettings,
+      CloudSettingsLastSyncedHash:
+        cloudHashRef.current ?? settings.CloudSettingsLastSyncedHash,
     }
-    const newSettings: Settings = { ...settings, ...cloudSettings }
     cloudSyncStorage.setLastSyncedSettings(newSettings)
     setSettings(newSettings)
     messageExchange.publish({

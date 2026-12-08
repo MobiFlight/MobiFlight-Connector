@@ -23,6 +23,7 @@ import useCloudSettingsSync from "@/lib/hooks/useCloudSettingsSync"
 import { cloudSyncStorage } from "@/lib/cloudSyncStorage"
 import { showSyncNotification } from "@/components/settings/SyncNotification"
 import { IconCloud, IconCloudOff, IconCheck } from "@tabler/icons-react"
+import { omit } from "lodash-es"
 
 export type SettingsDialogProps = {
   isOpen: boolean
@@ -70,7 +71,7 @@ export default function SettingsDialog({
       messageExchange.publish({
         key: "CommandUpdateSettings",
         payload: {
-          Settings: draftSettings,
+          Settings: omit(draftSettings, "RecentFiles"),
         },
       })
 

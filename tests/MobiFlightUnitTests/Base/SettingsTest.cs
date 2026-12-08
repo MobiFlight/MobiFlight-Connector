@@ -1,4 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Collections.Specialized;
+using System.Linq;
 using MobiFlight.BrowserMessages.Incoming;
 using MobiFlight.BrowserMessages.Incoming.Handler;
 
@@ -153,6 +155,47 @@ namespace MobiFlight.Base.Tests
             Assert.AreEqual(8085, properties.ProSimPort);
             Assert.IsFalse(properties.ProSimAutoConnectEnabled);
             Assert.AreEqual(7, properties.ProSimMaxRetryAttempts);
+        }
+
+        [TestMethod]
+        public void Settings_ApplyTo_ShouldApplyRecentFilesAndLastSyncedHash()
+        {
+            var properties = new Properties.Settings();
+            var settings = new Settings
+            {
+                RecentFiles = new[] { "C:\\a.mfproj", "C:\\b.mfproj" },
+                CloudSettingsLastSyncedHash = "hash1"
+            };
+
+            settings.ApplyTo(properties);
+
+            CollectionAssert.AreEqual(
+                new[] { "C:\\a.mfproj", "C:\\b.mfproj" },
+                properties.RecentFiles.Cast<string>().ToArray());
+            Assert.AreEqual("hash1", properties.CloudSettingsLastSyncedHash);
+        }
+
+        [TestMethod]
+        public void Settings_ApplyTo_MissingRecentFilesAndLastSyncedHash_ShouldKeepExistingValues()
+        {
+            var existingRecentFiles = new StringCollection { "C:\\a.mfproj" };
+            var properties = new Properties.Settings
+            {
+                RecentFiles = existingRecentFiles,
+                CloudSettingsLastSyncedHash = "hash1"
+            };
+            var settings = new Settings
+            {
+                RecentFiles = null,
+                CloudSettingsLastSyncedHash = null
+            };
+
+            settings.ApplyTo(properties);
+
+            CollectionAssert.AreEqual(
+                new[] { "C:\\a.mfproj" },
+                properties.RecentFiles.Cast<string>().ToArray());
+            Assert.AreEqual("hash1", properties.CloudSettingsLastSyncedHash);
         }
 
         [TestMethod]

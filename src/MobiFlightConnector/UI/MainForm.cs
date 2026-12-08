@@ -335,7 +335,9 @@ namespace MobiFlight.UI
                 commandProjectToolbarHandler.Handle(message);
             });
 
-            var commandUpdateSettingsHandler = new CommandUpdateSettingsHandler(() => execManager);
+            var commandUpdateSettingsHandler = new CommandUpdateSettingsHandler(
+                () => execManager,
+                () => _ = ProjectListManager.InitializeFromSettingsAsync(ControllerBindingService));
             MessageExchange.Instance.Subscribe<CommandUpdateSettings>((message) =>
             {
                 commandUpdateSettingsHandler.Handle(message);
