@@ -14,11 +14,11 @@ import { isEqual } from "lodash-es"
 
 type UseCloudSettingsSyncOptions = {
   /** Run the sync check automatically after login. Set to false to only check via triggerSyncCheck. */
-  autoCheck?: boolean
+  autoSyncCheck?: boolean
 }
 
 export const useCloudSettingsSync = ({
-  autoCheck = true,
+  autoSyncCheck = true,
 }: UseCloudSettingsSyncOptions = {}) => {
   const auth = useAuth()
   const {
@@ -226,7 +226,7 @@ export const useCloudSettingsSync = ({
   )
 
   useEffect(() => {
-    if (!autoCheck || !isLoggedIn || hasCheckedRef.current || !settings) {
+    if (!autoSyncCheck || !isLoggedIn || hasCheckedRef.current || !settings) {
       return
     }
 
@@ -236,7 +236,7 @@ export const useCloudSettingsSync = ({
 
     hasCheckedRef.current = true
     triggerSyncCheck(settings)
-  }, [autoCheck, isLoggedIn, settings, triggerSyncCheck])
+  }, [autoSyncCheck, isLoggedIn, settings, triggerSyncCheck])
 
   const handleKeepLocal = useCallback(() => {
     if (settings) {
