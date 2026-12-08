@@ -68,7 +68,7 @@ namespace MobiFlight.Base
         {
             if (projectListFiles.Count == 0) return;
 
-            foreach (var projectPath in projectListFiles)
+            foreach (var projectPath in projectListFiles.ToList())
             {
                 await Task.Run(() =>
                 {

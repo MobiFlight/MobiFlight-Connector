@@ -673,15 +673,15 @@ test.describe("Cloud Settings Sync", () => {
       expect(requests.some((r) => r.method === "PUT")).toBe(false)
     })
 
-    test("Confirm last synced hash from previous versions is migrated to settings", async ({
+    test("Confirm last synced hash from previous versions is not used", async ({
       configListPage,
       page,
     }) => {
       await page.addInitScript(() => {
-        localStorage.setItem("cloud_last_synced_hash", "hash")
+        localStorage.setItem("cloud_last_synced_hash", "old-hash")
         localStorage.setItem(
           "cloud_last_synced_settings",
-          JSON.stringify({ CloudSettingsSyncEnabled: true, BetaUpdates: false }),
+          JSON.stringify({ CloudSettingsSyncEnabled: true, BetaUpdates: true }),
         )
       })
 
@@ -690,7 +690,7 @@ test.describe("Cloud Settings Sync", () => {
         getContent: {
           ...(defaultSettings as Settings),
           CloudSettingsSyncEnabled: true,
-          BetaUpdates: false,
+          BetaUpdates: true,
         },
       })
 
@@ -699,16 +699,9 @@ test.describe("Cloud Settings Sync", () => {
       await configListPage.mobiFlightPage.sendSettings({
         CloudSettingsSyncEnabled: true,
         CloudSettingsLastSyncedHash: "",
-        BetaUpdates: true,
+        BetaUpdates: false,
       })
 
-      await expect
-        .poll(() => requests.find((r) => r.method === "PUT"))
-        .toBeDefined()
-      expect(requests.find((r) => r.method === "PUT")?.body).toMatchObject({
-        baseHash: "hash",
-        content: { BetaUpdates: true },
-      })
       await expect
         .poll(async () => {
           const commands =
@@ -716,14 +709,12 @@ test.describe("Cloud Settings Sync", () => {
           return commands?.at(-1)?.payload
         })
         .toMatchObject({
-          Settings: { BetaUpdates: true, CloudSettingsLastSyncedHash: "hash2" },
+          Settings: { BetaUpdates: true, CloudSettingsLastSyncedHash: "hash" },
         })
-      expect(
-        await page.evaluate(() => localStorage.getItem("cloud_last_synced_hash")),
-      ).toBeNull()
       await expect(
         page.getByRole("heading", { name: "Settings restored" }),
-      ).not.toBeVisible()
+      ).toBeVisible()
+      expect(requests.some((r) => r.method === "PUT")).toBe(false)
     })
 
     test.describe("Conflict", () => {

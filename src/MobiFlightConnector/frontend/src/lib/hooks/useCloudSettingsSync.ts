@@ -5,15 +5,17 @@ import Settings from "@/types/settings"
 import {
   CloudSettingsPayload,
   fetchCloudSettings,
+  toBackendContent,
   toCloudContent,
   uploadCloudSettings,
 } from "@/lib/cloudSettings"
 import messageExchange from "@/lib/messageExchange"
 import { showSyncNotification } from "@/components/settings/SyncNotification"
 import { cloudSyncStorage } from "@/lib/cloudSyncStorage"
-import { isEqual, omit } from "lodash-es"
+import { isEqual } from "lodash-es"
 
 let isSyncCheckRunning = false
+let conflictCloudHash: string | undefined
 
 export const useCloudSettingsSync = () => {
   const auth = useAuth()
@@ -30,7 +32,6 @@ export const useCloudSettingsSync = () => {
 
   const hasCheckedRef = useRef(false)
   const prevUserIdRef = useRef<string | undefined>(undefined)
-  const cloudHashRef = useRef<string | undefined>(undefined)
 
   const userId =
     auth.user?.profile?.sub ||
@@ -46,7 +47,7 @@ export const useCloudSettingsSync = () => {
     if (!auth.isLoading && !auth.isAuthenticated) {
       hasCheckedRef.current = false
       prevUserIdRef.current = undefined
-      cloudHashRef.current = undefined
+      conflictCloudHash = undefined
       setIsConflictOpen(false)
       setCloudSettings(null)
       cloudSyncStorage.clearSyncState()
@@ -54,7 +55,7 @@ export const useCloudSettingsSync = () => {
       const storedUserId = cloudSyncStorage.getLastSyncedUserId()
       if (storedUserId && storedUserId !== userId) {
         hasCheckedRef.current = false
-        cloudHashRef.current = undefined
+        conflictCloudHash = undefined
         cloudSyncStorage.clearSyncDataForNewUser(userId)
       } else {
         cloudSyncStorage.setLastSyncedUserId(userId)
@@ -91,7 +92,7 @@ export const useCloudSettingsSync = () => {
 
   const handleConflict = useCallback(
     (cloudContent: Partial<Settings>, cloudContentHash?: string) => {
-      cloudHashRef.current = cloudContentHash
+      conflictCloudHash = cloudContentHash
       setCloudSettings(cloudContent)
       setIsConflictOpen(true)
     },
@@ -256,7 +257,7 @@ export const useCloudSettingsSync = () => {
       messageExchange.publish({
         key: "CommandUpdateSettings",
         payload: {
-          Settings: omit(updatedSettings, "RecentFiles"),
+          Settings: toBackendContent(updatedSettings),
         },
       })
     }
@@ -270,7 +271,7 @@ export const useCloudSettingsSync = () => {
       ...settings,
       ...cloudSettings,
       CloudSettingsLastSyncedHash:
-        cloudHashRef.current ?? settings.CloudSettingsLastSyncedHash,
+        conflictCloudHash ?? settings.CloudSettingsLastSyncedHash,
     }
     cloudSyncStorage.setLastSyncedSettings(newSettings)
     setSettings(newSettings)

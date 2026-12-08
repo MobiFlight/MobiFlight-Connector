@@ -18,12 +18,11 @@ import Settings from "@/types/settings"
 import { ScrollArea } from "../ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
 import { useAuth } from "react-oidc-context"
-import { uploadCloudSettings } from "@/lib/cloudSettings"
+import { toBackendContent, uploadCloudSettings } from "@/lib/cloudSettings"
 import useCloudSettingsSync from "@/lib/hooks/useCloudSettingsSync"
 import { cloudSyncStorage } from "@/lib/cloudSyncStorage"
 import { showSyncNotification } from "@/components/settings/SyncNotification"
 import { IconCloud, IconCloudOff, IconCheck } from "@tabler/icons-react"
-import { omit } from "lodash-es"
 
 export type SettingsDialogProps = {
   isOpen: boolean
@@ -71,7 +70,7 @@ export default function SettingsDialog({
       messageExchange.publish({
         key: "CommandUpdateSettings",
         payload: {
-          Settings: omit(draftSettings, "RecentFiles"),
+          Settings: toBackendContent(draftSettings),
         },
       })
 

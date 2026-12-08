@@ -1,7 +1,7 @@
 import Settings from "@/types/settings"
 import { useSettingsStore } from "@/stores/settingsStore"
 import messageExchange from "@/lib/messageExchange"
-import { omit } from "lodash-es"
+import { toBackendContent } from "@/lib/cloudSettings"
 
 const STORAGE_KEYS = {
   LAST_SYNCED_HASH: "cloud_last_synced_hash",
@@ -20,21 +20,14 @@ export const cloudSyncStorage = {
       return null
     }
 
-    if (settings.CloudSettingsLastSyncedHash) {
-      return settings.CloudSettingsLastSyncedHash
-    }
-
-    const legacyHash = localStorage.getItem(STORAGE_KEYS.LAST_SYNCED_HASH)
-    if (!legacyHash) return null
-
-    cloudSyncStorage.setLastSyncedHash(legacyHash)
-    localStorage.removeItem(STORAGE_KEYS.LAST_SYNCED_HASH)
-    return legacyHash
+    return settings.CloudSettingsLastSyncedHash || null
   },
 
   setLastSyncedHash: (hash: string): void => {
     const { settings, setSettings } = useSettingsStore.getState()
     if (!settings) {
+      // Settings are not loaded yet (e.g. logout during startup).
+      // Remember the reset and apply it once settings are available.
       if (hash === "") {
         localStorage.setItem(STORAGE_KEYS.PENDING_HASH_RESET, "true")
       }
@@ -54,7 +47,7 @@ export const cloudSyncStorage = {
     messageExchange.publish({
       key: "CommandUpdateSettings",
       payload: {
-        Settings: omit(updatedSettings, "RecentFiles"),
+        Settings: toBackendContent(updatedSettings),
       },
     })
   },
