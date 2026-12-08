@@ -9,19 +9,31 @@ namespace MobiFlight.Base.Tests
     [TestClass]
     public class SettingsTest
     {
-        private Settings originalSettings;
+        private StringCollection originalRecentFiles;
+        private string originalLastSyncedHash;
 
         [TestInitialize]
         public void Setup()
         {
-            originalSettings = new Settings(Properties.Settings.Default);
+            originalRecentFiles = Properties.Settings.Default.RecentFiles;
+            originalLastSyncedHash = Properties.Settings.Default.CloudSettingsLastSyncedHash;
         }
 
         [TestCleanup]
         public void Cleanup()
         {
-            originalSettings.ApplyTo(Properties.Settings.Default);
+            Properties.Settings.Default.RecentFiles = originalRecentFiles;
+            Properties.Settings.Default.CloudSettingsLastSyncedHash = originalLastSyncedHash;
             Properties.Settings.Default.Save();
+        }
+
+        private static Settings CreateCurrentSettingsWithoutIntervals()
+        {
+            return new Settings(Properties.Settings.Default)
+            {
+                PollInterval = 0,
+                TestTimerInterval = 0
+            };
         }
 
         [TestMethod]
@@ -230,10 +242,8 @@ namespace MobiFlight.Base.Tests
             Properties.Settings.Default.RecentFiles = new StringCollection { "a.mfproj" };
             var callbackCount = 0;
             var handler = new CommandUpdateSettingsHandler(null, () => callbackCount++);
-            var settings = new Settings(Properties.Settings.Default)
-            {
-                RecentFiles = new[] { "b.mfproj", "a.mfproj" }
-            };
+            var settings = CreateCurrentSettingsWithoutIntervals();
+            settings.RecentFiles = new[] { "b.mfproj", "a.mfproj" };
 
             handler.Handle(new CommandUpdateSettings { Settings = settings });
 
@@ -249,10 +259,8 @@ namespace MobiFlight.Base.Tests
             Properties.Settings.Default.RecentFiles = new StringCollection { "a.mfproj" };
             var callbackCount = 0;
             var handler = new CommandUpdateSettingsHandler(null, () => callbackCount++);
-            var settings = new Settings(Properties.Settings.Default)
-            {
-                RecentFiles = null
-            };
+            var settings = CreateCurrentSettingsWithoutIntervals();
+            settings.RecentFiles = null;
 
             handler.Handle(new CommandUpdateSettings { Settings = settings });
 
