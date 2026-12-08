@@ -1,26 +1,51 @@
 import Settings from "@/types/settings"
 import { useSettingsStore } from "@/stores/settingsStore"
 import messageExchange from "@/lib/messageExchange"
-import { toCloudContent } from "@/lib/cloudSettings"
+import { omit } from "lodash-es"
 
 const STORAGE_KEYS = {
   LAST_SYNCED_HASH: "cloud_last_synced_hash",
   LAST_SYNCED_SETTINGS: "cloud_last_synced_settings",
   LAST_SYNCED_USER_ID: "cloud_last_synced_user_id",
+  PENDING_HASH_RESET: "cloud_pending_hash_reset",
 } as const
 
 export const cloudSyncStorage = {
   getLastSyncedHash: (): string | null => {
-    return (
-      useSettingsStore.getState().settings?.CloudSettingsLastSyncedHash || null
-    )
+    const settings = useSettingsStore.getState().settings
+    if (!settings) return null
+
+    if (localStorage.getItem(STORAGE_KEYS.PENDING_HASH_RESET)) {
+      cloudSyncStorage.setLastSyncedHash("")
+      return null
+    }
+
+    if (settings.CloudSettingsLastSyncedHash) {
+      return settings.CloudSettingsLastSyncedHash
+    }
+
+    const legacyHash = localStorage.getItem(STORAGE_KEYS.LAST_SYNCED_HASH)
+    if (!legacyHash) return null
+
+    cloudSyncStorage.setLastSyncedHash(legacyHash)
+    localStorage.removeItem(STORAGE_KEYS.LAST_SYNCED_HASH)
+    return legacyHash
   },
 
   setLastSyncedHash: (hash: string): void => {
     const { settings, setSettings } = useSettingsStore.getState()
-    if (!settings || (settings.CloudSettingsLastSyncedHash ?? "") === hash) {
+    if (!settings) {
+      if (hash === "") {
+        localStorage.setItem(STORAGE_KEYS.PENDING_HASH_RESET, "true")
+      }
       return
     }
+
+    localStorage.removeItem(STORAGE_KEYS.PENDING_HASH_RESET)
+    if ((settings.CloudSettingsLastSyncedHash ?? "") === hash) {
+      return
+    }
+
     const updatedSettings: Settings = {
       ...settings,
       CloudSettingsLastSyncedHash: hash,
@@ -29,7 +54,7 @@ export const cloudSyncStorage = {
     messageExchange.publish({
       key: "CommandUpdateSettings",
       payload: {
-        Settings: updatedSettings,
+        Settings: omit(updatedSettings, "RecentFiles"),
       },
     })
   },
@@ -47,7 +72,7 @@ export const cloudSyncStorage = {
   setLastSyncedSettings: (settings: Settings): void => {
     localStorage.setItem(
       STORAGE_KEYS.LAST_SYNCED_SETTINGS,
-      JSON.stringify(toCloudContent(settings)),
+      JSON.stringify(settings),
     )
   },
 

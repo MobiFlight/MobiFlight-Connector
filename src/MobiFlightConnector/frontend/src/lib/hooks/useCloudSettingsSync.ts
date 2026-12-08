@@ -11,7 +11,9 @@ import {
 import messageExchange from "@/lib/messageExchange"
 import { showSyncNotification } from "@/components/settings/SyncNotification"
 import { cloudSyncStorage } from "@/lib/cloudSyncStorage"
-import { isEqual } from "lodash-es"
+import { isEqual, omit } from "lodash-es"
+
+let isSyncCheckRunning = false
 
 export const useCloudSettingsSync = () => {
   const auth = useAuth()
@@ -150,8 +152,9 @@ export const useCloudSettingsSync = () => {
   const triggerSyncCheck = useCallback(
     async (targetSettings?: Partial<Settings>) => {
       const current = (targetSettings || settings) as Settings | null
-      if (!current || !isLoggedIn) return
+      if (!current || !isLoggedIn || isSyncCheckRunning) return
 
+      isSyncCheckRunning = true
       try {
         const cloudData = await fetchCloudSettings(auth)
 
@@ -169,7 +172,7 @@ export const useCloudSettingsSync = () => {
 
         const localSettingsAndCloudAreSame = isEqual(
           toCloudContent(current),
-          toCloudContent(cloudData.content),
+          cloudData.content,
         )
         if (localSettingsAndCloudAreSame) {
           if (cloudData.contentHash) {
@@ -215,6 +218,8 @@ export const useCloudSettingsSync = () => {
         handleConflict(cloudData.content, cloudData.contentHash)
       } catch {
         showSyncNotification("failed_fetch")
+      } finally {
+        isSyncCheckRunning = false
       }
     },
     [
@@ -251,7 +256,7 @@ export const useCloudSettingsSync = () => {
       messageExchange.publish({
         key: "CommandUpdateSettings",
         payload: {
-          Settings: updatedSettings,
+          Settings: omit(updatedSettings, "RecentFiles"),
         },
       })
     }
