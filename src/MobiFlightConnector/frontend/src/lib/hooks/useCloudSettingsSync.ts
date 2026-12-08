@@ -13,6 +13,7 @@ import { cloudSyncStorage } from "@/lib/cloudSyncStorage"
 import { isEqual } from "lodash-es"
 
 type UseCloudSettingsSyncOptions = {
+  /** Run the sync check automatically after login. Set to false to only check via triggerSyncCheck. */
   autoCheck?: boolean
 }
 
