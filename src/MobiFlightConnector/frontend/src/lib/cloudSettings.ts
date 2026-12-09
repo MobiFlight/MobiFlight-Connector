@@ -22,11 +22,8 @@ export interface UploadCloudSettingsPayload {
 
 export const toCloudContent = (
   settings: Partial<Settings>,
-): Partial<Settings> => omit(settings, "CloudSettingsLastSyncedHash")
-
-export const toBackendContent = (
-  settings: Partial<Settings>,
-): Partial<Settings> => omit(settings, "RecentFiles")
+): Partial<Settings> =>
+  omit(settings, "CloudSettingsLastSyncedHash", "RecentFiles")
 
 export interface CloudSettingsOptions {
   signal?: AbortSignal

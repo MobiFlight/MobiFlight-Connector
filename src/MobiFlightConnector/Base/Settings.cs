@@ -112,13 +112,6 @@ namespace MobiFlight.Base
                 settings.CloudSettingsLastSyncedHash = CloudSettingsLastSyncedHash;
             }
 
-            if (RecentFiles != null)
-            {
-                var recentFiles = new System.Collections.Specialized.StringCollection();
-                recentFiles.AddRange(RecentFiles);
-                settings.RecentFiles = recentFiles;
-            }
-
             if (PollInterval > 0)
             {
                 settings.PollInterval = Math.Max(25, PollInterval);

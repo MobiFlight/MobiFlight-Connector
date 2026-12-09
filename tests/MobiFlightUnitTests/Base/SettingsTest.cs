@@ -1,6 +1,4 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System.Collections.Specialized;
-using System.Linq;
 using MobiFlight.BrowserMessages.Incoming;
 using MobiFlight.BrowserMessages.Incoming.Handler;
 
@@ -9,33 +7,6 @@ namespace MobiFlight.Base.Tests
     [TestClass]
     public class SettingsTest
     {
-        private StringCollection originalRecentFiles;
-        private string originalLastSyncedHash;
-
-        [TestInitialize]
-        public void Setup()
-        {
-            originalRecentFiles = Properties.Settings.Default.RecentFiles;
-            originalLastSyncedHash = Properties.Settings.Default.CloudSettingsLastSyncedHash;
-        }
-
-        [TestCleanup]
-        public void Cleanup()
-        {
-            Properties.Settings.Default.RecentFiles = originalRecentFiles;
-            Properties.Settings.Default.CloudSettingsLastSyncedHash = originalLastSyncedHash;
-            Properties.Settings.Default.Save();
-        }
-
-        private static Settings CreateCurrentSettingsWithoutIntervals()
-        {
-            return new Settings(Properties.Settings.Default)
-            {
-                PollInterval = 0,
-                TestTimerInterval = 0
-            };
-        }
-
         [TestMethod]
         public void Settings_LogLevel_InvalidValue_ShouldDefaultToDebug()
         {
@@ -185,43 +156,24 @@ namespace MobiFlight.Base.Tests
         }
 
         [TestMethod]
-        public void Settings_ApplyTo_ShouldApplyRecentFilesAndLastSyncedHash()
+        public void Settings_ApplyTo_ShouldApplyLastSyncedHash()
         {
             var properties = new Properties.Settings();
-            var settings = new Settings
-            {
-                RecentFiles = new[] { "a.mfproj", "b.mfproj" },
-                CloudSettingsLastSyncedHash = "hash1"
-            };
+            var settings = new Settings { CloudSettingsLastSyncedHash = "hash1" };
 
             settings.ApplyTo(properties);
 
-            CollectionAssert.AreEqual(
-                new[] { "a.mfproj", "b.mfproj" },
-                properties.RecentFiles.Cast<string>().ToArray());
             Assert.AreEqual("hash1", properties.CloudSettingsLastSyncedHash);
         }
 
         [TestMethod]
-        public void Settings_ApplyTo_MissingRecentFilesAndLastSyncedHash_ShouldKeepExistingValues()
+        public void Settings_ApplyTo_MissingLastSyncedHash_ShouldKeepExistingValue()
         {
-            var existingRecentFiles = new StringCollection { "a.mfproj" };
-            var properties = new Properties.Settings
-            {
-                RecentFiles = existingRecentFiles,
-                CloudSettingsLastSyncedHash = "hash1"
-            };
-            var settings = new Settings
-            {
-                RecentFiles = null,
-                CloudSettingsLastSyncedHash = null
-            };
+            var properties = new Properties.Settings { CloudSettingsLastSyncedHash = "hash1" };
+            var settings = new Settings { CloudSettingsLastSyncedHash = null };
 
             settings.ApplyTo(properties);
 
-            CollectionAssert.AreEqual(
-                new[] { "a.mfproj" },
-                properties.RecentFiles.Cast<string>().ToArray());
             Assert.AreEqual("hash1", properties.CloudSettingsLastSyncedHash);
         }
 
@@ -234,40 +186,6 @@ namespace MobiFlight.Base.Tests
             // Act & Assert
             handler.Handle(null);
             handler.Handle(new CommandUpdateSettings { Settings = null });
-        }
-
-        [TestMethod]
-        public void CommandUpdateSettingsHandler_Handle_RecentFilesChanged_ShouldInvokeCallback()
-        {
-            Properties.Settings.Default.RecentFiles = new StringCollection { "a.mfproj" };
-            var callbackCount = 0;
-            var handler = new CommandUpdateSettingsHandler(null, () => callbackCount++);
-            var settings = CreateCurrentSettingsWithoutIntervals();
-            settings.RecentFiles = new[] { "b.mfproj", "a.mfproj" };
-
-            handler.Handle(new CommandUpdateSettings { Settings = settings });
-
-            Assert.AreEqual(1, callbackCount);
-            CollectionAssert.AreEqual(
-                new[] { "b.mfproj", "a.mfproj" },
-                Properties.Settings.Default.RecentFiles.Cast<string>().ToArray());
-        }
-
-        [TestMethod]
-        public void CommandUpdateSettingsHandler_Handle_RecentFilesMissing_ShouldNotInvokeCallback()
-        {
-            Properties.Settings.Default.RecentFiles = new StringCollection { "a.mfproj" };
-            var callbackCount = 0;
-            var handler = new CommandUpdateSettingsHandler(null, () => callbackCount++);
-            var settings = CreateCurrentSettingsWithoutIntervals();
-            settings.RecentFiles = null;
-
-            handler.Handle(new CommandUpdateSettings { Settings = settings });
-
-            Assert.AreEqual(0, callbackCount);
-            CollectionAssert.AreEqual(
-                new[] { "a.mfproj" },
-                Properties.Settings.Default.RecentFiles.Cast<string>().ToArray());
         }
     }
 }

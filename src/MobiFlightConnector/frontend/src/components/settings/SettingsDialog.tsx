@@ -18,7 +18,7 @@ import Settings from "@/types/settings"
 import { ScrollArea } from "../ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
 import { useAuth } from "react-oidc-context"
-import { toBackendContent, uploadCloudSettings } from "@/lib/cloudSettings"
+import { uploadCloudSettings } from "@/lib/cloudSettings"
 import useCloudSettingsSync from "@/lib/hooks/useCloudSettingsSync"
 import { cloudSyncStorage } from "@/lib/cloudSyncStorage"
 import { showSyncNotification } from "@/components/settings/SyncNotification"
@@ -70,7 +70,7 @@ export default function SettingsDialog({
       messageExchange.publish({
         key: "CommandUpdateSettings",
         payload: {
-          Settings: toBackendContent(draftSettings),
+          Settings: draftSettings,
         },
       })
 

@@ -5,7 +5,6 @@ import Settings from "@/types/settings"
 import {
   CloudSettingsPayload,
   fetchCloudSettings,
-  toBackendContent,
   toCloudContent,
   uploadCloudSettings,
 } from "@/lib/cloudSettings"
@@ -57,7 +56,6 @@ export const useCloudSettingsSync = ({
       conflictCloudHash = undefined
       setIsConflictOpen(false)
       setCloudSettings(null)
-      cloudSyncStorage.clearSyncState()
     } else if (isLoggedIn && userId) {
       const storedUserId = cloudSyncStorage.getLastSyncedUserId()
       if (storedUserId && storedUserId !== userId) {
@@ -100,7 +98,7 @@ export const useCloudSettingsSync = ({
   const handleConflict = useCallback(
     (cloudContent: Partial<Settings>, cloudContentHash?: string) => {
       conflictCloudHash = cloudContentHash
-      setCloudSettings(cloudContent)
+      setCloudSettings(toCloudContent(cloudContent))
       setIsConflictOpen(true)
     },
     [setCloudSettings, setIsConflictOpen],
@@ -141,7 +139,7 @@ export const useCloudSettingsSync = ({
     (current: Settings, cloudData: CloudSettingsPayload) => {
       const newSettings: Settings = {
         ...current,
-        ...cloudData.content,
+        ...toCloudContent(cloudData.content),
         CloudSettingsLastSyncedHash: cloudData.contentHash,
       }
       setSettings(newSettings)
@@ -180,7 +178,7 @@ export const useCloudSettingsSync = ({
 
         const localSettingsAndCloudAreSame = isEqual(
           toCloudContent(current),
-          cloudData.content,
+          toCloudContent(cloudData.content),
         )
         if (localSettingsAndCloudAreSame) {
           if (cloudData.contentHash) {
@@ -191,7 +189,10 @@ export const useCloudSettingsSync = ({
         }
 
         const lastSyncedHash = cloudSyncStorage.getLastSyncedHash()
-        if (!lastSyncedHash) {
+        // Without sync history, only a fresh install is restored silently.
+        // Otherwise the conflict dialog below lets the user decide.
+        const isFreshInstall = !current.RecentFiles?.length
+        if (!lastSyncedHash && isFreshInstall) {
           handleAutoDownload(current, cloudData)
           return
         }
@@ -264,7 +265,7 @@ export const useCloudSettingsSync = ({
       messageExchange.publish({
         key: "CommandUpdateSettings",
         payload: {
-          Settings: toBackendContent(updatedSettings),
+          Settings: updatedSettings,
         },
       })
     }

@@ -1,7 +1,6 @@
 import Settings from "@/types/settings"
 import { useSettingsStore } from "@/stores/settingsStore"
 import messageExchange from "@/lib/messageExchange"
-import { toBackendContent } from "@/lib/cloudSettings"
 
 const STORAGE_KEYS = {
   LAST_SYNCED_HASH: "cloud_last_synced_hash",
@@ -26,7 +25,7 @@ export const cloudSyncStorage = {
   setLastSyncedHash: (hash: string): void => {
     const { settings, setSettings } = useSettingsStore.getState()
     if (!settings) {
-      // Settings are not loaded yet (e.g. logout during startup).
+      // Settings are not loaded yet (e.g. account switch during startup).
       // Remember the reset and apply it once settings are available.
       if (hash === "") {
         localStorage.setItem(STORAGE_KEYS.PENDING_HASH_RESET, "true")
@@ -47,7 +46,7 @@ export const cloudSyncStorage = {
     messageExchange.publish({
       key: "CommandUpdateSettings",
       payload: {
-        Settings: toBackendContent(updatedSettings),
+        Settings: updatedSettings,
       },
     })
   },
@@ -75,13 +74,6 @@ export const cloudSyncStorage = {
 
   setLastSyncedUserId: (userId: string): void => {
     localStorage.setItem(STORAGE_KEYS.LAST_SYNCED_USER_ID, userId)
-  },
-
-  clearSyncState: (): void => {
-    cloudSyncStorage.setLastSyncedHash("")
-    localStorage.removeItem(STORAGE_KEYS.LAST_SYNCED_HASH)
-    localStorage.removeItem(STORAGE_KEYS.LAST_SYNCED_SETTINGS)
-    localStorage.removeItem(STORAGE_KEYS.LAST_SYNCED_USER_ID)
   },
 
   clearSyncDataForNewUser: (newUserId: string): void => {
