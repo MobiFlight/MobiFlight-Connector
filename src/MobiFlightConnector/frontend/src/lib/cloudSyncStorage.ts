@@ -1,18 +1,54 @@
 import Settings from "@/types/settings"
+import { useSettingsStore } from "@/stores/settingsStore"
+import messageExchange from "@/lib/messageExchange"
 
 const STORAGE_KEYS = {
   LAST_SYNCED_HASH: "cloud_last_synced_hash",
   LAST_SYNCED_SETTINGS: "cloud_last_synced_settings",
   LAST_SYNCED_USER_ID: "cloud_last_synced_user_id",
+  PENDING_HASH_RESET: "cloud_pending_hash_reset",
 } as const
 
 export const cloudSyncStorage = {
   getLastSyncedHash: (): string | null => {
-    return localStorage.getItem(STORAGE_KEYS.LAST_SYNCED_HASH)
+    const settings = useSettingsStore.getState().settings
+    if (!settings) return null
+
+    if (localStorage.getItem(STORAGE_KEYS.PENDING_HASH_RESET)) {
+      cloudSyncStorage.setLastSyncedHash("")
+      return null
+    }
+
+    return settings.CloudSettingsLastSyncedHash || null
   },
 
   setLastSyncedHash: (hash: string): void => {
-    localStorage.setItem(STORAGE_KEYS.LAST_SYNCED_HASH, hash)
+    const { settings, setSettings } = useSettingsStore.getState()
+    if (!settings) {
+      // Settings are not loaded yet (e.g. account switch during startup).
+      // Remember the reset and apply it once settings are available.
+      if (hash === "") {
+        localStorage.setItem(STORAGE_KEYS.PENDING_HASH_RESET, "true")
+      }
+      return
+    }
+
+    localStorage.removeItem(STORAGE_KEYS.PENDING_HASH_RESET)
+    if ((settings.CloudSettingsLastSyncedHash ?? "") === hash) {
+      return
+    }
+
+    const updatedSettings: Settings = {
+      ...settings,
+      CloudSettingsLastSyncedHash: hash,
+    }
+    setSettings(updatedSettings)
+    messageExchange.publish({
+      key: "CommandUpdateSettings",
+      payload: {
+        Settings: updatedSettings,
+      },
+    })
   },
 
   getLastSyncedSettings: (): Settings | null => {
@@ -40,13 +76,8 @@ export const cloudSyncStorage = {
     localStorage.setItem(STORAGE_KEYS.LAST_SYNCED_USER_ID, userId)
   },
 
-  clearSyncState: (): void => {
-    localStorage.removeItem(STORAGE_KEYS.LAST_SYNCED_HASH)
-    localStorage.removeItem(STORAGE_KEYS.LAST_SYNCED_SETTINGS)
-    localStorage.removeItem(STORAGE_KEYS.LAST_SYNCED_USER_ID)
-  },
-
   clearSyncDataForNewUser: (newUserId: string): void => {
+    cloudSyncStorage.setLastSyncedHash("")
     localStorage.removeItem(STORAGE_KEYS.LAST_SYNCED_HASH)
     localStorage.removeItem(STORAGE_KEYS.LAST_SYNCED_SETTINGS)
     localStorage.setItem(STORAGE_KEYS.LAST_SYNCED_USER_ID, newUserId)

@@ -156,6 +156,28 @@ namespace MobiFlight.Base.Tests
         }
 
         [TestMethod]
+        public void Settings_ApplyTo_ShouldApplyLastSyncedHash()
+        {
+            var properties = new Properties.Settings();
+            var settings = new Settings { CloudSettingsLastSyncedHash = "hash1" };
+
+            settings.ApplyTo(properties);
+
+            Assert.AreEqual("hash1", properties.CloudSettingsLastSyncedHash);
+        }
+
+        [TestMethod]
+        public void Settings_ApplyTo_MissingLastSyncedHash_ShouldKeepExistingValue()
+        {
+            var properties = new Properties.Settings { CloudSettingsLastSyncedHash = "hash1" };
+            var settings = new Settings { CloudSettingsLastSyncedHash = null };
+
+            settings.ApplyTo(properties);
+
+            Assert.AreEqual("hash1", properties.CloudSettingsLastSyncedHash);
+        }
+
+        [TestMethod]
         public void CommandUpdateSettingsHandler_Handle_NullMessageOrSettings_ShouldNotThrow()
         {
             // Arrange

@@ -1,5 +1,6 @@
 import Settings from "@/types/settings"
 import { AuthContextProps } from "react-oidc-context"
+import { omit } from "lodash-es"
 
 export const DEFAULT_SCHEMA_VERSION = 1
 
@@ -18,6 +19,11 @@ export interface UploadCloudSettingsPayload {
       baseHash?: string
   content: Partial<Settings>
 }
+
+export const toCloudContent = (
+  settings: Partial<Settings>,
+): Partial<Settings> =>
+  omit(settings, "CloudSettingsLastSyncedHash", "RecentFiles")
 
 export interface CloudSettingsOptions {
   signal?: AbortSignal
@@ -128,7 +134,7 @@ export const uploadCloudSettings = async (
 
   const requestBody: Record<string, unknown> = {
     schemaVersion,
-    content: payload.content,
+    content: toCloudContent(payload.content),
   }
   if (payload.baseHash) {
     requestBody.baseHash = payload.baseHash
