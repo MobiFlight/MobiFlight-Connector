@@ -18,7 +18,6 @@
     { "Id": 11, "Type": "Button", "Label": "Mode (Bottom) - ADF" },
     { "Id": 12, "Type": "Button", "Label": "Mode (Bottom) - DME" },
     { "Id": 13, "Type": "Button", "Label": "Mode (Bottom) - XPDR" },
-
     { "Id": 14, "Type": "Button", "Label": "Button (COM1) - ACT/STBY" },
     { "Id": 15, "Type": "Button", "Label": "Button (COM2) - ACT/STBY" },
     { "Id": 16, "Type": "Button", "Label": "Encoder (COM1) - Inner - Right" },
@@ -29,7 +28,6 @@
     { "Id": 21, "Type": "Button", "Label": "Encoder (COM2) - Inner - Left" },
     { "Id": 22, "Type": "Button", "Label": "Encoder (COM2) - Outer - Right" },
     { "Id": 23, "Type": "Button", "Label": "Encoder (COM2) - Outer - Left" },
-
     { "Id": 24, "Type": "Button", "Label": "Encoder (NAV1) - Inner - Right" },
     { "Id": 25, "Type": "Button", "Label": "Encoder (NAV1) - Inner - Left" },
     { "Id": 26, "Type": "Button", "Label": "Encoder (NAV1) - Outer - Right" },
@@ -58,18 +56,18 @@
   ],
   "Outputs": [
     { "Id": "LCD COM1 ACTIVE", "Type": "LcdDisplay", "Label": "COM1 Active", "Byte": 1, "Cols": 5, "Lines": 1 },
-    { "Id": "LCD COM1 STBY", "Type": "LcdDisplay", "Label": "COM1 Standby", "Byte": 6, "Cols": 5, "Lines": 1 },
-    { "Id": "LCD COM2 ACTIVE", "Type": "LcdDisplay", "Label": "COM2 Active", "Byte": 11, "Cols": 5, "Lines": 1 },
-    { "Id": "LCD COM2 STBY", "Type": "LcdDisplay", "Label": "COM2 Standby", "Byte": 16, "Cols": 5, "Lines": 1 },
+    { "Id": "LCD COM1 STBY", "Type": "LcdDisplay", "Label": "COM1 Standby", "Byte": 1, "Cols": 5, "Lines": 1 },
+    { "Id": "LCD COM2 ACTIVE", "Type": "LcdDisplay", "Label": "COM2 Active", "Byte": 1, "Cols": 5, "Lines": 1 },
+    { "Id": "LCD COM2 STBY", "Type": "LcdDisplay", "Label": "COM2 Standby", "Byte": 1, "Cols": 5, "Lines": 1 },
     { "Id": "LCD NAV1 ACTIVE", "Type": "LcdDisplay", "Label": "NAV1 Active", "Byte": 1, "Cols": 5, "Lines": 1 },
-    { "Id": "LCD NAV1 STBY", "Type": "LcdDisplay", "Label": "NAV1 Standby", "Byte": 6, "Cols": 5, "Lines": 1 },
-    { "Id": "LCD NAV2 ACTIVE", "Type": "LcdDisplay", "Label": "NAV2 Active", "Byte": 11, "Cols": 5, "Lines": 1 },
-    { "Id": "LCD NAV2 STBY", "Type": "LcdDisplay", "Label": "NAV2 Standby", "Byte": 16, "Cols": 5, "Lines": 1 },
+    { "Id": "LCD NAV1 STBY", "Type": "LcdDisplay", "Label": "NAV1 Standby", "Byte": 1, "Cols": 5, "Lines": 1 },
+    { "Id": "LCD NAV2 ACTIVE", "Type": "LcdDisplay", "Label": "NAV2 Active", "Byte": 1, "Cols": 5, "Lines": 1 },
+    { "Id": "LCD NAV2 STBY", "Type": "LcdDisplay", "Label": "NAV2 Standby", "Byte": 1, "Cols": 5, "Lines": 1 },
     { "Id": "LCD ADF ACTIVE", "Type": "LcdDisplay", "Label": "ADF Active", "Byte": 1, "Cols": 5, "Lines": 1 },
-    { "Id": "LCD ADF STBY", "Type": "LcdDisplay", "Label": "ADF Standby", "Byte": 6, "Cols": 5, "Lines": 1 },
+    { "Id": "LCD ADF STBY", "Type": "LcdDisplay", "Label": "ADF Standby", "Byte": 1, "Cols": 5, "Lines": 1 },
     { "Id": "LCD DME ACTIVE", "Type": "LcdDisplay", "Label": "DME Active", "Byte": 1, "Cols": 5, "Lines": 1 },
-    { "Id": "LCD DME STBY", "Type": "LcdDisplay", "Label": "DME Standby", "Byte": 6, "Cols": 5, "Lines": 1 },
+    { "Id": "LCD DME STBY", "Type": "LcdDisplay", "Label": "DME Standby", "Byte": 1, "Cols": 5, "Lines": 1 },
     { "Id": "LCD XPDR ACTIVE", "Type": "LcdDisplay", "Label": "XPDR Active", "Byte": 1, "Cols": 5, "Lines": 1 },
-    { "Id": "LCD XPDR STBY", "Type": "LcdDisplay", "Label": "XPDR Standby", "Byte": 6, "Cols": 5, "Lines": 1 }
+    { "Id": "LCD XPDR STBY", "Type": "LcdDisplay", "Label": "XPDR Standby", "Byte": 1, "Cols": 5, "Lines": 1 }
   ]
 }
