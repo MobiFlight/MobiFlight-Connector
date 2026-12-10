@@ -36,6 +36,35 @@ export function mapJoystickDeviceNameToLabel(
   return undefined
 }
 
+/**
+ * Maps a device name (e.g. "Button 24") to the label the controller definition
+ * gives it (e.g. "COM1 inner CW"). Returns the name if there is no label.
+ */
+export function mapDeviceNameToLabel(
+  controllerName: string,
+  deviceName: string,
+  joystickDefinitions: JoystickDefinition[],
+  midiControllerDefinitions: MidiControllerDefinition[],
+): string {
+  const joystickDefinition = joystickDefinitions.find(
+    (definition) => definition.InstanceName == controllerName,
+  )
+  if (joystickDefinition != null) {
+    return (
+      mapJoystickDeviceNameToLabel(joystickDefinition, deviceName) ?? deviceName
+    )
+  }
+
+  const midiControllerDefinition = midiControllerDefinitions.find(
+    (definition) => definition.InstanceName == controllerName,
+  )
+  if (midiControllerDefinition != null) {
+    return midiControllerDefinition.ProcessedLabels?.[deviceName] ?? deviceName
+  }
+
+  return deviceName
+}
+
 export function calculateNamesAndLabelsForMidiController(
   definition: MidiControllerDefinition,
 ): Record<string, string> {

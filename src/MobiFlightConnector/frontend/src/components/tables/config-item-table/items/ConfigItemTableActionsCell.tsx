@@ -7,6 +7,7 @@ import { IConfigItem } from "@/types/config"
 import { IconDots, IconEdit } from "@tabler/icons-react"
 import { Row } from "@tanstack/react-table"
 import ConfigItemRowContextMenu from "@/components/ConfigItemRowContextMenu"
+import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 
 interface ConfigItemTableActionsCellProps {
@@ -14,6 +15,7 @@ interface ConfigItemTableActionsCellProps {
 }
 
 function ConfigItemTableActionsCell({ row }: ConfigItemTableActionsCellProps) {
+  const { t } = useTranslation()
   const item = row.original
   const navigate = useNavigate()
 
@@ -27,7 +29,7 @@ function ConfigItemTableActionsCell({ row }: ConfigItemTableActionsCellProps) {
           return
         }}
       >
-        <span className="sr-only">Edit</span>
+        <span className="sr-only">{t("ConfigList.ContextMenu.Edit")}</span>
         <IconEdit />
       </Button>
       <div
@@ -39,7 +41,7 @@ function ConfigItemTableActionsCell({ row }: ConfigItemTableActionsCellProps) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="h-8 w-8 rounded-l-none p-0">
-              <span className="sr-only">Open menu</span>
+              <span className="sr-only">{t("General.Action.OpenMenu")}</span>
               <IconDots className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>

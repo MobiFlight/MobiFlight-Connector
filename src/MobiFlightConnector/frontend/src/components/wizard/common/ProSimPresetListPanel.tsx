@@ -9,8 +9,54 @@ import {
   ProSimDataRefDefinition,
   useProSimDataRefStore,
 } from "@/stores/prosimDataRefStore"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
+import {
+  comparePresets,
+  presetRelevance,
+  SearchablePreset,
+  searchTerms,
+} from "@/lib/presetSearch"
+import { IconX } from "@tabler/icons-react"
+import {
+  PresetListItemProps,
+  VirtualPresetList,
+} from "@/components/wizard/common/VirtualPresetList"
+
+// A ProSim DataRef with the fields the shared preset search reads
+type ProSimPreset = ProSimDataRefDefinition & SearchablePreset
+
+const ProSimPresetListItem = ({
+  preset,
+  isSelected,
+  setSelectedPreset,
+}: PresetListItemProps<ProSimPreset>) => {
+  return (
+    <div
+      role="listitem"
+      className={cn(
+        "bg-accent/25 hover:bg-accent/50 border-background flex cursor-pointer flex-row justify-between gap-2 rounded-md border-2 px-2 pt-0.5 pb-1.5",
+        isSelected && "bg-primary/20 border-primary border-2",
+      )}
+      onClick={() => setSelectedPreset(preset)}
+    >
+      <div className="flex w-1/2 flex-col">
+        <div className="text-sm font-semibold">{preset.Description}</div>
+        <div className="text-muted-foreground truncate text-sm">
+          {preset.DataUnit}
+        </div>
+      </div>
+      <div className="flex w-1/2 flex-col">
+        <div className="truncate text-right text-sm">
+          {preset.Name}
+        </div>
+        <div className="text-muted-foreground truncate text-right text-sm">
+          {preset.DataType}
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export type ProSimDataRefPanelProps = {
   mode: ConfigItemType
@@ -26,22 +72,41 @@ const ProSimPresetListPanel = ({
   const { t } = useTranslation("wizard")
   const { dataRefs } = useProSimDataRefStore()
   const { publish } = messageExchange
-  const selectedPreset = selectedPath ? dataRefs[selectedPath] : null
 
   const [filter, setFilter] = useState({
     search: "",
   })
 
-  const filteredPresets = Object.values(dataRefs).filter((preset) => {
-    if (mode === "InputConfigItem" && !preset.CanWrite) return false
-    if (mode === "OutputConfigItem" && !preset.CanRead) return false
-    if (
-      filter.search &&
-      !preset.Description.toLowerCase().includes(filter.search.toLowerCase())
-    )
-      return false
-    return true
-  })
+  // same default order as HubHop, sorted once and not on every render
+  const validPresets = useMemo(
+    () =>
+      Object.values(dataRefs)
+        .filter((d) => (mode === "InputConfigItem" ? d.CanWrite : d.CanRead))
+        .map(
+          (d): ProSimPreset => ({ ...d, label: d.Description, code: d.Name }),
+        )
+        .sort(comparePresets),
+    [mode, dataRefs],
+  )
+
+  const presetsAvailable = validPresets.length > 0
+
+  const terms = searchTerms(filter.search)
+  // relevance per preset, computed once per render; empty while not searching
+  const relevance = new Map(
+    terms.length > 0
+      ? validPresets.map((p) => [p, presetRelevance(p, terms)])
+      : [],
+  )
+
+  const matchesSearch = (p: ProSimPreset) =>
+    terms.length === 0 || (relevance.get(p) ?? 0) > 0
+
+  // search results are sorted by relevance, the stable sort keeps
+  // the default order for presets of equal relevance
+  const filteredPresets = validPresets
+    .filter(matchesSearch)
+    .sort((a, b) => (relevance.get(b) ?? 0) - (relevance.get(a) ?? 0))
 
   const refreshPresets = () => {
     publish({
@@ -60,8 +125,8 @@ const ProSimPresetListPanel = ({
           "ConfigWizard.Input.InputActions.Common.Preset.Description",
         )}
       />
-      {filteredPresets.length > 0 ? (
-        <div className="flex flex-col gap-4">
+      {presetsAvailable && (
+        <div className="flex flex-col gap-1">
           <Input
             placeholder={t(
               "ConfigWizard.Input.InputActions.ProSimDataRef.FilterPresetsPlaceholder",
@@ -71,33 +136,51 @@ const ProSimPresetListPanel = ({
               setFilter((prev) => ({ ...prev, search: e.target.value }))
             }
           />
-          <div className="relative flex max-h-64 flex-0 flex-col overflow-x-hidden overflow-y-auto pr-3">
-            {filteredPresets.map((preset, index) => {
-              const isSelected = preset.Name === selectedPreset?.Name
-              return (
-                <div
-                  key={index}
-                  onClick={() => onPresetChange(preset)}
-                  className={cn(
-                    "hover:bg-secondary flex cursor-pointer flex-row items-center gap-4 rounded p-2",
-                    isSelected ? "bg-secondary" : "",
-                  )}
-                >
-                  <div className="w-1/2 text-sm font-semibold">
-                    {preset.Description}
-                  </div>
-                  <div className="text-muted-foreground w-1/4 truncate text-sm">
-                    {preset.Name}
-                  </div>
-                  <div className="text-muted-foreground w-1/4 truncate text-xs">
-                    {preset.DataType}
-                  </div>
-                </div>
-              )
-            })}
+          <div className="flex flex-row items-center justify-between">
+            <div role="status" className="px-2 py-2 text-sm">
+              {t("ConfigWizard.Input.InputActions.Common.PresetsFound", {
+                count: filteredPresets.length,
+              })}
+            </div>
+            {filteredPresets.length > 0 && filter.search && (
+              <Button
+                size={"sm"}
+                className="w-fit px-2 py-0"
+                variant="ghost"
+                onClick={() =>
+                  setFilter({
+                    search: "",
+                  })
+                }
+              >
+                <IconX />
+                <span className="py-0 text-sm">
+                  {t("Dialog.General.ResetFilters")}
+                </span>
+              </Button>
+            )}
           </div>
+
+          {filteredPresets.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <VirtualPresetList<ProSimPreset>
+                presets={filteredPresets}
+                selectedId={selectedPath}
+                getPresetId={(preset) => preset.Name}
+                setSelectedPreset={(preset) => preset && onPresetChange(preset)}
+                ListItem={ProSimPresetListItem}
+              />
+            </div>
+          ) : (
+            <div className="text-muted-foreground text-sm">
+              {t(
+                "ConfigWizard.Input.InputActions.ProSimDataRef.FilterNoResults",
+              )}
+            </div>
+          )}
         </div>
-      ) : (
+      )}
+      {!presetsAvailable && (
         <div className="flex flex-col gap-2">
           <div className="text-muted-foreground text-sm">
             {t(
@@ -105,9 +188,7 @@ const ProSimPresetListPanel = ({
             )}
           </div>
           <Button variant="outline" onClick={() => refreshPresets()}>
-            {t(
-              "ConfigWizard.Input.InputActions.ProSimDataRef.RefreshPresets",
-            )}
+            {t("ConfigWizard.Input.InputActions.ProSimDataRef.RefreshPresets")}
           </Button>
         </div>
       )}

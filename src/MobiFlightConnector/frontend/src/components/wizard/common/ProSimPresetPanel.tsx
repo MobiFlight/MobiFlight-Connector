@@ -23,7 +23,9 @@ export const ProSimPresetPanel = <T,>({
   const { t } = useTranslation("wizard")
   const path = adapter.getPresetId(config) || null
   const value =
-    adapter.mode === "InputConfigItem" ? (adapter.getValue(config) ?? null) : null
+    adapter.mode === "InputConfigItem"
+      ? (adapter.getValue(config) ?? null)
+      : null
 
   if (variant === "summary") {
     return (
@@ -63,9 +65,7 @@ export const ProSimPresetPanel = <T,>({
       />
       <WizardSection>
         <SectionHeadline
-          title={t(
-            "ConfigWizard.Input.InputActions.Common.Preset.Code.Title",
-          )}
+          title={t("ConfigWizard.Input.InputActions.Common.Preset.Code.Title")}
           description={t(
             "ConfigWizard.Input.InputActions.Common.Preset.Code.Description",
           )}
@@ -74,14 +74,19 @@ export const ProSimPresetPanel = <T,>({
           <Label htmlFor="path">
             {t("ConfigWizard.Input.InputActions.ProSim.PathLabel")}
           </Label>
-          <div
+          <Input
             id="path"
-            className="rounded border p-2 text-sm"
+            className="rounded border p-2 font-mono text-sm wrap-break-word"
             data-testid="prosim-path"
-          >
-            {path ??
-              t("ConfigWizard.Input.InputActions.ProSim.NoPresetSelected")}
-          </div>
+            onChange={(e) =>
+              onConfigChange?.(adapter.withCode(config, e.target.value))
+            }
+            placeholder={t(
+              "ConfigWizard.Input.InputActions.ProSim.PathPlaceholder",
+            )}
+            value={path ?? ""}
+            spellCheck={false}
+          ></Input>
         </div>
         {adapter.mode === "InputConfigItem" && (
           <div className="flex flex-col gap-2">
@@ -95,6 +100,7 @@ export const ProSimPresetPanel = <T,>({
                 "ConfigWizard.Input.InputActions.ProSim.ParameterPlaceholder",
               )}
               value={value ?? ""}
+              spellCheck={false}
               onChange={(e) =>
                 onConfigChange?.(adapter.withValue(config, e.target.value))
               }

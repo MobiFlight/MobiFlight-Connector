@@ -31,10 +31,15 @@ import { IconX } from "@tabler/icons-react"
 import { toast } from "@/components/ui/ToastWrapper"
 import { useConfigItemDragContext } from "@/lib/hooks/useConfigItemDragContext"
 import ConfigItemNoResultsDroppable from "./items/ConfigItemNoResultsDroppable"
-import { useDroppable } from "@dnd-kit/core"
+import { useDroppable } from "@dnd-kit/react"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import { useLocation, useNavigate } from "react-router"
 import { ConfigItemTableContext } from "./ConfigItemTableContext"
+import { pointerIntersection } from "@dnd-kit/collision"
+import { visibleTableBodyIntersection } from "@/lib/dnd-kit/visible-table-body-intersection"
+
+import { useProjectStore } from "@/stores/projectStore"
+
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
@@ -87,14 +92,16 @@ export function ConfigItemTable<TValue>({
     },
   })
 
-  const { setNodeRef: setTableBodyRef } = useDroppable({
+  const { ref: setTableBodyRef } = useDroppable({
     id: "config-item-table-body",
     data: { type: "table" },
+    collisionDetector: visibleTableBodyIntersection,
   })
 
-  const { setNodeRef: setTableHeaderRef } = useDroppable({
+  const { ref: setTableHeaderRef } = useDroppable({
     id: "config-item-table-header",
     data: { type: "header" },
+    collisionDetector : pointerIntersection,
   })
   const parentRef = useRef<HTMLDivElement>(null)
   const { rows } = table.getRowModel()
@@ -163,10 +170,20 @@ export function ConfigItemTable<TValue>({
       tableBodyRef.current = node
       if (node) {
         setTableBodyRef(node)
+      }
+    },
+    [setTableBodyRef],
+  )
+
+  // The scroll container is the visible table area, the table body is taller
+  const handleScrollContainerRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      parentRef.current = node
+      if (node) {
         setTableContainerRef(node)
       }
     },
-    [setTableContainerRef, setTableBodyRef],
+    [setTableContainerRef],
   )
 
   // the useCallback hook is necessary so that playwright tests work correctly
@@ -232,6 +249,16 @@ export function ConfigItemTable<TValue>({
     showInvisibleToastOnDialogClose.current = null
     showNewConfigNotVisibleToast(pendingGuid)
   }, [location.pathname, showNewConfigNotVisibleToast])
+
+  const hasActiveProfile = useProjectStore((state) => {
+    const configFiles = state.project?.ConfigFiles
+
+    return (
+      configFiles != null &&
+      state.activeConfigFileIndex >= 0 &&
+      state.activeConfigFileIndex < configFiles.length
+    )
+  })
 
   useEffect(() => {
     const newItemWasCreatedOrDuplicated = lastAction.current !== null
@@ -300,20 +327,18 @@ export function ConfigItemTable<TValue>({
   }, [publish, t, getLastSelectedGuid])
 
   const deleteSelected = useCallback(() => {
-    const action = "delete"
-    const selectedConfigs = table.getSelectedRowModel().rows.map((row) => {
-      return row.original as IConfigItem
-    })
-    if (selectedConfigs.length === 0) return
+    const selectedConfigs = table
+      .getSelectedRowModel()
+      .rows.map((row) => row.original as IConfigItem)
 
+    if (selectedConfigs.length === 0) return
     publish({
       key: "CommandConfigBulkAction",
       payload: {
-        action: action,
+        action: "delete",
         items: selectedConfigs,
       },
     })
-    // Clear selection after deletion
     table.setRowSelection({})
   }, [table, publish])
 
@@ -370,8 +395,9 @@ export function ConfigItemTable<TValue>({
           {showTable ? (
             table.getRowModel().rows?.length ? (
               <div
-                ref={parentRef}
-                className="border-primary flex flex-col min-h-0 max-h-full overflow-y-auto rounded-lg border"
+                ref={handleScrollContainerRef}
+                data-table-scroll-container
+                className="border-primary relative flex flex-col min-h-0 max-h-full overflow-y-auto rounded-lg border"
               >
                 <table ref={tableRef} className="w-full caption-bottom text-sm table-fixed">
                   <ConfigItemTableHeader
@@ -419,12 +445,14 @@ export function ConfigItemTable<TValue>({
             <Button
               className="bg-pink-600 text-white hover:bg-pink-500 dark:bg-pink-900 dark:hover:bg-pink-700"
               onClick={handleAddOutputConfig}
+              disabled={!hasActiveProfile}
             >
               {t("ConfigList.Actions.OutputConfigItem.Add")}
             </Button>
             <Button
               className="bg-teal-600 text-white hover:bg-teal-500 dark:bg-teal-900 dark:hover:bg-teal-700"
               onClick={handleAddInputConfig}
+              disabled={!hasActiveProfile}
             >
               {t("ConfigList.Actions.InputConfigItem.Add")}
             </Button>

@@ -30,6 +30,8 @@ import {
 import { DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 import { Controller } from "@/types/controller"
+import { useControllerDefinitionsStore } from "@/stores/definitionStore"
+import { getDeviceFilterLabel } from "./deviceFilterLabel"
 
 interface DataTableToolbarProps<TData> {
   disabled?: boolean
@@ -52,6 +54,12 @@ export function DataTableToolbar<TData>({
   "use no memo"
 
   const { t } = useTranslation()
+  const JoystickDefinitions = useControllerDefinitionsStore(
+    (state) => state.JoystickDefinitions,
+  )
+  const MidiControllerDefinitions = useControllerDefinitionsStore(
+    (state) => state.MidiControllerDefinitions,
+  )
 
   const isFiltered = table.getState().columnFilters.length > 0
   const isRowsSelected = table.getSelectedRowModel().rows.length > 0
@@ -116,19 +124,23 @@ export function DataTableToolbar<TData>({
     })
     .sort((a) => (a.label === t(`ConfigList.Toolbar.NotSet`) ? 1 : -1))
 
+  // Use the controller definition labels, e.g. "COM1 inner CW" instead of "Button 24"
+  const deviceLabel = (item: IConfigItem) =>
+    getDeviceFilterLabel(item, JoystickDefinitions, MidiControllerDefinitions)
+
+  // One set across outputs and inputs: an input and an output can share a label
+  // (e.g. the "AP" button and the "AP" LED of the Logitech Multi Panel).
   const deviceNames = [
-    // these are output devices
-    ...new Set(
-      items
+    ...new Set([
+      // these are output devices
+      ...items
         .filter((item) => item.Type == "OutputConfigItem")
-        .map((item) => item.Device?.Name ?? "-"),
-    ),
-    // these are input devices
-    ...new Set(
-      items
+        .map(deviceLabel),
+      // these are input devices
+      ...items
         .filter((item) => item.Type == "InputConfigItem")
-        .map((item) => item.Device?.Name ?? "-"),
-    ),
+        .map(deviceLabel),
+    ]),
   ]
     .map((device) => {
       const label = device

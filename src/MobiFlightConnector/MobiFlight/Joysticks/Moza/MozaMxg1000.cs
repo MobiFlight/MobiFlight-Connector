@@ -16,15 +16,15 @@ namespace MobiFlight.Joysticks.Moza
         private readonly Func<MozaCdcPort> OpenCdcPort;
         private MozaCdcPort CdcPort;
 
-        public MozaMxg1000(JoystickDefinition definition)
-            : base(definition)
+        public MozaMxg1000(string serial, JoystickDefinition definition)
+            : base(serial, definition)
         {
-            OpenCdcPort = () => MozaCdcPort.Open(Name, definition.VendorId, definition.ProductId);
+            OpenCdcPort = () => MozaCdcPort.Open(Name, definition.VendorId, definition.ProductId, serial);
         }
 
         // Testing seam: lets tests substitute the CDC port.
-        internal MozaMxg1000(JoystickDefinition definition, Func<MozaCdcPort> openCdcPort)
-            : base(definition)
+        internal MozaMxg1000(string serial, JoystickDefinition definition, Func<MozaCdcPort> openCdcPort)
+            : base(serial, definition)
         {
             OpenCdcPort = openCdcPort;
         }

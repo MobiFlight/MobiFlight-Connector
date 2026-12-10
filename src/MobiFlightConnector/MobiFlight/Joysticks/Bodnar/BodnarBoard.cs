@@ -36,15 +36,6 @@ namespace MobiFlight.Joysticks.Bodnar
         }
 
         /// <summary>
-        /// Provides Serial including prefix.
-        /// Serial information is provided through DirectInput GUID.
-        /// </summary>
-        public override string Serial
-        {
-            get { return $"{Joystick.SerialPrefix}{DIJoystick.Information.InstanceGuid}"; }
-        }
-
-        /// <summary>
         /// The constructor.
         /// </summary>
         /// <param name="joystick">The DirectInput joystick instance.</param>
