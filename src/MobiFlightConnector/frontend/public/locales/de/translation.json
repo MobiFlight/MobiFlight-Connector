@@ -295,6 +295,14 @@
         "DefaultName": "Neue Eingabe-Konfiguration"
       }
     },
+    "ContextMenu": {
+      "Label": "Aktionen",
+      "Edit": "Bearbeiten",
+      "Rename": "Umbenennen",
+      "Delete": "Löschen",
+      "Duplicate": "Duplizieren",
+      "Test": "Testen"
+    },
     "Status": {
       "Precondition": {
         "normal": "Normal",
