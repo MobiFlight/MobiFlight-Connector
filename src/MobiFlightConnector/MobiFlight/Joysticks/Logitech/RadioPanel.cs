@@ -2,7 +2,6 @@ using HidSharp;
 using MobiFlight.Firmware;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace MobiFlight.Joysticks.Logitech
 {
@@ -10,19 +9,12 @@ namespace MobiFlight.Joysticks.Logitech
     /// Native raw HID controller for the Logitech Radio Panel.
     /// Aircraft-specific mapping stays in the MobiFlight configs. Each row shows the
     /// active/standby values of the mode selected on its rotary, and the encoders and
-    /// ACT/STBY buttons are additionally reported as mode-specific inputs.
+    /// ACT/STBY buttons are reported as mode-specific inputs.
     /// </summary>
     internal sealed class RadioPanel : Joystick
     {
         private const int UpperSelectorFirstButton = 0;
         private const int LowerSelectorFirstButton = 7;
-
-        // Mode buttons first: input detection in the config wizard takes the first press,
-        // and the mode button is the one a user wants in almost every case.
-        private static readonly int[] ButtonEventOrder = Enumerable
-            .Range(RadioPanelModeInputs.FirstButton, RadioPanelModeInputs.ButtonCount)
-            .Concat(Enumerable.Range(0, RadioPanelReport.ButtonCount))
-            .ToArray();
 
         private readonly HidReportReceiver Receiver = new HidReportReceiver();
         private readonly object ConnectionLock = new object();
@@ -154,8 +146,8 @@ namespace MobiFlight.Joysticks.Logitech
         }
 
         /// <summary>
-        /// Converts a raw Radio Panel HID report into MobiFlight button state, adds the
-        /// mode-specific buttons and follows the selector of each row to pick what the LCDs show.
+        /// Converts a raw Radio Panel HID report into the selector and mode-specific buttons
+        /// MobiFlight raises, and follows the selector of each row to pick what the LCDs show.
         /// </summary>
         private void OnReportReceived(HidReport inputReport)
         {
@@ -165,10 +157,10 @@ namespace MobiFlight.Joysticks.Logitech
                 return;
             }
 
-            JoystickState newState;
+            JoystickState physicalState;
             try
             {
-                newState = RadioPanelReport.Parse(inputReport.Payload).ToJoystickState();
+                physicalState = RadioPanelReport.Parse(inputReport.Payload).ToJoystickState();
             }
             catch (ArgumentException ex)
             {
@@ -177,12 +169,18 @@ namespace MobiFlight.Joysticks.Logitech
             }
 
             // No bit set is a transitional read while the rotary moves, keep the previous mode.
-            UpperMode = GetMode(newState, UpperSelectorFirstButton) ?? UpperMode;
-            LowerMode = GetMode(newState, LowerSelectorFirstButton) ?? LowerMode;
+            UpperMode = GetMode(physicalState, UpperSelectorFirstButton) ?? UpperMode;
+            LowerMode = GetMode(physicalState, LowerSelectorFirstButton) ?? LowerMode;
 
-            ModeInputs.Apply(newState, UpperMode, LowerMode);
-            // Skip mode buttons a custom definition without them does not declare.
-            UpdateButtons(newState, ButtonEventOrder.Where(index => index < Buttons.Count));
+            var newState = ModeInputs.ToButtonState(physicalState, UpperMode, LowerMode);
+
+            // A definition that declares fewer inputs must not raise buttons it does not know.
+            for (var index = Buttons.Count; index < newState.Buttons.Length; index++)
+            {
+                newState.Buttons[index] = false;
+            }
+
+            UpdateButtons(newState);
 
             lock (OutputLock)
             {
