@@ -1023,6 +1023,110 @@ test.describe("Output Config Wizard - ProSim Source", () => {
       ProSimDataRef: { Path: "autopilot.altitude" },
     })
   })
+
+  const publishNvanDataRefs = async (configListPage: ConfigListPage) => {
+    await configListPage.mobiFlightPage.publishMessage({
+      key: "NvanDataRefDefinitionUpdate",
+      payload: {
+        DataRefs: {
+          "glare.fcu.altWindow": {
+            Name: "glare.fcu.altWindow",
+            Description: "FCU ALT window",
+            Panel: "Glareshield / FCU 13VU (AFS control panel)",
+            DataType: "string",
+            Kind: "light",
+            CanRead: true,
+            CanWrite: false,
+            Momentary: false,
+            Command: false,
+          },
+          "glare.masterWarn.capt.lit": {
+            Name: "glare.masterWarn.capt.lit",
+            Description: "MASTER WARN light (Captain)",
+            Panel: "Glareshield / ATTENTION GETTERS",
+            DataType: "bool",
+            Kind: "light",
+            CanRead: true,
+            CanWrite: false,
+            Momentary: false,
+            Command: false,
+          },
+          "perf.calc.takeoff.compute": {
+            Name: "perf.calc.takeoff.compute",
+            Description: "Compute the takeoff performance",
+            Panel: "Performance calculators (API)",
+            DataType: "int",
+            Kind: "command",
+            CanRead: false,
+            CanWrite: true,
+            Momentary: false,
+            Command: true,
+          },
+        },
+      },
+    })
+  }
+
+  test("Summary shows the NVAN source of an existing config", async ({
+    configListPage,
+    page,
+  }) => {
+    await createOutputConfigWithSourceAndOpenWizard(
+      configListPage,
+      page,
+      { Type: "NvanSource", NvanDataRef: { Path: "glare.fcu.altWindow" } },
+      { Sim: "xplane", Features: { FSUIPC: false, ProSim: false, Nvan: true } },
+    )
+
+    const triggerPanel = page.getByTestId("trigger-panel")
+    await expect(
+      triggerPanel.getByText("NVAN A320 Professional", { exact: true }),
+    ).toBeVisible()
+    await expect(
+      triggerPanel.getByText("glare.fcu.altWindow", { exact: true }),
+    ).toBeVisible()
+  })
+
+  test("Selecting an NVAN DataRef shows only readable DataRefs and is saved correctly", async ({
+    configListPage,
+    page,
+  }) => {
+    await createEmptyOutputConfigAndOpenWizard(configListPage, page, {
+      Sim: "xplane",
+      Features: { FSUIPC: false, ProSim: false, Nvan: true },
+    })
+    await publishNvanDataRefs(configListPage)
+    await page
+      .getByTestId("trigger-panel")
+      .getByRole("button", { name: "Source", exact: true })
+      .click()
+    const sourceEditor = page.getByTestId("source-editor")
+    await selectComboBoxOption(
+      page,
+      sourceEditor.getByTestId("source-type-combobox"),
+      "NVAN A320 Professional",
+    )
+
+    await expect(sourceEditor.getByText("MASTER WARN light (Captain)")).toBeVisible()
+    await expect(
+      sourceEditor.getByText("Compute the takeoff performance"),
+    ).not.toBeVisible()
+
+    await sourceEditor.getByPlaceholder("Filter datarefs").fill("ALT window")
+    await expect(
+      sourceEditor.getByText("MASTER WARN light (Captain)"),
+    ).not.toBeVisible()
+    await sourceEditor.getByText("FCU ALT window").click()
+
+    await closeDrawer(page)
+    await expect(sourceEditor).not.toBeVisible()
+
+    const payload = await applyChangesAndReturnPayload(configListPage, page)
+    expect(payload.item.Source).toEqual({
+      Type: "NvanSource",
+      NvanDataRef: { Path: "glare.fcu.altWindow" },
+    })
+  })
 })
 
 test.describe("Output Config Wizard - Variable Source", () => {

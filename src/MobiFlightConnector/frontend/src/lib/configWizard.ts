@@ -16,6 +16,10 @@ export const ActionTypeOptions: ActionTypeOption[] = [
     isAvailable: (settings) => settings.Features?.ProSim ?? false,
   },
   {
+    value: "NvanInputAction",
+    isAvailable: (settings) => settings.Features?.Nvan ?? false,
+  },
+  {
     value: "VariableInputAction",
     isAvailable: () => true,
   },
@@ -62,6 +66,10 @@ export const SourceTypeOptions: SourceTypeOption[] = [
   {
     value: "ProSimSource",
     isAvailable: (settings) => settings.Features?.ProSim ?? false,
+  },
+  {
+    value: "NvanSource",
+    isAvailable: (settings) => settings.Features?.Nvan ?? false,
   },
   {
     value: "XplaneSource",

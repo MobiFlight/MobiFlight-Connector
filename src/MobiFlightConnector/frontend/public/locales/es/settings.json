@@ -69,6 +69,14 @@
         "Port": "Puerto",
         "AutoConnect": "Conexión automática a ProSim",
         "MaxRetryAttempts": "Máx. intentos de reintento"
+      },
+      "Nvan": {
+        "Title": "NVAN A320 Professional",
+        "ConnectionSettings": "Configuración de conexión (Systems)",
+        "Host": "Host",
+        "Port": "Puerto",
+        "AutoConnect": "Conexión automática a NVAN",
+        "MaxRetryAttempts": "Máx. intentos de reintento"
       }
     },
     "Discard": {

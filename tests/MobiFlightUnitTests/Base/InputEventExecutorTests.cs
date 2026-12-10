@@ -2,6 +2,7 @@
 using MobiFlight.FSUIPC;
 using MobiFlight.InputConfig;
 using MobiFlight.Modifier;
+using MobiFlight.Nvan;
 using MobiFlight.ProSim;
 using MobiFlight.SimConnectMSFS;
 using MobiFlight.xplane;
@@ -19,6 +20,7 @@ namespace MobiFlight.Execution.Tests
         private Mock<XplaneCache> _mockXplaneCache;
         private Mock<MobiFlightCache> _mockMobiFlightCache;
         private Mock<ProSimCache> _mockProSimCache;
+        private Mock<NvanCacheInterface> _mockNvanCache;
         private Mock<JoystickManager> _mockJoystickManager;
         private Mock<ArcazeCache> _mockArcazeCache;
         private List<IConfigItem> _configItems;
@@ -35,6 +37,7 @@ namespace MobiFlight.Execution.Tests
             _mockXplaneCache = new Mock<XplaneCache>();
             _mockMobiFlightCache = new Mock<MobiFlightCache>();
             _mockProSimCache = new Mock<ProSimCache>();
+            _mockNvanCache = new Mock<NvanCacheInterface>();
             _mockJoystickManager = new Mock<JoystickManager>();
             _mockArcazeCache = new Mock<ArcazeCache>();
 
@@ -63,6 +66,7 @@ namespace MobiFlight.Execution.Tests
                 _mockXplaneCache.Object,
                 _mockMobiFlightCache.Object,
                 _mockProSimCache.Object,
+                _mockNvanCache.Object,
                 _mockJoystickManager.Object,
                 _mockArcazeCache.Object
             );

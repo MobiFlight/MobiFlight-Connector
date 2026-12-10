@@ -8,6 +8,7 @@ import {
   DeviceReference,
 } from "@/types/controller"
 import { vJoyDefinition } from "@/types/controller"
+import { NvanDataRefDefinition } from "@/stores/nvanDataRefStore"
 
 export type AppMessageKey =
   | "StatusBarUpdate"
@@ -32,6 +33,7 @@ export type AppMessageKey =
   | "ScanForInputResult"
   | "MobiFlightVariablesUpdate"
   | "ProSimDataRefDefinitionUpdate"
+  | "NvanDataRefDefinitionUpdate"
   | "VJoyDefinitionsUpdate"
   | "LogEntry"
   | "ShutdownConfirmationRequested"
@@ -60,6 +62,7 @@ export type AppMessagePayload =
   | ControllerBindingsUpdate
   | ScanForInputResult
   | ProSimDataRefDefinitionUpdate
+  | NvanDataRefDefinitionUpdate
   | VJoyDefinitionsUpdate
   | LogEntry
   | ShutdownConfirmationRequested
@@ -203,6 +206,10 @@ export type MobiFlightVariablesUpdate = {
 
 export type ProSimDataRefDefinitionUpdate = {
   DataRefs: Record<string, ProSimDataRefDefinition>
+}
+
+export type NvanDataRefDefinitionUpdate = {
+  DataRefs: Record<string, NvanDataRefDefinition>
 }
 
 export type VJoyDefinitionsUpdate = {

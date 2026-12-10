@@ -1180,6 +1180,15 @@ namespace MobiFlight.ProjectMessages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The connection to NVAN got lost.
+        /// </summary>
+        internal static string uiMessageNvanConnectionLost {
+            get {
+                return ResourceManager.GetString("uiMessageNvanConnectionLost", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to The connection to ProSim got lost.
         /// </summary>
         internal static string uiMessageProSimConnectionLost {

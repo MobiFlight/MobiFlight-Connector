@@ -588,7 +588,8 @@
     "ControllerBindings": null,
     "Features": {
         "FSUIPC": true,
-        "ProSim": true
+        "ProSim": true,
+        "Nvan": true
     },
     "FilePath": "C:\\Users\\sebas\\Downloads\\test - input config wizard.mfproj",
     "Name": "test - input config wizard",

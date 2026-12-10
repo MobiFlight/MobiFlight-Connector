@@ -198,6 +198,7 @@
         "HelpText": "Select the primary simulator for this project.",
         "UseFsuipc": "FSUIPC - alternative legacy interface sometimes used by addons, e.g. PMDG",
         "UseProSim": "ProSim - interface for ProSim aircraft",
+        "UseNvan": "NVAN - interface for NVAN A320 Professional (Systems)",
         "Feature": "Additional Features"
       },
       "Aircraft": {
@@ -309,6 +310,7 @@
         "FSUIPC_NOT_AVAILABLE": "This config uses FSUIPC, connection is missing.",
         "XPLANE_NOT_AVAILABLE": "This config uses X-Plane, connection is missing.",
         "PROSIM_NOT_AVAILABLE": "This config uses ProSim, connection is missing.",
+        "NVAN_NOT_AVAILABLE": "This config uses NVAN, connection is missing.",
         "ReadError": "Error occurred during read. Check logs for more details."
       },
       "Modifier": {
