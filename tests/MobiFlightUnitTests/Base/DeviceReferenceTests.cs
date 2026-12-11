@@ -19,9 +19,9 @@ namespace MobiFlight.Base.Tests
         }
 
         [TestMethod()]
-        public void SplitNames_DropsEmptyEntries()
+        public void SplitNames_DropsEmptyAndWhitespaceEntries()
         {
-            CollectionAssert.AreEqual(new List<string> { "A01", "C05" }, DeviceReference.SplitNames("|A01||C05|"));
+            CollectionAssert.AreEqual(new List<string> { "A01", "C05" }, DeviceReference.SplitNames("|A01|| |C05|"));
         }
 
         [TestMethod()]
