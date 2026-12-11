@@ -800,7 +800,13 @@ namespace MobiFlight
 
             lastValue[key] = value.ToString();
 
-            if (!outputs.ContainsKey(pin)) return false;
+            // Issue 3703: device names must match exactly, quotes make whitespace visible.
+            // Logged only when the value changes, because unchanged values returned above.
+            if (!outputs.ContainsKey(pin))
+            {
+                Log.Instance.log($"{Name} ({_comPort}): Output '{pin}' not found, skipping value {value}.", LogSeverity.Warn);
+                return false;
+            }
 
             _outputsDirty = true;
             outputs[pin].Set(value);

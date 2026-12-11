@@ -49,8 +49,8 @@ namespace MobiFlight.Base
         public static List<string> SplitNames(string names)
         {
             if (string.IsNullOrEmpty(names)) return [];
+            // Names are identifiers and must match the device exactly, so they are not trimmed
             return [.. names.Split(NameSeparator)
-                        .Select(name => name.Trim())
                         .Where(name => name != "")];
         }
 
