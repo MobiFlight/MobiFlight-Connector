@@ -36,6 +36,9 @@ namespace MobiFlightWwFcu
         private const string VS_LABEL  = "VS Label On/Off";
         private const string FPA_LABEL = "FPA Label On/Off";
 
+        private const string VS_PADDED   = "VS Value (Zero Padded)";
+        private const string VS_UNSIGNED = "VS Value (Unsigned)";
+
         private bool IsCourseLeftShown  = true;
         private bool IsCourseRightShown = true;
         private bool IsSpeedShown       = true;
@@ -139,6 +142,9 @@ namespace MobiFlightWwFcu
             DisplayNameToActionMapping.Add(VS_SHOWN,  SetVsShown);
             DisplayNameToActionMapping.Add(VS_LABEL,  SetVsLabel);
             DisplayNameToActionMapping.Add(FPA_LABEL, SetFpaLabel);
+
+            DisplayNameToActionMapping.Add(VS_PADDED,   SetVsZeroPadded);
+            DisplayNameToActionMapping.Add(VS_UNSIGNED, SetVsUnsigned);
 
             DisplayNameToActionMapping.Add(ANN_LIGHT,        SetPap3AnnunciatorLightOnOff);
             DisplayNameToActionMapping.Add(BACK_BRIGHTNESS,  BrightnessFromString(0x00));
@@ -464,30 +470,48 @@ namespace MobiFlightWwFcu
 
         private void SetVs(string vs)
         {
+            SetVsInternal(vs, '*', true);
+            ClearLcdCache(FPA, VS_PADDED, VS_UNSIGNED);
+        }
+
+        private void SetVsZeroPadded(string vs)
+        {
+            SetVsInternal(vs, '0', true);
+            ClearLcdCache(VS, FPA, VS_UNSIGNED);
+        }
+
+        private void SetVsUnsigned(string vs)
+        {
+            SetVsInternal(vs, '*', false);
+            ClearLcdCache(VS, FPA, VS_PADDED);
+        }
+
+        private void SetVsInternal(string vs, char padding, bool isSigned)
+        {
             int value = AsInt(vs);
             char[] chars;
 
             if (IsVsShown)
             {
-                if (value == 0)
+                if (value == 0 && isSigned)
                 {
-                    chars = new char[] { '*', '*', '*', '*' };
+                    chars = new char[] { padding, padding, padding, padding };
                     SetVsSign(false, false);
                 }
                 else if (value == 9999)
                 {
                     chars = new char[] { '-', '-', '-', '-' };
-                    SetVsSign(false, true);
+                    SetVsSign(false, isSigned);
                 }
                 else if (value < 0)
                 {
-                    chars = Math.Abs(value).ToString().PadLeft(4, '*').ToCharArray();
-                    SetVsSign(false, true);
+                    chars = Math.Abs(value).ToString().PadLeft(4, padding).ToCharArray();
+                    SetVsSign(false, isSigned);
                 }
                 else
                 {
-                    chars = Math.Abs(value).ToString().PadLeft(4, '*').ToCharArray();
-                    SetVsSign(true, false);
+                    chars = Math.Abs(value).ToString().PadLeft(4, padding).ToCharArray();
+                    SetVsSign(isSigned, false);
                 }
                 SetVsDot(false);
             }
@@ -499,7 +523,6 @@ namespace MobiFlightWwFcu
             }
 
             SetDigitsInternal(chars, "VsThousands", "VsHundreds", "VsTens", "VsOnes");
-            ClearLcdCache(FPA);
         }
 
         private void SetFpa(string vs)
@@ -540,7 +563,7 @@ namespace MobiFlightWwFcu
                 SetVsDot(false);
             }
             SetDigitsInternal(chars, "VsThousands", "VsHundreds", "VsTens", "VsOnes");
-            ClearLcdCache(VS);
+            ClearLcdCache(VS, VS_PADDED, VS_UNSIGNED);
         }
 
         private void SetVsLabel(string isLabel)
@@ -556,7 +579,7 @@ namespace MobiFlightWwFcu
         private void SetVsShown(string isShown)
         {
             IsVsShown = AsBool(isShown);
-            ClearLcdCache(VS, FPA);
+            ClearLcdCache(VS, FPA, VS_PADDED, VS_UNSIGNED);
         }
     }
 }
