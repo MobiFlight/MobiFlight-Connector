@@ -7,6 +7,7 @@ using MobiFlight.FSUIPC;
 using MobiFlight.InputConfig;
 using MobiFlight.BrowserMessages.Incoming;
 using MobiFlight.BrowserMessages.Outgoing;
+using MobiFlight.Nvan;
 using MobiFlight.ProSim;
 using MobiFlight.Scripts;
 using MobiFlight.SimConnectMSFS;
@@ -30,6 +31,7 @@ namespace MobiFlight
         JoystickManager GetJoystickManager();
         MobiFlightCache getMobiFlightModuleCache();
         ProSim.ProSimCacheInterface GetProSimCache();
+        NvanCacheInterface GetNvanCache();
         MidiBoardManager GetMidiBoardManager();
         // Add other methods and properties as needed
     }
@@ -122,6 +124,7 @@ namespace MobiFlight
 
         readonly SimConnectCacheInterface simConnectCache;
         readonly ProSim.ProSimCacheInterface proSimCache;
+        readonly NvanCacheInterface nvanCache;
 
         readonly XplaneCacheInterface xplaneCache;
 
@@ -189,12 +192,16 @@ namespace MobiFlight
         private int _proSimConnectionAttempts = 0;
         private bool _proSimConnectionDisabled = false;
 
+        // NVAN connection retry tracking
+        private int _nvanConnectionAttempts = 0;
+        private bool _nvanConnectionDisabled = false;
+
         OutputConfigItem ConfigItemInTestMode = null;
         ConcurrentDictionary<string, IConfigItem> updatedValues = new ConcurrentDictionary<string, IConfigItem>();
         bool updateFrontend = true;
 
         public ExecutionManager(IntPtr handle)
-            : this(handle, new XplaneCache(), new SimConnectCache(), new Fsuipc2Cache(), new ProSimCache())
+            : this(handle, new XplaneCache(), new SimConnectCache(), new Fsuipc2Cache(), new ProSimCache(), new NvanCache())
         {
         }
 
@@ -204,6 +211,17 @@ namespace MobiFlight
             SimConnectCacheInterface simConnectCache,
             FSUIPCCacheInterface fsuipcCache,
             ProSimCacheInterface proSimCache)
+            : this(handle, xplaneCache, simConnectCache, fsuipcCache, proSimCache, new NvanCache())
+        {
+        }
+
+        public ExecutionManager(
+            IntPtr handle,
+            XplaneCacheInterface xplaneCache,
+            SimConnectCacheInterface simConnectCache,
+            FSUIPCCacheInterface fsuipcCache,
+            ProSimCacheInterface proSimCache,
+            NvanCacheInterface nvanCache)
         {
             // Register the initial project's change notifications.
             _project.ProjectChanged += Project_ProjectChanged;
@@ -214,6 +232,7 @@ namespace MobiFlight
             this.simConnectCache = simConnectCache;
             this.fsuipcCache = fsuipcCache;
             this.proSimCache = proSimCache;
+            this.nvanCache = nvanCache;
 
             this.fsuipcCache.ConnectionLost += new EventHandler(FsuipcCache_ConnectionLost);
             this.fsuipcCache.Connected += new EventHandler(FsuipcCache_Connected);
@@ -236,6 +255,10 @@ namespace MobiFlight
             this.proSimCache.Connected += new EventHandler(proSim_Connected);
             this.proSimCache.Closed += new EventHandler(proSim_Closed);
             this.proSimCache.AircraftChanged += new EventHandler<string>(sim_AircraftChanged);
+
+            this.nvanCache.ConnectionLost += new EventHandler(nvan_ConnectionLost);
+            this.nvanCache.Connected += new EventHandler(nvan_Connected);
+            this.nvanCache.Closed += new EventHandler(nvan_Closed);
 
 #if ARCAZE
             arcazeCache.OnAvailable += new EventHandler(ModuleCache_Available);
@@ -824,6 +847,13 @@ namespace MobiFlight
                         Log.Instance.log($"Error refreshing ProSim presets: {t.Exception?.GetBaseException().Message}", LogSeverity.Error);
                     }, TaskContinuationOptions.OnlyOnFaulted);
                 }
+                else if (message.type == PresetType.NVAN)
+                {
+                    RunNvanRefreshAndPublishAsync().ContinueWith(t =>
+                    {
+                        Log.Instance.log($"Error refreshing NVAN presets: {t.Exception?.GetBaseException().Message}", LogSeverity.Error);
+                    }, TaskContinuationOptions.OnlyOnFaulted);
+                }
                 else if (message.type == PresetType.VJOY)
                 {
                     PublishVJoyDefinitions();
@@ -1133,6 +1163,123 @@ namespace MobiFlight
             this.OnSimCacheConnectionLost(sender, e);
         }
 
+        private void nvan_Closed(object sender, EventArgs e)
+        {
+            this.OnSimCacheClosed(sender, e);
+        }
+
+        private void nvan_Connected(object sender, EventArgs e)
+        {
+            // Reset retry state on successful connection
+            _nvanConnectionAttempts = 0;
+            _nvanConnectionDisabled = false;
+            this.OnSimCacheConnected(sender, e);
+            PrefetchNvanInputValues();
+            RunNvanRefreshAndPublishAsync().ContinueWith(t =>
+            {
+                Log.Instance.log($"Error refreshing NVAN data definitions after connect: {t.Exception?.GetBaseException().Message}", LogSeverity.Error);
+            }, TaskContinuationOptions.OnlyOnFaulted);
+        }
+
+        /// <summary>
+        /// Subscribes the NVAN datarefs that input actions read with "$" (toggles "1-$", encoders "$+1"),
+        /// so their first press already knows the current value instead of being skipped.
+        /// </summary>
+        internal void PrefetchNvanInputValues()
+        {
+            if (!nvanCache.IsConnected() || Project?.ConfigFiles == null)
+            {
+                return;
+            }
+
+            try
+            {
+                var paths = GetNvanInputActions(Project.ConfigFiles.SelectMany(file => file.ConfigItems))
+                    .Where(action => action.Expression?.Contains('$') == true)
+                    .Select(action => action.Path)
+                    .ToList();
+
+                nvanCache.Prefetch(paths);
+            }
+            catch (Exception ex)
+            {
+                Log.Instance.log($"Error prefetching NVAN input values: {ex.Message}", LogSeverity.Error);
+            }
+        }
+
+        internal static IEnumerable<NvanInputAction> GetNvanInputActions(IEnumerable<IConfigItem> configItems)
+        {
+            var type = typeof(NvanInputAction);
+            foreach (var item in configItems)
+            {
+                var actions = item switch
+                {
+                    InputConfigItem input => input.GetInputActionsByType(type),
+                    OutputConfigItem output => [
+                        .. output.ButtonInputConfig?.GetInputActionsByType(type) ?? [],
+                        .. output.AnalogInputConfig?.GetInputActionsByType(type) ?? []
+                    ],
+                    _ => []
+                };
+
+                foreach (var action in actions.OfType<NvanInputAction>())
+                {
+                    yield return action;
+                }
+            }
+        }
+
+        private void nvan_ConnectionLost(object sender, EventArgs e)
+        {
+            Log.Instance.log("NVAN connection lost.", LogSeverity.Warn);
+            this.OnSimCacheConnectionLost(sender, e);
+        }
+
+        private async Task RunNvanRefreshAndPublishAsync()
+        {
+            var cache = GetNvanCache();
+            if (!cache.IsConnected())
+            {
+                Log.Instance.log("Skipping NVAN refresh because the cache is not connected.", LogSeverity.Debug);
+                return;
+            }
+
+            var refreshSuccessful = await cache.RefreshDataDefinitionsAsync().ConfigureAwait(false);
+            if (!refreshSuccessful)
+            {
+                if (cache.GetDataRefDescriptions().Count == 0)
+                {
+                    Log.Instance.log("NVAN refresh did not complete successfully and no cached definitions are available, so nothing was published.", LogSeverity.Warn);
+                    return;
+                }
+
+                Log.Instance.log("NVAN refresh did not complete successfully; publishing previously cached definitions.", LogSeverity.Warn);
+            }
+
+            PublishNvanDataRefDescriptions();
+        }
+
+        private void PublishNvanDataRefDescriptions()
+        {
+            var cache = GetNvanCache();
+            if (!cache.IsConnected())
+            {
+                return;
+            }
+
+            try
+            {
+                MessageExchange.Instance.Publish(new NvanDataRefDefinitionUpdate()
+                {
+                    DataRefs = cache.GetDataRefDescriptions()
+                });
+            }
+            catch (Exception ex)
+            {
+                Log.Instance.log($"Error retrieving NVAN dataref descriptions: {ex.Message}", LogSeverity.Error);
+            }
+        }
+
         void mobiFlightCache_LookupFinished(object sender, EventArgs e)
         {
             OnInitialModuleLookupFinished?.Invoke(sender, e);
@@ -1156,6 +1303,7 @@ namespace MobiFlight
                 || simConnectCache.IsConnected()
                 || xplaneCache.IsConnected()
                 || proSimCache.IsConnected()
+                || nvanCache.IsConnected()
                 ;
         }
 
@@ -1175,6 +1323,8 @@ namespace MobiFlight
             if (IsStarted()) return;
 
             InitInputEventExecutor();
+            // the project may have been loaded after NVAN connected
+            PrefetchNvanInputValues();
             simConnectCache.Start();
             xplaneCache.Start();
 
@@ -1211,6 +1361,7 @@ namespace MobiFlight
                     xplaneCache,
                     mobiFlightCache,
                     proSimCache,
+                    nvanCache,
                     joystickManager,
                     arcazeCache
                 );
@@ -1397,6 +1548,8 @@ namespace MobiFlight
 
             simConnectCache.Disconnect();
 
+            nvanCache.Disconnect();
+
             if (Properties.Settings.Default.EnableJoystickSupport)
             {
                 joystickManager.Shutdown();
@@ -1451,6 +1604,7 @@ namespace MobiFlight
                                                   xplaneCache,
                                                   mobiFlightCache,
                                                   proSimCache,
+                                                  nvanCache,
                                                   joystickManager,
                                                   midiBoardManager,
                                                   inputActionExecutionCache,
@@ -1602,6 +1756,52 @@ namespace MobiFlight
         }
 
         /// <summary>
+        /// Attempts to connect to NVAN with retry limits and user settings
+        /// </summary>
+        private void TryConnectToNvan()
+        {
+            // Skip if already connected, auto-connect disabled, or connection disabled for this session
+            if (nvanCache.IsConnected() || !Properties.Settings.Default.NvanAutoConnectEnabled || _nvanConnectionDisabled)
+            {
+                return;
+            }
+
+            var maxRetries = Properties.Settings.Default.NvanMaxRetryAttempts;
+
+            if (_nvanConnectionAttempts < maxRetries)
+            {
+                // Only log if no other sim connections are active to avoid spam
+                if (!simConnectCache.IsConnected() && !xplaneCache.IsConnected() && !fsuipcCache.IsConnected())
+                {
+                    Log.Instance.log($"Trying auto connect to NVAN (attempt {_nvanConnectionAttempts + 1}/{maxRetries})", LogSeverity.Debug);
+                }
+
+                _nvanConnectionAttempts++;
+                nvanCache.Connect();
+            }
+            else if (_nvanConnectionAttempts == maxRetries)
+            {
+                Log.Instance.log($"NVAN connection failed after {maxRetries} attempts. Disabling auto-connect for this session.", LogSeverity.Warn);
+                _nvanConnectionDisabled = true;
+                // The SDK client keeps reconnecting on its own: stop it.
+                nvanCache.Disconnect();
+            }
+        }
+
+        /// <summary>
+        /// Resets NVAN retry state when connection is successful
+        /// </summary>
+        private void ResetNvanRetryStateOnSuccess()
+        {
+            if (nvanCache.IsConnected() && _nvanConnectionAttempts > 0)
+            {
+                Log.Instance.log("NVAN connection successful. Resetting retry counter.", LogSeverity.Debug);
+                _nvanConnectionAttempts = 0;
+                _nvanConnectionDisabled = false;
+            }
+        }
+
+        /// <summary>
         /// auto connect timer handler which tries to automagically connect to FSUIPC and Arcaze Modules        
         /// </summary>
         /// <remarks>
@@ -1625,6 +1825,12 @@ namespace MobiFlight
 
             // Reset retry counter if ProSim is connected
             ResetProSimRetryStateOnSuccess();
+
+            // Try to connect to NVAN with retry limits and user settings
+            TryConnectToNvan();
+
+            // Reset retry counter if NVAN is connected
+            ResetNvanRetryStateOnSuccess();
 
             // Check only for available sims if not in Offline mode.
             if (SimAvailable())
@@ -1778,6 +1984,7 @@ namespace MobiFlight
                                                   xplaneCache,
                                                   mobiFlightCache,
                                                   proSimCache,
+                                                  nvanCache,
                                                   joystickManager,
                                                   midiBoardManager,
                                                   inputActionExecutionCache,
@@ -1892,6 +2099,7 @@ namespace MobiFlight
                                                   xplaneCache,
                                                   mobiFlightCache,
                                                   proSimCache,
+                                                  nvanCache,
                                                   joystickManager,
                                                   midiBoardManager,
                                                   inputActionExecutionCache,
@@ -2050,6 +2258,7 @@ namespace MobiFlight
                     simConnectCache = simConnectCache,
                     xplaneCache = xplaneCache,
                     proSimCache = proSimCache,
+                    nvanCache = nvanCache,
                     moduleCache = mobiFlightCache,
                     joystickManager = joystickManager,
                 }, null, null);
@@ -2073,6 +2282,25 @@ namespace MobiFlight
             ResetProSimConnectionState();
             Log.Instance.log("Manual ProSim connection attempt.", LogSeverity.Info);
             proSimCache.Connect();
+        }
+
+        public NvanCacheInterface GetNvanCache()
+        {
+            return nvanCache;
+        }
+
+        public void ResetNvanConnectionState()
+        {
+            _nvanConnectionAttempts = 0;
+            _nvanConnectionDisabled = false;
+            Log.Instance.log("NVAN connection retry state reset.", LogSeverity.Debug);
+        }
+
+        public void ConnectToNvan()
+        {
+            ResetNvanConnectionState();
+            Log.Instance.log("Manual NVAN connection attempt.", LogSeverity.Info);
+            nvanCache.Connect();
         }
     }
 }

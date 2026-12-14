@@ -29,4 +29,8 @@ export default interface Settings {
   ProSimPort?: number
   ProSimAutoConnectEnabled?: boolean
   ProSimMaxRetryAttempts?: number
+  NvanHost?: string
+  NvanPort?: number
+  NvanAutoConnectEnabled?: boolean
+  NvanMaxRetryAttempts?: number
 }

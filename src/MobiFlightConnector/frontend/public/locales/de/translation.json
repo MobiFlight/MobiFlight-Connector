@@ -198,6 +198,7 @@
         "HelpText": "Wähle den primären Simulator für dieses Projekt aus.",
         "UseFsuipc": "FSUIPC - alternative alte Schnittstelle, teilweise von Addons verwendet, z.B. PMDG",
         "UseProSim": "ProSim - Schnittstelle für ProSim Flugzeuge",
+        "UseNvan": "NVAN - Schnittstelle für NVAN A320 Professional (Systems)",
         "Feature": "Zusätzliche Funktionen"
       },
       "BindingStatus": {
@@ -315,6 +316,7 @@
         "FSUIPC_NOT_AVAILABLE": "Diese Config verwendet  FSUIPC, Verbindung fehlt.",
         "XPLANE_NOT_AVAILABLE": "Diese Config verwendet  X-Plane, Verbindung fehlt.",
         "PROSIM_NOT_AVAILABLE": "Diese Config verwendet  ProSim, Verbindung fehlt.",
+        "NVAN_NOT_AVAILABLE": "Diese Config verwendet NVAN, Verbindung fehlt.",
         "ReadError": "Fehler beim Lesen aufgetreten. Weitere Details in den Logs."
       },
       "Modifier": {

@@ -1,4 +1,5 @@
 import { ProSimDataRefDefinition } from "@/stores/prosimDataRefStore"
+import { NvanDataRefDefinition } from "@/stores/nvanDataRefStore"
 import { ConfigItemType } from "@/types/config"
 
 export type Preset = {
@@ -75,3 +76,17 @@ export type ProSimInputPresetAdapter<T> = PresetAdapter<T, ProSimDataRefDefiniti
 export type ProSimPresetAdapter<T> =
   | ProSimInputPresetAdapter<T>
   | ProSimOutputPresetAdapter<T>
+
+export type NvanOutputPresetAdapter<T> = PresetAdapter<T, NvanDataRefDefinition> & {
+  mode: "OutputConfigItem"
+}
+
+export type NvanInputPresetAdapter<T> = PresetAdapter<T, NvanDataRefDefinition> & {
+  mode: "InputConfigItem"
+  getValue: (config: T) => string | null | undefined
+  withValue: (config: T, value: string) => T
+}
+
+export type NvanPresetAdapter<T> =
+  | NvanInputPresetAdapter<T>
+  | NvanOutputPresetAdapter<T>

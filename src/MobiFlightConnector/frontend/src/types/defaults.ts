@@ -7,6 +7,7 @@ import {
   OutputConfig,
   OutputDeviceConfig,
   ProSimSource,
+  NvanSource,
   ServoConfig,
   ShiftRegisterConfig,
   SimConnectSource,
@@ -47,6 +48,12 @@ export const SourceDefaults = {
   createProSimSource: (): ProSimSource => ({
     Type: "ProSimSource",
     ProSimDataRef: {
+      Path: "",
+    },
+  }),
+  createNvanSource: (): NvanSource => ({
+    Type: "NvanSource",
+    NvanDataRef: {
       Path: "",
     },
   }),

@@ -6785,6 +6785,12 @@
   <data name="proSimToolStripMenuItem.Text" xml:space="preserve">
     <value>ProSim</value>
   </data>
+  <data name="nvanToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
+    <value>180, 22</value>
+  </data>
+  <data name="nvanToolStripMenuItem.Text" xml:space="preserve">
+    <value>NVAN</value>
+  </data>
   <data name="simStatusToolStripDropDownButton1.Image" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
     <value>
         iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8
@@ -7443,6 +7449,12 @@
     <value>proSimToolStripMenuItem</value>
   </data>
   <data name="&gt;&gt;proSimToolStripMenuItem.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;nvanToolStripMenuItem.Name" xml:space="preserve">
+    <value>nvanToolStripMenuItem</value>
+  </data>
+  <data name="&gt;&gt;nvanToolStripMenuItem.Type" xml:space="preserve">
     <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;toolStripStatusLabel1.Name" xml:space="preserve">

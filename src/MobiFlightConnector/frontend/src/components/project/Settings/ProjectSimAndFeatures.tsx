@@ -14,6 +14,7 @@ const ProjectSimAndFeatures = ({
   const { t } = useTranslation()
   const useFsuipc = simSettings.Features?.FSUIPC ?? false
   const useProsim = simSettings.Features?.ProSim ?? false
+  const useNvan = simSettings.Features?.Nvan ?? false
   return (
     <>
       <div>
@@ -43,6 +44,8 @@ const ProjectSimAndFeatures = ({
                 Features: {
                   FSUIPC: false,
                   ProSim: false,
+                  // NVAN connects to its own Systems program, so it works with every simulator
+                  Nvan: useNvan,
                 }
               } as Partial<ProjectInfo>)
             }}
@@ -63,30 +66,30 @@ const ProjectSimAndFeatures = ({
         <p className="text-muted-foreground text-sm">
           {t("Project.Form.Simulator.Feature")}
         </p>
-        {simSettings.Sim === "msfs" || simSettings.Sim === "p3d" ? (
-          <div className="flex flex-col gap-2 min-h-14">
-            {/* FSUIPC Option (only for MSFS) */}
-            {simSettings.Sim === "msfs" && (
-              <div className="flex items-center space-x-2 pl-2">
-                <Checkbox
-                  id="fsuipc"
-                  checked={useFsuipc}
-                  onCheckedChange={(checked) =>
-                    onChange({
-                      ...simSettings,
-                      Features: {
-                        ...simSettings.Features,
-                        FSUIPC: Boolean(checked),
-                      } as ProjectFeatures,
-                    })
-                  }
-                />
-                <Label htmlFor="fsuipc" className="font-normal">
-                  {t("Project.Form.Simulator.UseFsuipc")}
-                </Label>
-              </div>
-            )}
-            {/* ProSim Option (MSFS & P3D) */}
+        <div className="flex flex-col gap-2 min-h-14">
+          {/* FSUIPC Option (only for MSFS) */}
+          {simSettings.Sim === "msfs" && (
+            <div className="flex items-center space-x-2 pl-2">
+              <Checkbox
+                id="fsuipc"
+                checked={useFsuipc}
+                onCheckedChange={(checked) =>
+                  onChange({
+                    ...simSettings,
+                    Features: {
+                      ...simSettings.Features,
+                      FSUIPC: Boolean(checked),
+                    } as ProjectFeatures,
+                  })
+                }
+              />
+              <Label htmlFor="fsuipc" className="font-normal">
+                {t("Project.Form.Simulator.UseFsuipc")}
+              </Label>
+            </div>
+          )}
+          {/* ProSim Option (MSFS & P3D) */}
+          {(simSettings.Sim === "msfs" || simSettings.Sim === "p3d") && (
             <div className="flex items-center space-x-2 pl-2">
               <Checkbox
                 id="prosim"
@@ -105,12 +108,27 @@ const ProjectSimAndFeatures = ({
                 {t("Project.Form.Simulator.UseProSim")}
               </Label>
             </div>
+          )}
+          {/* NVAN Option (all simulators) */}
+          <div className="flex items-center space-x-2 pl-2">
+            <Checkbox
+              id="nvan"
+              checked={useNvan}
+              onCheckedChange={(checked) =>
+                onChange({
+                  ...simSettings,
+                  Features: {
+                    ...simSettings.Features,
+                    Nvan: Boolean(checked),
+                  } as ProjectFeatures,
+                })
+              }
+            />
+            <Label htmlFor="nvan" className="font-normal">
+              {t("Project.Form.Simulator.UseNvan")}
+            </Label>
           </div>
-        ) : (
-          <div className="bg-accent/20 h-14 rounded-md border p-2 text-center text-sm">
-            There are no additional features available for this simulator.
-          </div>
-        )}
+        </div>
       </div>
     </>
   )

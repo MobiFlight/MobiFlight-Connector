@@ -78,6 +78,10 @@ namespace MobiFlight.InputConfig
                 case ProSimInputAction.TYPE:
                     action = new ProSimInputAction();
                     break;
+
+                case NvanInputAction.TYPE:
+                    action = new NvanInputAction();
+                    break;
             }
 
             return action;
@@ -94,6 +98,7 @@ namespace MobiFlight.InputConfig
                 typeof(LuaMacroInputAction),
                 typeof(MSFS2020CustomInputAction),
                 typeof(MSFS2020EventIdInputAction),
+                typeof(NvanInputAction),
                 typeof(PmdgEventIdInputAction),
                 typeof(ProSimInputAction),
                 typeof(RetriggerInputAction),

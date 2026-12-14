@@ -662,6 +662,54 @@ namespace MobiFlight.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("localhost")]
+        public string NvanHost {
+            get {
+                return ((string)(this["NvanHost"]));
+            }
+            set {
+                this["NvanHost"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("8080")]
+        public int NvanPort {
+            get {
+                return ((int)(this["NvanPort"]));
+            }
+            set {
+                this["NvanPort"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool NvanAutoConnectEnabled {
+            get {
+                return ((bool)(this["NvanAutoConnectEnabled"]));
+            }
+            set {
+                this["NvanAutoConnectEnabled"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("5")]
+        public int NvanMaxRetryAttempts {
+            get {
+                return ((int)(this["NvanMaxRetryAttempts"]));
+            }
+            set {
+                this["NvanMaxRetryAttempts"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("False")]
         public bool LegacySettingsMigrated {
             get {

@@ -48,6 +48,7 @@ export type Source =
   | VariableSource
   | FsuipcSource
   | ProSimSource
+  | NvanSource
 export type SourceType = Source["Type"]
 
 export interface SimConnectSource {
@@ -73,6 +74,13 @@ export interface VariableSource {
 export interface ProSimSource {
   Type: "ProSimSource"
   ProSimDataRef: {
+    Path: string
+  }
+}
+
+export interface NvanSource {
+  Type: "NvanSource"
+  NvanDataRef: {
     Path: string
   }
 }
@@ -206,6 +214,12 @@ export interface RetriggerInputAction extends Action {
 
 export interface ProSimInputAction extends Action {
   Type: "ProSimInputAction"
+  Path: string
+  Expression: string
+}
+
+export interface NvanInputAction extends Action {
+  Type: "NvanInputAction"
   Path: string
   Expression: string
 }

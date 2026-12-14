@@ -5,12 +5,14 @@ import MsfsPresetPanel from "@/components/wizard/common/MsfsPresetPanel"
 import { Badge } from "@/components/ui/badge"
 import {
   msfsSourceAdapter,
+  nvanSourceAdapter,
   proSimSourceAdapter,
   xplaneSourceAdapter,
 } from "@/types/presets"
 import XplanePresetPanel from "@/components/wizard/common/XplanePresetPanel"
 import { useTranslation } from "react-i18next"
 import { ProSimPresetPanel } from "@/components/wizard/common/ProSimPresetPanel"
+import { NvanPresetPanel } from "@/components/wizard/common/NvanPresetPanel"
 import { VariablePanel } from "@/components/wizard/common/VariablePanel"
 import SummaryButtons from "@/components/wizard/common/SummaryButtons"
 
@@ -90,6 +92,14 @@ const SourceSummary = ({
             <ProSimPresetPanel
               variant="summary"
               adapter={proSimSourceAdapter}
+              config={source}
+            />
+          )}
+
+          {source.Type === "NvanSource" && (
+            <NvanPresetPanel
+              variant="summary"
+              adapter={nvanSourceAdapter}
               config={source}
             />
           )}

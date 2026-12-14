@@ -1,0 +1,203 @@
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { ConfigItemType } from "@/types/config"
+import SectionHeadline from "@/components/wizard/common/SectionHeadline"
+import WizardSection from "@/components/wizard/common/WizardSection"
+import messageExchange from "@/lib/messageExchange"
+import { cn } from "@/lib/utils"
+import {
+  NvanDataRefDefinition,
+  useNvanDataRefStore,
+} from "@/stores/nvanDataRefStore"
+import { useMemo, useState } from "react"
+import { useTranslation } from "react-i18next"
+import {
+  comparePresets,
+  presetRelevance,
+  SearchablePreset,
+  searchTerms,
+} from "@/lib/presetSearch"
+import { IconX } from "@tabler/icons-react"
+import {
+  PresetListItemProps,
+  VirtualPresetList,
+} from "@/components/wizard/common/VirtualPresetList"
+
+// An NVAN DataRef with the fields the shared preset search reads
+type NvanPreset = NvanDataRefDefinition & SearchablePreset
+
+const NvanPresetListItem = ({
+  preset,
+  isSelected,
+  setSelectedPreset,
+}: PresetListItemProps<NvanPreset>) => {
+  return (
+    <div
+      role="listitem"
+      className={cn(
+        "bg-accent/25 hover:bg-accent/50 border-background flex cursor-pointer flex-row justify-between gap-2 rounded-md border-2 px-2 pt-0.5 pb-1.5",
+        isSelected && "bg-primary/20 border-primary border-2",
+      )}
+      onClick={() => setSelectedPreset(preset)}
+    >
+      <div className="flex w-1/2 flex-col">
+        <div className="text-sm font-semibold">{preset.Description}</div>
+        <div className="text-muted-foreground truncate text-sm">
+          {preset.Panel}
+        </div>
+      </div>
+      <div className="flex w-1/2 flex-col">
+        <div className="truncate text-right text-sm">
+          {preset.Name}
+        </div>
+        <div className="text-muted-foreground truncate text-right text-sm">
+          {preset.DataType} · {preset.Kind}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export type NvanDataRefPanelProps = {
+  mode: ConfigItemType
+  selectedPath: string | null
+  onPresetChange: (preset: NvanDataRefDefinition) => void
+}
+
+const NvanPresetListPanel = ({
+  mode,
+  selectedPath,
+  onPresetChange,
+}: NvanDataRefPanelProps) => {
+  const { t } = useTranslation("wizard")
+  const { dataRefs } = useNvanDataRefStore()
+  const { publish } = messageExchange
+
+  const [filter, setFilter] = useState({
+    search: "",
+  })
+
+  // same default order as HubHop, sorted once and not on every render
+  const validPresets = useMemo(
+    () =>
+      Object.values(dataRefs)
+        .filter((d) => (mode === "InputConfigItem" ? d.CanWrite : d.CanRead))
+        .map(
+          (d): NvanPreset => ({
+            ...d,
+            label: d.Description,
+            system: d.Panel,
+            code: d.Name,
+          }),
+        )
+        .sort(comparePresets),
+    [mode, dataRefs],
+  )
+
+  const presetsAvailable = validPresets.length > 0
+
+  const terms = searchTerms(filter.search)
+  // relevance per preset, computed once per render; empty while not searching
+  const relevance = new Map(
+    terms.length > 0
+      ? validPresets.map((p) => [p, presetRelevance(p, terms)])
+      : [],
+  )
+
+  const matchesSearch = (p: NvanPreset) =>
+    terms.length === 0 || (relevance.get(p) ?? 0) > 0
+
+  // search results are sorted by relevance, the stable sort keeps
+  // the default order for presets of equal relevance
+  const filteredPresets = validPresets
+    .filter(matchesSearch)
+    .sort((a, b) => (relevance.get(b) ?? 0) - (relevance.get(a) ?? 0))
+
+  const refreshPresets = () => {
+    publish({
+      key: "CommandRefreshPresets",
+      payload: {
+        type: "nvan",
+      },
+    })
+  }
+
+  return (
+    <WizardSection>
+      <SectionHeadline
+        title={t("ConfigWizard.Input.InputActions.Common.Preset.Title")}
+        description={t(
+          "ConfigWizard.Input.InputActions.Common.Preset.Description",
+        )}
+      />
+      {presetsAvailable && (
+        <div className="flex flex-col gap-1">
+          <Input
+            placeholder={t(
+              "ConfigWizard.Input.InputActions.NvanDataRef.FilterPresetsPlaceholder",
+            )}
+            value={filter.search}
+            onChange={(e) =>
+              setFilter((prev) => ({ ...prev, search: e.target.value }))
+            }
+          />
+          <div className="flex flex-row items-center justify-between">
+            <div role="status" className="px-2 py-2 text-sm">
+              {t("ConfigWizard.Input.InputActions.Common.PresetsFound", {
+                count: filteredPresets.length,
+              })}
+            </div>
+            {filteredPresets.length > 0 && filter.search && (
+              <Button
+                size={"sm"}
+                className="w-fit px-2 py-0"
+                variant="ghost"
+                onClick={() =>
+                  setFilter({
+                    search: "",
+                  })
+                }
+              >
+                <IconX />
+                <span className="py-0 text-sm">
+                  {t("Dialog.General.ResetFilters")}
+                </span>
+              </Button>
+            )}
+          </div>
+
+          {filteredPresets.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <VirtualPresetList<NvanPreset>
+                presets={filteredPresets}
+                selectedId={selectedPath}
+                getPresetId={(preset) => preset.Name}
+                setSelectedPreset={(preset) => preset && onPresetChange(preset)}
+                ListItem={NvanPresetListItem}
+              />
+            </div>
+          ) : (
+            <div className="text-muted-foreground text-sm">
+              {t(
+                "ConfigWizard.Input.InputActions.NvanDataRef.FilterNoResults",
+              )}
+            </div>
+          )}
+        </div>
+      )}
+      {!presetsAvailable && (
+        <div className="flex flex-col gap-2">
+          <div className="text-muted-foreground text-sm">
+            {t(
+              "ConfigWizard.Input.InputActions.NvanDataRef.NoPresetsAvailable",
+            )}
+          </div>
+          <Button variant="outline" onClick={() => refreshPresets()}>
+            {t("ConfigWizard.Input.InputActions.NvanDataRef.RefreshPresets")}
+          </Button>
+        </div>
+      )}
+    </WizardSection>
+  )
+}
+export default NvanPresetListPanel

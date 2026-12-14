@@ -89,6 +89,11 @@ namespace MobiFlight
                     Source = new ProSimSource();
                     (Source as ProSimSource).ProSimDataRef.ReadXml(reader);
                 }
+                else if (reader["type"] == "NvanDataRef")
+                {
+                    Source = new NvanSource();
+                    (Source as NvanSource).NvanDataRef.ReadXml(reader);
+                }
                 else
                 {
                     Source = new FsuipcSource();
@@ -304,6 +309,8 @@ namespace MobiFlight
                     (this.Source as SimConnectSource).SimConnectValue.WriteXml(writer);
                 else if (Source is ProSimSource)
                     (this.Source as ProSimSource).ProSimDataRef.WriteXml(writer);
+                else if (Source is NvanSource)
+                    (this.Source as NvanSource).NvanDataRef.WriteXml(writer);
             writer.WriteEndElement();
 
             writer.WriteStartElement("test");

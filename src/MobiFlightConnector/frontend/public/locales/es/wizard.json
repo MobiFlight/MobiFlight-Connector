@@ -33,6 +33,7 @@
         "SimConnectSource": { "label": "Microsoft Flight Simulator" },
         "XplaneSource": { "label": "X-Plane" },
         "ProSimSource": { "label": "ProSim" },
+        "NvanSource": { "label": "NVAN A320 Professional" },
         "VariableSource": { "label": "MobiFlight - Variable" },
         "FsuipcSource": { "label": "FSUIPC" }
       }
@@ -339,6 +340,10 @@
             "label": "ProSim",
             "short": "ProSim"
           },
+          "NvanInputAction": {
+            "label": "NVAN A320 Professional",
+            "short": "NVAN"
+          },
           "VariableInputAction": {
             "label": "MobiFlight - Variable",
             "short": "Variable"
@@ -504,6 +509,18 @@
           "ParameterPlaceholder": "Establecer parámetro (opcional)",
           "ParameterNone": "Ninguno"
         },
+        "Nvan": {
+          "Preset": {
+            "Title": "Paso 2 - Acción de entrada NVAN",
+            "Description": "Selecciona un DataRef para configurar tus acciones de entrada."
+          },
+          "PathLabel": "Ruta",
+          "PathPlaceholder": "Introduce la ruta del DataRef, p. ej. glare.fcu.ap1.pressed, o selecciona un preset arriba",
+          "NoPresetSelected": "Ningún preset seleccionado",
+          "ParameterLabel": "Valor (opcional)",
+          "ParameterPlaceholder": "Valor a escribir, p. ej. 1 al pulsar y 0 al soltar para pulsadores",
+          "ParameterNone": "Ninguno"
+        },
         "VJoy": {
           "Title": "Paso 2 - Configurar vJoy",
           "Description": "Define el botón o eje vJoy que deseas usar.",
@@ -595,6 +612,11 @@
           "FilterPresetsPlaceholder": "Filtrar presets",
           "NoPresetsAvailable": "No hay presets disponibles",
           "RefreshPresets": "Actualizar presets"
+        },
+        "NvanDataRef": {
+          "FilterPresetsPlaceholder": "Filtrar DataRefs",
+          "NoPresetsAvailable": "No hay DataRefs disponibles. ¿Está NVAN Systems en ejecución y conectado?",
+          "RefreshPresets": "Actualizar DataRefs"
         },
         "EventIdPresets": {
           "SelectPresetLabel": "Seleccionar preset",

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- Vendored copy of the NVAN A320 Professional SDK client (src/Client of https://github.com/nvan/a320-professional-sdk, MIT license, see LICENSE). -->
+	<!-- Keep the source files unchanged so they can be updated by copying them again from the SDK repository. -->
+	<PropertyGroup>
+		<AssemblyName>NVAN.A320.Sdk.Client</AssemblyName>
+		<RootNamespace>NVAN.A320.Sdk.Client</RootNamespace>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<LangVersion>latest</LangVersion>
+		<Version>1.1.12</Version>
+		<Company>NVAN</Company>
+		<Copyright>Copyright (c) 2026 NVAN</Copyright>
+		<Description>.NET client for the NVAN A320 Professional dataref API (vendored for MobiFlight)</Description>
+	</PropertyGroup>
+
+</Project>

@@ -55,6 +55,7 @@ const ProjectForm = ({
   )
   const [useFsuipc, setUseFsuipc] = useState(project?.Features?.FSUIPC ?? false)
   const [useProsim, setUseProsim] = useState(project?.Features?.ProSim ?? false)
+  const [useNvan, setUseNvan] = useState(project?.Features?.Nvan ?? false)
   const [aircraft, setAircraft] = useState<AircraftInfo[]>(
     project?.Aircraft ?? defaultAircraft[simulator],
   )
@@ -92,6 +93,7 @@ const ProjectForm = ({
       Features: {
         FSUIPC: useFsuipc || FsuipcOptionIsDefaultForSimulator(simulator),
         ProSim: useProsim && ProSimFeatureIsSupportedBySimulator(simulator),
+        Nvan: useNvan,
       },
       Aircraft: aircraft,
     })
@@ -157,6 +159,7 @@ const ProjectForm = ({
                   Features: {
                     FSUIPC: useFsuipc,
                     ProSim: useProsim,
+                    Nvan: useNvan,
                   },
                 } as Partial<ProjectInfo>
               }
@@ -168,6 +171,7 @@ const ProjectForm = ({
                 if (values.Features) {
                   setUseFsuipc(values.Features.FSUIPC ?? false)
                   setUseProsim(values.Features.ProSim ?? false)
+                  setUseNvan(values.Features.Nvan ?? false)
                 }
                 // reset to default aircraft on switching simulator type
                 setAircraft(defaultAircraft[values.Sim ?? "none"])

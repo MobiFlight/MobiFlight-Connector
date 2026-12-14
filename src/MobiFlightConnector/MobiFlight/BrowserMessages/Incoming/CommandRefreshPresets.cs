@@ -7,6 +7,8 @@ namespace MobiFlight.BrowserMessages.Incoming
     {
         [EnumMember(Value = "prosim")]
         PROSIM,
+        [EnumMember(Value = "nvan")]
+        NVAN,
         [EnumMember(Value = "vjoy")]
         VJOY
     }

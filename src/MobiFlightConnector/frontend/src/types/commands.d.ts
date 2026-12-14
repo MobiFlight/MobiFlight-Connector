@@ -247,7 +247,7 @@ export interface CommandScanForInput extends CommandMessageBase {
 export interface CommandRefreshPresets extends CommandMessageBase {
   key: "CommandRefreshPresets"
   payload: {
-    type: "prosim" | "vjoy"
+    type: "prosim" | "nvan" | "vjoy"
   }
 }
 

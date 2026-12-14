@@ -61,6 +61,7 @@
             this.simConnectToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.xPlaneDirectToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.proSimToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.nvanToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripStatusLabel1 = new System.Windows.Forms.ToolStripStatusLabel();
             this.toolStripAircraftDropDownButton = new System.Windows.Forms.ToolStripDropDownButton();
             this.linkCurrentConfigToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -267,7 +268,8 @@
             this.FsuipcToolStripMenuItem,
             this.simConnectToolStripMenuItem,
             this.xPlaneDirectToolStripMenuItem,
-            this.proSimToolStripMenuItem});
+            this.proSimToolStripMenuItem,
+            this.nvanToolStripMenuItem});
             resources.ApplyResources(this.simStatusToolStripDropDownButton1, "simStatusToolStripDropDownButton1");
             this.simStatusToolStripDropDownButton1.Name = "simStatusToolStripDropDownButton1";
             // 
@@ -300,6 +302,11 @@
             // 
             this.proSimToolStripMenuItem.Name = "proSimToolStripMenuItem";
             resources.ApplyResources(this.proSimToolStripMenuItem, "proSimToolStripMenuItem");
+            // 
+            // nvanToolStripMenuItem
+            // 
+            this.nvanToolStripMenuItem.Name = "nvanToolStripMenuItem";
+            resources.ApplyResources(this.nvanToolStripMenuItem, "nvanToolStripMenuItem");
             // 
             // toolStripStatusLabel1
             // 
@@ -515,6 +522,7 @@
         private System.Windows.Forms.ToolStripStatusLabel toolStripConnectedDevicesIcon;
         private Panels.FrontendPanel frontendPanel1;
         private System.Windows.Forms.ToolStripMenuItem proSimToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem nvanToolStripMenuItem;
     }
 }
 

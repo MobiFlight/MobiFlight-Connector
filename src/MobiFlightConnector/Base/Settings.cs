@@ -33,6 +33,10 @@ namespace MobiFlight.Base
         public int ProSimPort { get; set; }
         public bool ProSimAutoConnectEnabled { get; set; }
         public int ProSimMaxRetryAttempts { get; set; }
+        public string NvanHost { get; set; }
+        public int NvanPort { get; set; }
+        public bool NvanAutoConnectEnabled { get; set; }
+        public int NvanMaxRetryAttempts { get; set; }
 
         public Settings()
         {
@@ -78,6 +82,11 @@ namespace MobiFlight.Base
             ProSimPort = settings.ProSimPort;
             ProSimAutoConnectEnabled = settings.ProSimAutoConnectEnabled;
             ProSimMaxRetryAttempts = settings.ProSimMaxRetryAttempts;
+
+            NvanHost = settings.NvanHost;
+            NvanPort = settings.NvanPort;
+            NvanAutoConnectEnabled = settings.NvanAutoConnectEnabled;
+            NvanMaxRetryAttempts = settings.NvanMaxRetryAttempts;
         }
 
         internal void ApplyTo(Properties.Settings settings)
@@ -135,6 +144,23 @@ namespace MobiFlight.Base
             if (ProSimMaxRetryAttempts > 0)
             {
                 settings.ProSimMaxRetryAttempts = ProSimMaxRetryAttempts;
+            }
+
+            if (NvanHost != null)
+            {
+                settings.NvanHost = NvanHost;
+            }
+
+            if (NvanPort > 0)
+            {
+                settings.NvanPort = NvanPort;
+            }
+
+            settings.NvanAutoConnectEnabled = NvanAutoConnectEnabled;
+
+            if (NvanMaxRetryAttempts > 0)
+            {
+                settings.NvanMaxRetryAttempts = NvanMaxRetryAttempts;
             }
         }
     }

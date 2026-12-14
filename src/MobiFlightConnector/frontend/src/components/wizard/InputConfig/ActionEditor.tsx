@@ -13,6 +13,7 @@ import KeyboardInputActionPanel from "@/components/wizard/InputConfig/InputActio
 import LuaMacroInputActionPanel from "@/components/wizard/InputConfig/InputActions/LuaMacroInputActionPanel"
 import MsfsPresetPanel from "@/components/wizard/common/MsfsPresetPanel"
 import { ProSimPresetPanel } from "@/components/wizard/common/ProSimPresetPanel"
+import { NvanPresetPanel } from "@/components/wizard/common/NvanPresetPanel"
 import RetriggerPanel from "@/components/wizard/InputConfig/InputActions/RetriggerPanel"
 import { VariablePanel } from "@/components/wizard/common/VariablePanel"
 import VJoyInputActionPanel from "@/components/wizard/InputConfig/InputActions/VJoyInputActionPanel"
@@ -30,6 +31,7 @@ import {
   LuaMacroInputAction,
   MobiFlightVariableAction,
   MsfsInputAction,
+  NvanInputAction,
   PmdgEventIdInputAction,
   ProSimInputAction,
   VJoyInputAction,
@@ -41,6 +43,7 @@ import {
   msfsInputActionAdapter,
   xplaneInputActionAdapter,
   proSimInputActionAdapter,
+  nvanInputActionAdapter,
 } from "@/types/presets"
 import DrawerBreadcrumb from "@/components/wizard/common/DrawerTitle"
 export interface ActionEditorProps {
@@ -140,6 +143,13 @@ export const ActionSummary = ({ action }: ActionSummaryProps) => {
             variant="summary"
             adapter={proSimInputActionAdapter}
             config={action as ProSimInputAction}
+          />
+        )}
+        {selectedActionType?.value === "NvanInputAction" && (
+          <NvanPresetPanel
+            variant="summary"
+            adapter={nvanInputActionAdapter}
+            config={action as NvanInputAction}
           />
         )}
         {selectedActionType?.value === "LuaMacroInputAction" && (
@@ -276,6 +286,15 @@ const ActionPanel = ({
           variant="details"
           adapter={proSimInputActionAdapter}
           config={action as ProSimInputAction}
+          onConfigChange={(c) => onActionChange(c)}
+        />
+      )
+    case "NvanInputAction":
+      return (
+        <NvanPresetPanel
+          variant="details"
+          adapter={nvanInputActionAdapter}
+          config={action as NvanInputAction}
           onConfigChange={(c) => onActionChange(c)}
         />
       )

@@ -1,5 +1,6 @@
 using MobiFlight.Base.Serialization.Json;
 using MobiFlight.OutputConfig;
+using MobiFlight.Nvan;
 using MobiFlight.ProSim;
 using MobiFlight.xplane;
 using Newtonsoft.Json;
@@ -111,6 +112,25 @@ namespace MobiFlight.Base
         {
             return (obj != null) && (obj is ProSimSource) &&
                 this.ProSimDataRef.Equals((obj as ProSimSource).ProSimDataRef);
+        }
+    }
+
+    public class NvanSource : Source
+    {
+        public override string SourceType => "NVAN";
+        public NvanDataRef NvanDataRef { get; set; } = new NvanDataRef();
+
+        public override object Clone()
+        {
+            return new NvanSource
+            {
+                NvanDataRef = (NvanDataRef)NvanDataRef.Clone()
+            };
+        }
+        public override bool Equals(object obj)
+        {
+            return (obj != null) && (obj is NvanSource) &&
+                this.NvanDataRef.Equals((obj as NvanSource).NvanDataRef);
         }
     }
 

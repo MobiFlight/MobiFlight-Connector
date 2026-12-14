@@ -7,6 +7,7 @@ import SourceTypeComboBox from "@/components/wizard/OutputConfig/SourceTypeCombo
 import { SourceTypeOptions } from "@/lib/configWizard"
 import {
   FsuipcSource,
+  NvanSource,
   ProSimSource,
   SimConnectSource,
   Source,
@@ -17,12 +18,14 @@ import { SourceDefaults } from "@/types/defaults"
 import { useTranslation } from "react-i18next"
 import {
   msfsSourceAdapter,
+  nvanSourceAdapter,
   proSimSourceAdapter,
   xplaneSourceAdapter,
 } from "@/types/presets"
 import XplanePresetPanel from "@/components/wizard/common/XplanePresetPanel"
 import DrawerBreadcrumb from "@/components/wizard/common/DrawerTitle"
 import { ProSimPresetPanel } from "@/components/wizard/common/ProSimPresetPanel"
+import { NvanPresetPanel } from "@/components/wizard/common/NvanPresetPanel"
 
 export interface SourceEditorProps {
   configName: string
@@ -69,6 +72,9 @@ const SourceEditor = ({
                     break
                   case "ProSimSource":
                     onSourceChange(SourceDefaults.createProSimSource())
+                    break
+                  case "NvanSource":
+                    onSourceChange(SourceDefaults.createNvanSource())
                     break
                   case "VariableSource":
                     onSourceChange(SourceDefaults.createVariableSource())
@@ -139,6 +145,14 @@ const SourceEditor = ({
           variant="details"
           adapter={proSimSourceAdapter}
           config={source as ProSimSource}
+          onConfigChange={onSourceChange}
+        />
+      )}
+      {selectedSourceType?.value === "NvanSource" && (
+        <NvanPresetPanel
+          variant="details"
+          adapter={nvanSourceAdapter}
+          config={source as NvanSource}
           onConfigChange={onSourceChange}
         />
       )}

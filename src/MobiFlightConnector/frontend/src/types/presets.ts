@@ -1,5 +1,7 @@
 import {
   MsfsInputAction,
+  NvanInputAction,
+  NvanSource,
   ProSimInputAction,
   ProSimSource,
   SimConnectSource,
@@ -8,6 +10,8 @@ import {
 } from "@/types/config"
 import type {
   MsfsPresetAdapter,
+  NvanInputPresetAdapter,
+  NvanOutputPresetAdapter,
   ProSimInputPresetAdapter,
   ProSimOutputPresetAdapter,
   XplaneInputPresetAdapter,
@@ -113,5 +117,38 @@ export const proSimSourceAdapter: ProSimOutputPresetAdapter<ProSimSource> = {
   withCode: (source, code) => ({
     ...source,
     ProSimDataRef: { ...source.ProSimDataRef, Path: code },
+  }),
+}
+
+
+export const nvanInputActionAdapter: NvanInputPresetAdapter<NvanInputAction> =
+  {
+    mode: "InputConfigItem",
+    getPresetId: (action) => action.Path,
+    getCode: (action) => action.Path,
+    getValue: (action) => action.Expression,
+    withPreset: (action, preset) =>
+      ({
+        ...action,
+        Path: preset?.Name ?? null,
+      }) as NvanInputAction,
+    withCode: (action, code) => ({ ...action, Path: code }),
+    withValue: (action, value) => ({ ...action, Expression: value }),
+  }
+
+export const nvanSourceAdapter: NvanOutputPresetAdapter<NvanSource> = {
+  mode: "OutputConfigItem",
+  getPresetId: (source) => source.NvanDataRef.Path,
+  getCode: (source) => source.NvanDataRef.Path,
+  withPreset: (source, preset) =>
+    ({
+      ...source,
+      NvanDataRef: {
+        Path: preset?.Name ?? "",
+      },
+    }) as NvanSource,
+  withCode: (source, code) => ({
+    ...source,
+    NvanDataRef: { ...source.NvanDataRef, Path: code },
   }),
 }

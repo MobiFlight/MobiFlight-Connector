@@ -1,4 +1,5 @@
 ﻿using MobiFlight.BrowserMessages.Incoming.Converter;
+using MobiFlight.Nvan;
 using MobiFlight.ProSim;
 using MobiFlight.xplane;
 using Newtonsoft.Json;
@@ -15,6 +16,7 @@ namespace MobiFlight.InputConfig
         public MobiFlightCacheInterface moduleCache;
         public XplaneCacheInterface xplaneCache;
         public ProSimCacheInterface proSimCache;
+        public NvanCacheInterface nvanCache;
         public JoystickManager joystickManager;
     }
 

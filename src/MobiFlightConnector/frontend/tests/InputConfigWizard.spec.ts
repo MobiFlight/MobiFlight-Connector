@@ -46,6 +46,7 @@ const actionTypeOptionLabels = {
   MSFS2020CustomInputAction: "Microsoft Flight Simulator (all versions)",
   XplaneInputAction: "X-Plane (all versions)",
   ProSimInputAction: "ProSim",
+  NvanInputAction: "NVAN A320 Professional",
   VariableInputAction: "MobiFlight - Variable",
   RetriggerInputAction: "MobiFlight - Retrigger switches",
   KeyInputAction: "MobiFlight - Keyboard Input",
@@ -3284,6 +3285,10 @@ test.describe("Input Config Wizard - Action Type Panel", () => {
       {
         Sim: "fsx",
         Features: { ProSim: false, FSUIPC: true },
+      },
+      {
+        Sim: "xplane",
+        Features: { ProSim: false, FSUIPC: false, Nvan: true },
       },
     ]
     const inputActionOption = ActionTypeOptions

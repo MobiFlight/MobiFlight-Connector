@@ -73,6 +73,23 @@ namespace MobiFlight.Base
             }
         }
 
+        private bool _useNvan = false;
+        /// <summary>
+        /// Gets or sets whether the project uses NVAN A320 Professional integration.
+        /// </summary>
+        public bool Nvan
+        {
+            get => _useNvan;
+            set
+            {
+                if (_useNvan != value)
+                {
+                    _useNvan = value;
+                    OnPropertyChanged(nameof(Nvan));
+                }
+            }
+        }
+
         protected virtual void OnPropertyChanged(string propertyName)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
@@ -86,7 +103,8 @@ namespace MobiFlight.Base
             return new ProjectFeatures
             {
                 FSUIPC = this.FSUIPC,
-                ProSim = this.ProSim
+                ProSim = this.ProSim,
+                Nvan = this.Nvan
             };
         }
     }
@@ -306,6 +324,7 @@ namespace MobiFlight.Base
 
                 Features.FSUIPC |= item.DetermineUsingFsuipc();
                 Features.ProSim |= item.ContainsConfigOfSourceType(new ProSimSource());
+                Features.Nvan |= item.ContainsConfigOfSourceType(new NvanSource());
             }
         }
 

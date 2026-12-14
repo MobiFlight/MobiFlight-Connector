@@ -28,6 +28,9 @@ namespace MobiFlight.BrowserMessages.Incoming.Handler
             var oldProSimHost = Properties.Settings.Default.ProSimHost;
             var oldProSimPort = Properties.Settings.Default.ProSimPort;
             var oldProSimAutoConnect = Properties.Settings.Default.ProSimAutoConnectEnabled;
+            var oldNvanHost = Properties.Settings.Default.NvanHost;
+            var oldNvanPort = Properties.Settings.Default.NvanPort;
+            var oldNvanAutoConnect = Properties.Settings.Default.NvanAutoConnectEnabled;
 
             // Apply all settings to Properties.Settings.Default
             message.Settings.ApplyTo(Properties.Settings.Default);
@@ -63,6 +66,23 @@ namespace MobiFlight.BrowserMessages.Incoming.Handler
                 catch (Exception ex)
                 {
                     Log.Instance.log($"Failed to reset ProSim connection state: {ex.Message}", LogSeverity.Warn);
+                }
+            }
+
+            // Reconnect NVAN with the new settings on the next auto connect attempt
+            if (execManager != null &&
+                (oldNvanHost != Properties.Settings.Default.NvanHost ||
+                 oldNvanPort != Properties.Settings.Default.NvanPort ||
+                 oldNvanAutoConnect != Properties.Settings.Default.NvanAutoConnectEnabled))
+            {
+                try
+                {
+                    execManager.ResetNvanConnectionState();
+                    execManager.GetNvanCache()?.Disconnect();
+                }
+                catch (Exception ex)
+                {
+                    Log.Instance.log($"Failed to reset NVAN connection state: {ex.Message}", LogSeverity.Warn);
                 }
             }
 

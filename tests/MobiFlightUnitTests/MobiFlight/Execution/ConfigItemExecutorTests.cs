@@ -4,6 +4,7 @@ using MobiFlight.Execution;
 using MobiFlight.FSUIPC;
 using MobiFlight.InputConfig;
 using MobiFlight.Modifier;
+using MobiFlight.Nvan;
 using MobiFlight.ProSim;
 using MobiFlight.SimConnectMSFS;
 using MobiFlight.xplane;
@@ -25,6 +26,7 @@ namespace MobiFlight.Tests
         private Mock<XplaneCacheInterface> mockXplaneCache;
         private Mock<MobiFlightCacheInterface> mockMobiFlightCache;
         private Mock<ProSimCacheInterface> mockProSimCache;
+        private Mock<NvanCacheInterface> mockNvanCache;
         private Mock<JoystickManager> mockJoystickManager;
         private Mock<MidiBoardManager> mockMidiBoardManager;
         private Mock<InputActionExecutionCache> mockInputActionExecutionCache;
@@ -41,6 +43,7 @@ namespace MobiFlight.Tests
             mockXplaneCache = new Mock<XplaneCacheInterface>();
             mockMobiFlightCache = new Mock<MobiFlightCacheInterface>();
             mockProSimCache = new Mock<ProSimCacheInterface>();
+            mockNvanCache = new Mock<NvanCacheInterface>();
             mockJoystickManager = new Mock<JoystickManager>();
             mockMidiBoardManager = new Mock<MidiBoardManager>();
             mockInputActionExecutionCache = new Mock<InputActionExecutionCache>();
@@ -57,6 +60,7 @@ namespace MobiFlight.Tests
                 mockXplaneCache.Object,
                 mockMobiFlightCache.Object,
                 mockProSimCache.Object,
+                mockNvanCache.Object,
                 mockJoystickManager.Object,
                 mockMidiBoardManager.Object,
                 mockInputActionExecutionCache.Object,
@@ -227,6 +231,79 @@ namespace MobiFlight.Tests
             // verify that are status is cleared
             Assert.HasCount(1, updatedValues);
             Assert.IsEmpty(cfg.Status);
+        }
+
+        [TestMethod]
+        public void Execute_ShouldUpdateStatus_WhenNvanNotConnected()
+        {
+            // Arrange
+            var nvanSource = new NvanSource
+            {
+                NvanDataRef = new NvanDataRef { Path = "glare.fcu.altWindow" }
+            };
+            var cfg = new OutputConfigItem { Active = true, Source = nvanSource };
+
+            var updatedValues = new ConcurrentDictionary<string, IConfigItem>();
+            mockNvanCache.Setup(c => c.IsConnected()).Returns(false);
+            mockNvanCache.Setup(c => c.readDataref(It.IsAny<string>())).Returns(0.0);
+
+            // Act
+            executor.Execute(cfg, updatedValues);
+
+            // Assert
+            Assert.AreEqual("NVAN_NOT_AVAILABLE", cfg.Status[ConfigItemStatusType.Source]);
+
+            // Arrange
+            mockNvanCache.Setup(c => c.IsConnected()).Returns(true);
+
+            // Act
+            executor.Execute(cfg, updatedValues);
+
+            // Assert
+            Assert.HasCount(1, updatedValues);
+            Assert.IsEmpty(cfg.Status);
+        }
+
+        [TestMethod]
+        [DataRow(1.0, "1")]
+        [DataRow(24000.0, "24000")]
+        public void Execute_ShouldUseNumericNvanValue_WhenDatarefIsNumber(double datarefValue, string expected)
+        {
+            // Arrange
+            var cfg = new OutputConfigItem
+            {
+                Active = true,
+                Source = new NvanSource { NvanDataRef = new NvanDataRef { Path = "overhead.elec.bat1.pressed" } }
+            };
+            var updatedValues = new ConcurrentDictionary<string, IConfigItem>();
+            mockNvanCache.Setup(c => c.IsConnected()).Returns(true);
+            mockNvanCache.Setup(c => c.readDataref("overhead.elec.bat1.pressed")).Returns(datarefValue);
+
+            // Act
+            executor.Execute(cfg, updatedValues);
+
+            // Assert
+            Assert.AreEqual(expected, cfg.RawValue);
+        }
+
+        [TestMethod]
+        public void Execute_ShouldUseStringNvanValue_WhenDatarefIsText()
+        {
+            // Arrange
+            var cfg = new OutputConfigItem
+            {
+                Active = true,
+                Source = new NvanSource { NvanDataRef = new NvanDataRef { Path = "radio.rmp1.activeFreq" } }
+            };
+            var updatedValues = new ConcurrentDictionary<string, IConfigItem>();
+            mockNvanCache.Setup(c => c.IsConnected()).Returns(true);
+            mockNvanCache.Setup(c => c.readDataref("radio.rmp1.activeFreq")).Returns("121.800");
+
+            // Act
+            executor.Execute(cfg, updatedValues);
+
+            // Assert
+            Assert.AreEqual("121.800", cfg.RawValue);
         }
 
         [TestMethod]

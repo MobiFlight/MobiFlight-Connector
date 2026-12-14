@@ -33,6 +33,7 @@
         "SimConnectSource": { "label": "Microsoft Flight Simulator" },
         "XplaneSource": { "label": "X-Plane" },
         "ProSimSource": { "label": "ProSim" },
+        "NvanSource": { "label": "NVAN A320 Professional" },
         "VariableSource": { "label": "MobiFlight - Variable" },
         "FsuipcSource": { "label": "FSUIPC" }
       }
@@ -339,6 +340,10 @@
             "label": "ProSim",
             "short": "ProSim"
           },
+          "NvanInputAction": {
+            "label": "NVAN A320 Professional",
+            "short": "NVAN"
+          },
           "VariableInputAction": {
             "label": "MobiFlight - Variable",
             "short": "Variable"
@@ -504,6 +509,18 @@
           "ParameterPlaceholder": "Parameter setzen (optional)",
           "ParameterNone": "Kein Parameter"
         },
+        "Nvan": {
+          "Preset": {
+            "Title": "Schritt 2 - NVAN Eingabeaktion",
+            "Description": "Wähle ein DataRef, um deine Eingabeaktionen zu konfigurieren."
+          },
+          "PathLabel": "Pfad",
+          "PathPlaceholder": "Pfad für DataRef eingeben, z.B. glare.fcu.ap1.pressed, oder oben ein Preset auswählen",
+          "NoPresetSelected": "Kein Preset ausgewählt",
+          "ParameterLabel": "Wert (optional)",
+          "ParameterPlaceholder": "Zu schreibender Wert, z.B. 1 beim Drücken und 0 beim Loslassen von Tastern",
+          "ParameterNone": "Kein Wert"
+        },
         "VJoy": {
           "Title": "Schritt 2 - vJoy konfigurieren",
           "Description": "Definiere die vJoy-Taste oder Achse, die du verwenden möchtest.",
@@ -595,6 +612,11 @@
           "FilterPresetsPlaceholder": "Presets filtern",
           "NoPresetsAvailable": "Keine Presets verfügbar",
           "RefreshPresets": "Presets aktualisieren"
+        },
+        "NvanDataRef": {
+          "FilterPresetsPlaceholder": "DataRefs filtern",
+          "NoPresetsAvailable": "Keine DataRefs verfügbar. Läuft NVAN Systems und ist verbunden?",
+          "RefreshPresets": "DataRefs aktualisieren"
         },
         "EventIdPresets": {
           "SelectPresetLabel": "Preset auswählen",

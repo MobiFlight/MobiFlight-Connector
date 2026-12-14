@@ -164,6 +164,9 @@
   <data name="uiMessageProSimConnectionLost" xml:space="preserve">
     <value>Die Verbindung zu ProSim wurde unterbrochen.</value>
   </data>
+  <data name="uiMessageNvanConnectionLost" xml:space="preserve">
+    <value>Die Verbindung zu NVAN wurde unterbrochen.</value>
+  </data>
   <data name="uiMessageXplaneConnectionLost" xml:space="preserve">
     <value>Die Verbindung zu X-Plane wurde unterbrochen.</value>
   </data>
