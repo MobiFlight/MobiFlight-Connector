@@ -31,7 +31,7 @@ jobs:
         run: echo "number=$(cat pr-number/pr-number.txt)" >> $GITHUB_OUTPUT
 
       - name: Post translation stats
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           number: ${{ steps.pr.outputs.number }}
           path: translation-stats/translation-stats.md
