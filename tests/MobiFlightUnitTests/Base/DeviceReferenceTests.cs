@@ -19,9 +19,23 @@ namespace MobiFlight.Base.Tests
         }
 
         [TestMethod()]
-        public void SplitNames_TrimsNamesAndDropsEmptyEntries()
+        public void SplitNames_DropsEmptyAndWhitespaceEntries()
         {
-            CollectionAssert.AreEqual(new List<string> { "A01", "C05" }, DeviceReference.SplitNames(" A01 || C05|"));
+            CollectionAssert.AreEqual(new List<string> { "A01", "C05" }, DeviceReference.SplitNames("|A01|| |C05|"));
+        }
+
+        [TestMethod()]
+        [DataRow("LED ")]
+        [DataRow(" LED")]
+        public void SplitNames_KeepsWhitespace_WhenNameHasLeadingOrTrailingSpace(string name)
+        {
+            CollectionAssert.AreEqual(new List<string> { name }, DeviceReference.SplitNames(name));
+        }
+
+        [TestMethod()]
+        public void SplitNames_KeepsWhitespace_WhenSeveralNamesHaveSpaces()
+        {
+            CollectionAssert.AreEqual(new List<string> { "LED ", " Lamp" }, DeviceReference.SplitNames("LED | Lamp"));
         }
 
         [TestMethod()]

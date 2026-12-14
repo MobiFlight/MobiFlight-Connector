@@ -289,6 +289,14 @@
         "DefaultName": "New Input Config"
       }
     },
+    "ContextMenu": {
+      "Label": "Actions",
+      "Edit": "Edit",
+      "Rename": "Rename",
+      "Delete": "Delete",
+      "Duplicate": "Duplicate",
+      "Test": "Test"
+    },
     "Status": {
       "Precondition": {
         "normal": "Normal",

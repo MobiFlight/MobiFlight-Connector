@@ -13,7 +13,7 @@ import { isEmpty } from "lodash-es"
 import { useTranslation } from "react-i18next"
 import StackedIcons from "@/components/icons/StackedIcons"
 import { useControllerDefinitionsStore } from "@/stores/definitionStore"
-import { mapJoystickDeviceNameToLabel } from "@/types/definitions"
+import { mapDeviceNameToLabel } from "@/types/definitions"
 import { useConfigItemStateValue } from "@/stores/configItemStateStore"
 
 interface ConfigItemTableDeviceCellProps {
@@ -68,14 +68,6 @@ function ConfigItemTableDeviceCell({ row }: ConfigItemTableDeviceCellProps) {
 
   const controllerName = item.Controller?.Name ?? ""
 
-  const joystickDefinition = JoystickDefinitions.find(
-    (i) => i.InstanceName == controllerName,
-  )
-
-  const midiControllerDefinition = MidiControllerDefinitions.find(
-    (i) => i.InstanceName == controllerName,
-  )
-
   const deviceNames = DetermineDeviceName(item)
   const deviceName = deviceNames[0]
   const subIndices = DetermineSubIndices(item)
@@ -90,13 +82,12 @@ function ConfigItemTableDeviceCell({ row }: ConfigItemTableDeviceCellProps) {
       variant={(deviceType ?? "default") as DeviceElementType}
     />
   )
-  const mappedLabel =
-    joystickDefinition != null
-      ? (mapJoystickDeviceNameToLabel(joystickDefinition, deviceName) ??
-        deviceName)
-      : midiControllerDefinition != null
-        ? (midiControllerDefinition.ProcessedLabels?.[deviceName] ?? deviceName)
-        : deviceName
+  const mappedLabel = mapDeviceNameToLabel(
+    controllerName,
+    deviceName,
+    JoystickDefinitions,
+    MidiControllerDefinitions,
+  )
 
   const statusIcon = hasDeviceError ? (
     <StackedIcons

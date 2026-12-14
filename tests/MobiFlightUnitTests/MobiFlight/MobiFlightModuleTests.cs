@@ -1,6 +1,7 @@
 using CommandMessenger;
 using CommandMessenger.Transport;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -13,6 +14,28 @@ namespace MobiFlight.Tests
     [TestClass()]
     public class MobiFlightModuleTests
     {
+        private Mock<ILogAppender> _mockLogAppender;
+        private LogSeverity _logSeverity;
+
+        [TestInitialize]
+        public void SetUp()
+        {
+            _mockLogAppender = new Mock<ILogAppender>();
+            Log.Instance.Enabled = true;
+            _logSeverity = Log.Instance.Severity;
+            Log.Instance.Severity = LogSeverity.Debug;
+            Log.Instance.ClearAppenders();
+            Log.Instance.AddAppender(_mockLogAppender.Object);
+        }
+
+        [TestCleanup]
+        public void TearDown()
+        {
+            Log.Instance.ClearAppenders();
+            Log.Instance.Severity = _logSeverity;
+            Log.Instance.Enabled = false;
+        }
+
         [TestMethod()]
         [Ignore]
         public void MobiFlightModuleTest()
@@ -705,6 +728,68 @@ namespace MobiFlight.Tests
             outputs.Add("Output1", new TestOutput { OnSet = setValues.Add });
 
             return module;
+        }
+
+        #endregion
+
+        #region SetPin Tests
+
+        [TestMethod()]
+        public void SetPin_ShouldLogWarning_WhenOutputDoesNotExist()
+        {
+            // Arrange
+            // Issue 3703: a name with a trailing space is a different device
+            var setValues = new List<int>();
+            var module = CreateConnectedModuleWithOutput(setValues);
+
+            // Act
+            var result = module.SetPin("base", "Output1 ", 1);
+
+            // Assert
+            Assert.IsFalse(result);
+            Assert.IsEmpty(setValues);
+            _mockLogAppender.Verify(
+                appender => appender.log(It.Is<string>(msg => msg.Contains("Output 'Output1 ' not found")), LogSeverity.Warn),
+                Times.Once
+            );
+        }
+
+        [TestMethod()]
+        public void SetPin_ShouldLogWarningOnlyOnce_WhenSameValueIsSetRepeatedly()
+        {
+            // Arrange
+            var setValues = new List<int>();
+            var module = CreateConnectedModuleWithOutput(setValues);
+
+            // Act
+            module.SetPin("base", "Missing", 1);
+            module.SetPin("base", "Missing", 1);
+            module.SetPin("base", "Missing", 1);
+
+            // Assert
+            _mockLogAppender.Verify(
+                appender => appender.log(It.Is<string>(msg => msg.Contains("Output 'Missing' not found")), LogSeverity.Warn),
+                Times.Once
+            );
+        }
+
+        [TestMethod()]
+        public void SetPin_ShouldNotLogWarning_WhenOutputExists()
+        {
+            // Arrange
+            var setValues = new List<int>();
+            var module = CreateConnectedModuleWithOutput(setValues);
+
+            // Act
+            var result = module.SetPin("base", "Output1", 1);
+
+            // Assert
+            Assert.IsTrue(result);
+            CollectionAssert.AreEqual(new List<int> { 1 }, setValues);
+            _mockLogAppender.Verify(
+                appender => appender.log(It.IsAny<string>(), LogSeverity.Warn),
+                Times.Never
+            );
         }
 
         #endregion
