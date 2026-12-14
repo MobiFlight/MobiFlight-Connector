@@ -4,6 +4,9 @@ changelog:
       - ignore-for-release-notes
       - dependencies
   categories:
+    - title: Hot fixes 🔥
+      labels:
+        - hotfix
     - title: Milestones & highlights 🤩
       labels:
         - milestone

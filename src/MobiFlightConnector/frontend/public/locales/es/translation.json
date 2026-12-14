@@ -295,6 +295,14 @@
         "DefaultName": "Nueva Configuración Input"
       }
     },
+    "ContextMenu": {
+      "Label": "Acciones",
+      "Edit": "Editar",
+      "Rename": "Renombrar",
+      "Delete": "Eliminar",
+      "Duplicate": "Duplicar",
+      "Test": "Probar"
+    },
     "Status": {
       "Precondition": {
         "normal": "Normal",

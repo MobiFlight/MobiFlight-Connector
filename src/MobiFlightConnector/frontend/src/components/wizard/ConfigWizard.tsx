@@ -26,6 +26,7 @@ import type { HistoryAction } from "@/types/history"
 import SourceEditor from "@/components/wizard/OutputConfig/SourceEditor"
 import OutputActionBindingCard from "@/components/wizard/OutputConfig/OutputActionBindingCard"
 import OutputDeviceEditor from "@/components/wizard/OutputConfig/OutputDeviceEditor"
+import { hasInputAction } from "@/lib/configItem"
 
 export type ConfigWizardProps = {
   variant: ConfigItemType
@@ -93,8 +94,7 @@ const ConfigWizard = ({
 
   const isOutputConfig = variant === "OutputConfigItem"
 
-  const hasInputAction =
-    outputItem.ButtonInputConfig != null || outputItem.AnalogInputConfig != null
+  const isInputAction = hasInputAction(outputItem)
 
   const currentButtonTrigger = (
     isOutputConfig
@@ -201,8 +201,12 @@ const ConfigWizard = ({
       ...outputItem,
       Controller: undefined,
       Device: null,
-      ButtonInputConfig: kind === "button" ? {} : undefined,
-      AnalogInputConfig: kind === "analog" ? {} : undefined,
+      // Issue 3682: configs from older versions can still have an input config next to a device.
+      // The device wins, so the input config is hidden; keep it here so the user gets their action back.
+      ButtonInputConfig:
+        kind === "button" ? (outputItem.ButtonInputConfig ?? {}) : undefined,
+      AnalogInputConfig:
+        kind === "analog" ? (outputItem.AnalogInputConfig ?? {}) : undefined,
     } as OutputConfigItem)
   }
 
@@ -217,6 +221,7 @@ const ConfigWizard = ({
   const removeOutputDevice = () => {
     onConfigChange({
       ...outputItem,
+      // Issue 3682: a hidden input config from older versions comes back on purpose, see startInputAction
       Controller: undefined,
       Device: null,
     } as OutputConfigItem)
@@ -424,7 +429,7 @@ const ConfigWizard = ({
           onTriggerChange={() => {}}
         />
       )}
-      {variant == "OutputConfigItem" && !hasInputAction && (
+      {variant == "OutputConfigItem" && !isInputAction && (
         <OutputActionBindingCard
           config={configItem as OutputConfigItem}
           onEdit={() => {
@@ -439,6 +444,7 @@ const ConfigWizard = ({
         />
       )}
       {variant == "OutputConfigItem" &&
+        isInputAction &&
         outputItem.ButtonInputConfig != null && (
           <ActionBindingPanel
             variant="button"
@@ -454,6 +460,7 @@ const ConfigWizard = ({
           />
         )}
       {variant == "OutputConfigItem" &&
+        isInputAction &&
         outputItem.AnalogInputConfig != null && (
           <ActionBindingPanel
             variant="analog"

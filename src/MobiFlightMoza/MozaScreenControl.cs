@@ -25,6 +25,17 @@ namespace MobiFlightMoza
         public event Action<string> ErrorMessageCreated;
         public event Action<string> TraceCreated;
 
+        public int VendorId => MozaHardwareIds.VendorId;
+        public int ProductId { get; set; }
+
+        public string Serial { get; set; }
+
+        public MozaScreenControl(int productId = 0, string serial = null)
+        {
+            ProductId = productId;
+            Serial = serial;
+        }
+
         /// <summary>
         /// Locates and opens MOZA's CDC display port and starts driving it. Returns false
         /// - without raising <see cref="ErrorMessageCreated"/> - if hardware IDs aren't
@@ -35,9 +46,9 @@ namespace MobiFlightMoza
         public bool Connect()
         {
             if (Port != null) return true; // already connected
-            if (!MozaHardwareIds.AreConfigured) return false;
+            if (Serial == null) return false;
 
-            var candidates = MozaPortLocator.FindPorts(MozaHardwareIds.VendorId, MozaHardwareIds.McduProductIds);
+            var candidates = MozaPortLocator.FindPorts(VendorId, ProductId, Serial);
             if (candidates.Count == 0) return false;
 
             string portName = candidates[0].PortName;

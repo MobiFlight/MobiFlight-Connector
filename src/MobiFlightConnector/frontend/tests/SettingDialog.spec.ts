@@ -362,6 +362,45 @@ const openSettingsDialog = async (page: Page) => {
   return dialog
 }
 
+const mockStatefulCloudSettingsApi = async (
+  page: Page,
+  initial: Partial<Settings>,
+) => {
+  const cloud = { revision: 1, hash: "h1", content: initial }
+  const requests: { method: string; baseHash?: string; status: number }[] = []
+
+  await page.route("**/api/settings/1", async (route) => {
+    const request = route.request()
+    const method = request.method()
+
+    if (method === "PUT") {
+      const body = request.postDataJSON()
+      if (body?.baseHash && body.baseHash !== cloud.hash) {
+        requests.push({ method, baseHash: body.baseHash, status: 409 })
+        await route.fulfill({ status: 409 })
+        return
+      }
+      cloud.revision += 1
+      cloud.hash = `h${cloud.revision}`
+      cloud.content = body.content
+      requests.push({ method, baseHash: body?.baseHash, status: 200 })
+    } else {
+      requests.push({ method, status: 200 })
+    }
+
+    await route.fulfill({
+      json: {
+        schemaVersion: 1,
+        revision: cloud.revision,
+        contentHash: cloud.hash,
+        content: cloud.content,
+      },
+    })
+  })
+
+  return requests
+}
+
 test.describe("Cloud Settings Sync", () => {
   test.describe("Anonymous user", () => {
     test.use({ storageState: { cookies: [], origins: [] } })
@@ -783,6 +822,85 @@ test.describe("Cloud Settings Sync", () => {
       await expect(
         page.getByRole("heading", { name: "Settings saved" }),
       ).toBeVisible()
+    })
+
+    test("Confirm re-enabling sync after local changes uploads once without conflict", async ({
+      configListPage,
+      page,
+    }) => {
+      const local: Settings = {
+        ...(defaultSettings as Settings),
+        CloudSettingsSyncEnabled: true,
+        HubHopAutoCheck: true,
+      }
+
+      await page.addInitScript((settingsJson) => {
+        // Local copy is in sync with the cloud (hash h1)
+        localStorage.setItem("cloud_last_synced_hash", "h1")
+        localStorage.setItem("cloud_last_synced_settings", settingsJson)
+
+        // Record every toast that is shown
+        const w = window as unknown as { __toasts: string[] }
+        w.__toasts = []
+        const seen = new WeakSet<Element>()
+        new MutationObserver(() => {
+          document.querySelectorAll("[data-sonner-toast]").forEach((el) => {
+            if (seen.has(el)) return
+            seen.add(el)
+            w.__toasts.push(el.textContent ?? "")
+          })
+        }).observe(document, { childList: true, subtree: true })
+      }, JSON.stringify(local))
+
+      const requests = await mockStatefulCloudSettingsApi(page, local)
+      await configListPage.gotoPage()
+      await configListPage.mobiFlightPage.sendSettings(local)
+      await expect.poll(() => requests.length).toBeGreaterThan(0)
+
+      // Change a setting while sync is enabled -> uploaded to the cloud
+      let dialog = await openSettingsDialog(page)
+      await dialog.locator("#hubhop-auto-check").click()
+      await dialog.getByRole("button", { name: "Save" }).click()
+      await expect
+        .poll(() => requests.filter((r) => r.method === "PUT").length)
+        .toBe(1)
+
+      // Disable sync
+      dialog = await openSettingsDialog(page)
+      await dialog.locator("#cloud-settings-sync").click()
+      await dialog.getByRole("button", { name: "Save" }).click()
+      await expect(dialog).not.toBeVisible()
+
+      await page.evaluate(() => {
+        ;(window as unknown as { __toasts: string[] }).__toasts = []
+      })
+      requests.length = 0
+
+      // Change a setting and re-enable sync in the same save
+      dialog = await openSettingsDialog(page)
+      await dialog.locator("#hubhop-auto-check").click()
+      await dialog.locator("#cloud-settings-sync").click()
+      await dialog.getByRole("button", { name: "Save" }).click()
+
+      // Verify local changes are uploaded exactly once on top of the last synced hash
+      await expect
+        .poll(() => requests.filter((r) => r.method === "PUT").length)
+        .toBe(1)
+      // Give any parallel sync check time to finish before asserting
+      await page.waitForTimeout(1000)
+      expect(requests.filter((r) => r.method === "PUT")).toEqual([
+        { method: "PUT", baseHash: "h2", status: 200 },
+      ])
+
+      // Verify no conflict dialog and a single notification
+      await expect(
+        page.getByRole("dialog", { name: "Settings conflict" }),
+      ).not.toBeVisible()
+      const toasts = await page.evaluate(
+        () => (window as unknown as { __toasts: string[] }).__toasts,
+      )
+      expect(toasts).toHaveLength(1)
+      expect(toasts[0]).toContain("Settings saved")
     })
 
     test("Confirm fetch error shows notification", async ({

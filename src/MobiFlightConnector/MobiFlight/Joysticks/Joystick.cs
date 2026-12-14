@@ -32,6 +32,9 @@ namespace MobiFlight
         protected readonly SharpDX.DirectInput.Joystick DIJoystick;
         protected readonly JoystickDefinition Definition;
 
+        // Issue 3677: DIJoystick.Information calls GetDeviceInfo (registry reads) on every access; read it once.
+        private readonly DeviceInstance _deviceInstance;
+
         protected HidStream Stream;
         protected HidDevice Device;
         protected bool RequiresOutputUpdate = false;
@@ -75,17 +78,17 @@ namespace MobiFlight
 
         public virtual string Name
         {
-            get { return DIJoystick?.Information.InstanceName; }
+            get { return _deviceInstance?.InstanceName; }
         }
 
         public virtual string Serial
         {
-            get { return SerialPrefix + DIJoystick.Information.InstanceGuid; }
+            get { return SerialPrefix + _deviceInstance.InstanceGuid; }
         }
 
         public SharpDX.DirectInput.DeviceType Type
         {
-            get { return DIJoystick.Information.Type; }
+            get { return _deviceInstance.Type; }
         }
 
         public Capabilities Capabilities
@@ -100,6 +103,7 @@ namespace MobiFlight
         {
             this.DIJoystick = joystick;
             this.Definition = definition;
+            this._deviceInstance = joystick?.Information;
         }
 
         protected virtual void EnumerateDevices()
@@ -189,7 +193,7 @@ namespace MobiFlight
             int usage = device.Usage;
             ObjectAspect aspect = device.Aspect;
             String name = device.Name;
-            Log.Instance.log($"Added {DIJoystick.Information.InstanceName} Aspect: {aspect} Offset: {offset} Usage: {usage} Button: {name} Label: {label}.", LogSeverity.Debug);
+            Log.Instance.log($"Added {_deviceInstance.InstanceName} Aspect: {aspect} Offset: {offset} Usage: {usage} Button: {name} Label: {label}.", LogSeverity.Debug);
         }
 
         protected void LogAddInputError(DeviceObjectInstance device, string label, string errmsg)
@@ -198,7 +202,7 @@ namespace MobiFlight
             int usage = device.Usage;
             ObjectAspect aspect = device.Aspect;
             String name = device.Name;
-            Log.Instance.log($"{errmsg}: {DIJoystick.Information.InstanceName} Aspect: {aspect} Offset: {offset} Usage: {usage} Axis: {name} Label: {label}.", LogSeverity.Error);
+            Log.Instance.log($"{errmsg}: {_deviceInstance.InstanceName} Aspect: {aspect} Offset: {offset} Usage: {usage} Axis: {name} Label: {label}.", LogSeverity.Error);
         }
 
         public string MapDeviceNameToLabel(string deviceName)

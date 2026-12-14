@@ -499,6 +499,7 @@ namespace MobiFlight.Base
                 {
                     Log.Instance.log("Applying V0.11 migrations", LogSeverity.Debug);
                 }
+                migratedDocument = V0_11_OutputConfigItemDeviceMigration.Apply(migratedDocument);
                 migratedDocument = V0_11_LedModuleAddressMigration.Apply(migratedDocument);
             }
 

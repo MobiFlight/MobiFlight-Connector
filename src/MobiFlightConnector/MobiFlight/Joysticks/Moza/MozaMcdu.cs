@@ -32,14 +32,14 @@ namespace MobiFlight.Joysticks.Moza
         private string LastSubmittedJson;
         private DateTime NextScreenRefresh = DateTime.MaxValue;
 
-        public MozaMcdu(JoystickDefinition definition, ICduWebsocketHub hub)
-            : this(definition, hub, new MozaScreenControl())
+        public MozaMcdu(string serial, JoystickDefinition definition, ICduWebsocketHub hub)
+            : this(serial, definition, hub, new MozaScreenControl(definition.ProductId, serial))
         {
         }
 
         // Testing seam: lets tests substitute a fake IMozaScreenControl.
-        internal MozaMcdu(JoystickDefinition definition, ICduWebsocketHub hub, IMozaScreenControl screenControl)
-            : base(definition)
+        internal MozaMcdu(string serial, JoystickDefinition definition, ICduWebsocketHub hub, IMozaScreenControl screenControl)
+            : base(serial, definition)
         {
             Hub = hub;
             ScreenControl = screenControl;

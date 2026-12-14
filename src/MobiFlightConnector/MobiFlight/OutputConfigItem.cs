@@ -196,6 +196,8 @@ namespace MobiFlight
                 }
                 else if (DeviceType == "InputAction")
                 {
+                    // Issue 3682: older versions kept the serial of the previous output device
+                    Controller = null;
                     reader.Read();
 
                     if (reader.Name == "button")

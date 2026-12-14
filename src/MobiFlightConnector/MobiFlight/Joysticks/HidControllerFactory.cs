@@ -29,7 +29,7 @@ namespace MobiFlight.Joysticks
 
             return false;
         }
-        internal static Joystick Create(JoystickDefinition definition, ICduWebsocketHub hub)
+        internal static Joystick Create(string serial, JoystickDefinition definition, ICduWebsocketHub hub)
         {
             Joystick result = null;
             switch (definition.InstanceName)
@@ -57,10 +57,10 @@ namespace MobiFlight.Joysticks
                     break;
                 case "MOZA MA3F MFCD Display":
                 case "MOZA MB7F MFCD Display":
-                    result = new Moza.MozaMcdu(definition, hub);
+                    result = new Moza.MozaMcdu(serial, definition, hub);
                     break;
                 case "MOZA MGX1000 Instrument Panel":
-                    result = new Moza.MozaMxg1000(definition);
+                    result = new Moza.MozaMxg1000(serial, definition);
                     break;
             }
 

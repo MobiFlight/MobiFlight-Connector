@@ -1,5 +1,6 @@
 using HidSharp;
 using System;
+using System.Linq;
 namespace MobiFlight.Joysticks.Moza
 {
     /// <summary>
@@ -28,8 +29,10 @@ namespace MobiFlight.Joysticks.Moza
                     : $"{SerialPrefix}{Name.ToUpper().Replace(" ", "-")}-1234-ABCD-12345678";
             }
         }
-        public MozaBaseController(JoystickDefinition definition) : base(null, definition)
+
+        public MozaBaseController(string serial, JoystickDefinition definition) : base(null, definition)
         {
+            CachedSerialNumber = serial;
         }
 
         public override void Connect(IntPtr handle)
@@ -52,9 +55,11 @@ namespace MobiFlight.Joysticks.Moza
                 if (Disconnected) return false;
                 if (Device == null)
                 {
-                    Device = DeviceList.Local.GetHidDeviceOrNull(
+                    Device = DeviceList.Local.GetHidDevices(
                         vendorID: Definition.VendorId,
-                        productID: Definition.ProductId);
+                        productID: Definition.ProductId,
+                        serialNumber: CachedSerialNumber).FirstOrDefault();
+
                     if (Device == null)
                     {
                         Log.Instance.log($"No {Name} found with VID:{Definition.VendorId:X4} and PID:{Definition.ProductId:X4}", LogSeverity.Info);
