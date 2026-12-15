@@ -1,4 +1,5 @@
 import ControllerEnabledSwitch from "@/components/controllers/ControllerEnabledSwitch"
+import DeviceIcon from "@/components/icons/DeviceIcon"
 import ControllerIcon from "@/components/project/ControllerIcon"
 import { Button } from "@/components/ui/button"
 import {
@@ -10,10 +11,12 @@ import {
 } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { getControllerType } from "@/lib/controller"
-import { Controller, DeviceReference } from "@/types/controller"
-import { IconChevronLeft } from "@tabler/icons-react"
+import { useControllerStore } from "@/stores/controllerStore"
+import { DeviceReference } from "@/types/controller"
+import { DeviceElementType } from "@/types/deviceElements"
+import { IconX } from "@tabler/icons-react"
 import { useTranslation } from "react-i18next"
-import { useNavigate } from "react-router"
+import { useNavigate, useParams } from "react-router"
 
 // Inputs first, then outputs; types not listed here are shown last
 const deviceTypeOrder = [
@@ -45,38 +48,43 @@ const groupDevicesByType = (devices: DeviceReference[]) => {
   return [...groups.entries()].sort(([a], [b]) => sortIndex(a) - sortIndex(b))
 }
 
-type ControllerDetailsProps = {
-  controller: Controller | undefined
-}
-
-const ControllerDetails = ({ controller }: ControllerDetailsProps) => {
+/** The details of the controller in the route, shown next to the controller list */
+const ControllerDetails = () => {
   const { t } = useTranslation("controller-management")
   const navigate = useNavigate()
+  const { serial } = useParams()
+  const controller = useControllerStore((state) =>
+    state.allControllers.find((c) => c.Serial === serial),
+  )
 
   const header = (
     <CardHeader>
       <div className="flex flex-row items-start justify-between gap-4">
-        <div className="flex flex-row items-start gap-2">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <IconChevronLeft />
-            <span className="sr-only">{t("Dialog.General.GoBack")}</span>
-          </Button>
-          <div className="flex flex-col gap-2">
-            <CardTitle>
-              <h2>
-                {controller?.Name ?? t("ControllerManagement.Details.NotFound")}
-              </h2>
-            </CardTitle>
-            {controller && (
-              <CardDescription>
-                {t(
-                  `ControllerManagement.Type.${getControllerType(controller.Serial)}`,
-                )}
-              </CardDescription>
-            )}
-          </div>
+        <div className="flex flex-col gap-2">
+          <CardTitle>
+            <h2>
+              {controller?.Name ?? t("ControllerManagement.Details.NotFound")}
+            </h2>
+          </CardTitle>
+          {controller && (
+            <CardDescription>
+              {t(
+                `ControllerManagement.Type.${getControllerType(controller.Serial)}`,
+              )}
+            </CardDescription>
+          )}
         </div>
-        {controller && <ControllerEnabledSwitch controller={controller} />}
+        <div className="flex flex-row items-center gap-2">
+          {controller && <ControllerEnabledSwitch controller={controller} />}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate("/controllers", { replace: true })}
+          >
+            <IconX />
+            <span className="sr-only">{t("General.Close")}</span>
+          </Button>
+        </div>
       </div>
     </CardHeader>
   )
@@ -143,7 +151,7 @@ const ControllerDetails = ({ controller }: ControllerDetailsProps) => {
             >
               <ControllerIcon
                 controller={controller}
-                className="h-40 w-40 rounded-lg p-2"
+                className="h-64 w-64 shrink-0 rounded-lg p-2 [&_img]:object-contain"
               />
               <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
                 {metaInfo.map(({ label, value }) => (
@@ -159,7 +167,10 @@ const ControllerDetails = ({ controller }: ControllerDetailsProps) => {
               className="flex flex-col gap-4"
               aria-labelledby="controller-devices-heading"
             >
-              <h3 id="controller-devices-heading" className="font-semibold">
+              <h3
+                id="controller-devices-heading"
+                className="text-xl font-semibold"
+              >
                 {t("ControllerManagement.Details.Devices")}
               </h3>
               {!isConnected ? (
@@ -179,16 +190,22 @@ const ControllerDetails = ({ controller }: ControllerDetailsProps) => {
                         {`${typeLabel} (${devices.length})`}
                       </h4>
                       <ul
-                        className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-2"
+                        className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2"
                         aria-label={typeLabel}
                       >
                         {devices.map((device) => (
                           <li
                             key={device.Name ?? device.Label}
-                            className="border-border bg-card truncate rounded-md border px-3 py-2 text-sm"
+                            className="border-border bg-card flex flex-row items-center gap-2 rounded-md border px-3 py-2 text-sm"
                             title={device.Label || device.Name}
                           >
-                            {device.Label || device.Name}
+                            <DeviceIcon
+                              variant={device.Type as DeviceElementType}
+                              className="h-5 w-5 shrink-0"
+                            />
+                            <span className="truncate">
+                              {device.Label || device.Name}
+                            </span>
                           </li>
                         ))}
                       </ul>

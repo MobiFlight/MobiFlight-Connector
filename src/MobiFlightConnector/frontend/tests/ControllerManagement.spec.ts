@@ -300,7 +300,7 @@ test.describe("Controller Management", () => {
     await controllerManagementPage.gotoPage()
     await controllerManagementPage.mobiFlightPage.initWithConnectedControllers()
 
-    await test.step("Open the details from the list", async () => {
+    await test.step("Open the details next to the list", async () => {
       await page.getByRole("link", { name: "Bravo Throttle Quadrant" }).click()
 
       await expect(page).toHaveURL(/\/controllers\/JS-87654321$/)
@@ -309,7 +309,18 @@ test.describe("Controller Management", () => {
       ).toBeVisible()
       await expect(
         page.getByRole("switch", { name: "Enable Bravo Throttle Quadrant" }),
-      ).toBeChecked()
+      ).toHaveCount(2)
+    })
+
+    await test.step("Keep the list visible and mark the selected controller", async () => {
+      const items = controllerManagementPage.getControllerItems()
+      await expect(items).toHaveCount(7)
+      await expect(
+        items.filter({ hasText: "Bravo Throttle Quadrant" }),
+      ).toHaveAttribute("aria-current", "true")
+      await expect(
+        items.filter({ hasText: "Alpha Flight Controls Lite" }),
+      ).not.toHaveAttribute("aria-current")
     })
 
     await test.step("Show the meta info", async () => {
@@ -350,11 +361,21 @@ test.describe("Controller Management", () => {
       ).toHaveText(["AP Display - HDG"])
     })
 
-    await test.step("Go back to the list", async () => {
-      await page.getByRole("button", { name: "Go back" }).click()
+    await test.step("Switch to another controller", async () => {
+      await page.getByRole("link", { name: "ProtoBoard-v2" }).click()
+
+      await expect(page).toHaveURL(/\/controllers\/SN-5FC-1CF$/)
+      await expect(
+        page.getByRole("heading", { name: "ProtoBoard-v2" }),
+      ).toBeVisible()
+    })
+
+    await test.step("Close the details", async () => {
+      await page.getByRole("button", { name: "Close" }).click()
 
       await expect(page).toHaveURL(/\/controllers$/)
-      await expect(controllerManagementPage.getControllerList()).toBeVisible()
+      await expect(controllerManagementPage.getDetailsSection()).toHaveCount(0)
+      await expect(controllerManagementPage.getControllerItems()).toHaveCount(7)
     })
   })
 
