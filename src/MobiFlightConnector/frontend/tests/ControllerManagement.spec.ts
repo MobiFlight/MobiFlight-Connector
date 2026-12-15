@@ -231,6 +231,50 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Enable switch sends the new state per controller", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const mobiFlightPage = controllerManagementPage.mobiFlightPage
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+    await mobiFlightPage.trackCommand("CommandUpdateControllerSettings")
+
+    const enableSwitch = (name: string) =>
+      page.getByRole("switch", { name: `Enable ${name}`, exact: true })
+
+    await test.step("Enable a disabled HID controller", async () => {
+      await expect(enableSwitch("BU0836 Interface")).not.toBeChecked()
+      await enableSwitch("BU0836 Interface").click()
+
+      const lastCommand = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(lastCommand?.key).toBe("CommandUpdateControllerSettings")
+      expect(lastCommand?.payload).toEqual({
+        Serial: "JS-disabled-1",
+        Enabled: true,
+      })
+    })
+
+    await test.step("Disable an enabled HID controller", async () => {
+      await expect(enableSwitch("Alpha Flight Controls Lite")).toBeChecked()
+      await enableSwitch("Alpha Flight Controls Lite").click()
+
+      const lastCommand = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(lastCommand?.payload).toEqual({
+        Serial: "JS-c0875190-3b89-11ed-8007-444553540000",
+        Enabled: false,
+      })
+    })
+
+    await test.step("Disconnected MIDI controllers can be disabled too", async () => {
+      await expect(enableSwitch("X-TOUCH MINI")).toBeChecked()
+    })
+
+    await test.step("MobiFlight controllers have no switch yet", async () => {
+      await expect(enableSwitch("ProtoBoard-v2")).toHaveCount(0)
+    })
+  })
+
   test("Controller Management - Disabled and disconnected controllers are not offered for configs", async ({
     configListPage,
     controllerManagementPage,

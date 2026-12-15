@@ -342,6 +342,13 @@ namespace MobiFlight.UI
                 commandUpdateSettingsHandler.Handle(message);
             });
 
+            var commandUpdateControllerSettingsHandler = new CommandUpdateControllerSettingsHandler(() => execManager);
+            // OnUiThread: same manager restarts as for CommandUpdateSettings.
+            MessageExchange.Instance.SubscribeOnUiThread<CommandUpdateControllerSettings>((message) =>
+            {
+                commandUpdateControllerSettingsHandler.Handle(message);
+            });
+
             // OnUiThread: SetTitle touches Form.Text.
             MessageExchange.Instance.SubscribeOnUiThread<CommandDiscardChanges>((message) =>
             {

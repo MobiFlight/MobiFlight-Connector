@@ -1,0 +1,59 @@
+using System;
+
+namespace MobiFlight.BrowserMessages.Incoming.Handler
+{
+    /// <summary>
+    /// Enables or disables a controller and restarts the manager it belongs to (issue #1694)
+    /// </summary>
+    public class CommandUpdateControllerSettingsHandler
+    {
+        private readonly Func<ExecutionManager> _getExecManager;
+
+        public CommandUpdateControllerSettingsHandler(Func<ExecutionManager> getExecManager)
+        {
+            ArgumentNullException.ThrowIfNull(getExecManager);
+            _getExecManager = getExecManager;
+        }
+
+        public void Handle(CommandUpdateControllerSettings message)
+        {
+            var execManager = _getExecManager();
+            if (message is null || execManager is null) return;
+
+            if (!execManager.ControllerSettings.SetEnabled(message.Serial, message.Enabled))
+            {
+                Log.Instance.log($"Cannot update settings of unknown controller {message.Serial}.", LogSeverity.Warn);
+                return;
+            }
+
+            Properties.Settings.Default.Save();
+            Log.Instance.log($"Controller {message.Serial} {(message.Enabled ? "enabled" : "disabled")}.", LogSeverity.Info);
+
+            try
+            {
+                RestartManagerOf(execManager, message.Serial);
+            }
+            catch (Exception ex)
+            {
+                Log.Instance.log($"Failed to apply settings of controller {message.Serial}: {ex.Message}", LogSeverity.Error);
+            }
+        }
+
+        private static void RestartManagerOf(ExecutionManager execManager, string serial)
+        {
+            if (Joystick.IsJoystickSerial(serial))
+            {
+                execManager.RestartJoystickManager();
+                return;
+            }
+
+            if (MidiBoard.IsMidiBoardSerial(serial))
+            {
+                execManager.RestartMidiBoardManager();
+                return;
+            }
+
+            execManager.PublishConnectedDevices();
+        }
+    }
+}

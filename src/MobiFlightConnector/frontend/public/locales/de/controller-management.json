@@ -28,6 +28,7 @@
     "Status": {
       "Disconnected": "Nicht verbunden",
       "Disabled": "Deaktiviert"
-    }
+    },
+    "EnableController": "{{name}} aktivieren"
   }
 }

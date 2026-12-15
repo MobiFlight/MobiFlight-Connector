@@ -22,6 +22,7 @@ export type CommandMessageKey =
   | "CommandRefreshPresets"
   | "CommandShutdown"
   | "CommandUpdateSettings"
+  | "CommandUpdateControllerSettings"
   | "CommandUndoConfigList"
   | "CommandStepperCalibration"
   | "CommandLcdDisplayPreview"
@@ -46,6 +47,7 @@ export type CommandMessage =
   | CommandRefreshPresets
   | CommandShutdown
   | CommandUpdateSettings
+  | CommandUpdateControllerSettings
   | CommandUndoConfigList
   | CommandStepperCalibration
   | CommandLcdDisplayPreview
@@ -255,6 +257,14 @@ export interface CommandUpdateSettings extends CommandMessageBase {
   key: "CommandUpdateSettings"
   payload: {
     Settings: Partial<Settings>
+  }
+}
+
+export interface CommandUpdateControllerSettings extends CommandMessageBase {
+  key: "CommandUpdateControllerSettings"
+  payload: {
+    Serial: string
+    Enabled: boolean
   }
 }
 

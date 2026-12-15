@@ -13,7 +13,9 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { Switch } from "@/components/ui/switch"
 import { getControllerType } from "@/lib/controller"
+import { Controller } from "@/types/controller"
 import { cn } from "@/lib/utils"
 import messageExchange from "@/lib/messageExchange"
 import { useControllerStore } from "@/stores/controllerStore"
@@ -26,6 +28,20 @@ const ControllerManagementDialog = () => {
   const { t } = useTranslation("controller-management")
   const controllers = useControllerStore((state) => state.allControllers)
   const navigate = useNavigate()
+
+  const updateControllerEnabled = (
+    controller: Controller,
+    enabled: boolean,
+  ) => {
+    messageExchange.publish({
+      key: "CommandUpdateControllerSettings",
+      payload: { Serial: controller.Serial, Enabled: enabled },
+    })
+  }
+
+  // Only HID and MIDI controllers can be disabled so far (issue #1694)
+  const canBeDisabled = (controller: Controller) =>
+    ["Joystick", "Midi"].includes(getControllerType(controller.Serial))
 
   // Temporary until all controller settings are migrated (issue #1694)
   const openClassicControllerSettings = () => {
@@ -129,6 +145,19 @@ const ControllerManagementDialog = () => {
                       `ControllerManagement.Type.${getControllerType(controller.Serial)}`,
                     )}
                   </span>
+                  <div className="flex w-10 justify-end">
+                    {canBeDisabled(controller) && (
+                      <Switch
+                        checked={controller.Enabled !== false}
+                        aria-label={t("ControllerManagement.EnableController", {
+                          name: controller.Name,
+                        })}
+                        onCheckedChange={(checked) =>
+                          updateControllerEnabled(controller, checked)
+                        }
+                      />
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

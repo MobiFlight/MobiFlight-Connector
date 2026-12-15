@@ -28,6 +28,7 @@
     "Status": {
       "Disconnected": "Disconnected",
       "Disabled": "Disabled"
-    }
+    },
+    "EnableController": "Enable {{name}}"
   }
 }
