@@ -159,6 +159,50 @@ test.describe("Controller Management", () => {
     expect(lastCommand?.payload.action).toBe("extras.serials")
   })
 
+  test("Controller Management - Support switches reflect and update settings", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const mobiFlightPage = controllerManagementPage.mobiFlightPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.sendSettings({
+      EnableJoystickSupport: true,
+      EnableMidiSupport: false,
+    })
+    await mobiFlightPage.trackCommand("CommandUpdateSettings")
+
+    const hidSwitch = page.getByRole("switch", {
+      name: "HID controller support",
+    })
+    const midiSwitch = page.getByRole("switch", {
+      name: "MIDI controller support",
+    })
+
+    await test.step("Show the current settings", async () => {
+      await expect(hidSwitch).toBeChecked()
+      await expect(midiSwitch).not.toBeChecked()
+    })
+
+    await test.step("Turn off HID controller support", async () => {
+      await hidSwitch.click()
+      await expect(hidSwitch).not.toBeChecked()
+
+      const lastCommand = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(lastCommand?.key).toBe("CommandUpdateSettings")
+      expect(lastCommand?.payload.Settings.EnableJoystickSupport).toBe(false)
+      expect(lastCommand?.payload.Settings.EnableMidiSupport).toBe(false)
+    })
+
+    await test.step("Turn on MIDI controller support", async () => {
+      await midiSwitch.click()
+      await expect(midiSwitch).toBeChecked()
+
+      const lastCommand = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(lastCommand?.payload.Settings.EnableJoystickSupport).toBe(false)
+      expect(lastCommand?.payload.Settings.EnableMidiSupport).toBe(true)
+    })
+  })
+
   test("Controller Management - Show empty state without controllers", async ({
     controllerManagementPage,
     page,

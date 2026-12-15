@@ -1,6 +1,7 @@
 import ControllerManagementFilter, {
   ControllerTypeFilter,
 } from "@/components/controllers/ControllerManagementFilter"
+import ControllerSupportSwitches from "@/components/controllers/ControllerSupportSwitches"
 import ControllerIcon from "@/components/project/ControllerIcon"
 import { Button } from "@/components/ui/button"
 import {
@@ -66,9 +67,12 @@ const ControllerManagementDialog = () => {
               </CardDescription>
             </div>
           </div>
-          <Button variant="outline" onClick={openClassicControllerSettings}>
-            {t("ControllerManagement.OpenClassicSettings")}
-          </Button>
+          <div className="flex flex-row items-start gap-6">
+            <ControllerSupportSwitches />
+            <Button variant="outline" onClick={openClassicControllerSettings}>
+              {t("ControllerManagement.OpenClassicSettings")}
+            </Button>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="flex min-h-0 grow flex-col">

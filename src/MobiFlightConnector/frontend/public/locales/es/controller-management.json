@@ -20,6 +20,10 @@
       "Joystick": "HID",
       "Midi": "MIDI",
       "Arcaze": "Arcaze"
+    },
+    "Support": {
+      "Joystick": "Compatibilidad con controladores HID",
+      "Midi": "Compatibilidad con controladores MIDI"
     }
   }
 }
