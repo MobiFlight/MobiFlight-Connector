@@ -8,6 +8,7 @@ import {
 } from "@tabler/icons-react"
 import messageExchange from "@/lib/messageExchange"
 import { useProjectStore } from "@/stores/projectStore"
+import { useProfileTabDragStore } from "@/stores/profileTabDragStore"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import ExecutionToolbar from "../ExecutionToolbar"
@@ -21,10 +22,7 @@ import ConfirmationDialog from "@/components/ConfirmationDialog"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import ConfigWizardDialog from "@/components/wizard/ConfigWizardDialog"
 import { useDragOperation } from "@dnd-kit/react"
-import {
-  getProfileTabShiftX,
-  PROFILE_TAB_DRAG_TYPE,
-} from "@/lib/dnd/profileTab"
+import { getProfileTabShiftX } from "@/lib/dnd/profileTab"
 
 const ProjectPanel = () => {
   const SCROLL_TAB_INTO_VIEW_DELAY_MS = 1500
@@ -175,23 +173,17 @@ const ProjectPanel = () => {
   }
 
   const { dragState } = useConfigItemDragContext()
+  const tabDrag = useProfileTabDragStore((state) => state.tabDrag)
 
   // Other tabs move aside while a tab is dragged
-  const { source: dragSource, target: dragTarget } = useDragOperation()
-  // Stop shifting once the tabs are reordered on drop
-  const isTabDragActive =
-    dragSource?.type === PROFILE_TAB_DRAG_TYPE &&
-    configFiles[dragSource.data?.index] === dragSource.data?.file
-  const draggedTabIndex: number = isTabDragActive
-    ? (dragSource?.data?.index ?? -1)
-    : -1
+  const { target: dragTarget } = useDragOperation()
+  const isTabDragActive = tabDrag !== null
+  const draggedTabIndex = tabDrag?.index ?? -1
   const overTabIndex: number =
     isTabDragActive && dragTarget?.data?.type === "tab"
       ? (dragTarget.data.index ?? -1)
       : -1
-  const draggedTabWidth = isTabDragActive
-    ? (dragSource?.element?.getBoundingClientRect().width ?? 0)
-    : 0
+  const draggedTabWidth = tabDrag?.width ?? 0
 
   const discardChanges = () => {
     // Implement discard logic here

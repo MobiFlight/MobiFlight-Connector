@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils"
 import { InlineEditLabel, InlineEditLabelRef } from "../InlineEditLabel"
 import { useDraggable, useDroppable } from "@dnd-kit/react"
 import { Feedback } from "@dnd-kit/dom"
+import { RestrictToHorizontalAxis } from "@dnd-kit/abstract/modifiers"
 import ProfileTabContextMenu from "@/components/project/ProfileTab/ProfileTabContextMenu"
 import {
   PROFILE_TAB_DRAG_TYPE,
@@ -105,6 +106,8 @@ export const ProfileTab = forwardRef<HTMLDivElement, ProfileTabProps>(
         index: index,
         file: file,
       },
+      // Replaces the provider's modifiers, tabs only move sideways
+      modifiers: [RestrictToHorizontalAxis],
       // No drop animation, avoids flying back to the old slot
       plugins: [Feedback.configure({ dropAnimation: null })],
     })
