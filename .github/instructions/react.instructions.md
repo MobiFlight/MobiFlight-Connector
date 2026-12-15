@@ -93,9 +93,11 @@ Instructions for building high-quality ReactJS applications with modern patterns
 - Use `react-i18next` with `useTranslation()` hook
 - Translation keys follow dot notation: `"Namespace.Section.Key"`
 - Translation files in `public/locales/{lang}/{namespace}.json`
-- Namespaces: `translation` (default), `wizard` (config wizard, `ConfigWizard.*` keys), `settings` (settings dialog, `Settings.*` keys), `feed`
+- Namespaces: `translation` (default), `wizard` (config wizard, `ConfigWizard.*` keys), `settings` (settings dialog, `Settings.*` keys), `controller-management` (controller management view, `ControllerManagement.*` keys), `feed`
+- Universal labels shared across the app go into `translation`; feature-specific labels go into the feature namespace
 - Wizard components use `useTranslation("wizard")`; `<Trans>` needs `ns="wizard"`
 - Settings components use `useTranslation("settings")`; `<Trans>` needs `ns="settings"`
+- Controller management components use `useTranslation("controller-management")`
 - Use `t()` function for all user-visible strings
 
 ### Data Fetching & Communication

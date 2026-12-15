@@ -4,6 +4,7 @@ import { MobiFlightPage } from "./fixtures/MobiFlightPage"
 import { StartupPage } from "./fixtures/StartupPage"
 import { ConfigListPage } from "./fixtures/ConfigListPage"
 import { DashboardPage } from "./fixtures/DashboardPage"
+import { ControllerManagementPage } from "./fixtures/ControllerManagementPage"
 
 // Declare the types of your fixtures.
 type MFFixtures = {
@@ -11,6 +12,7 @@ type MFFixtures = {
   startupPage: StartupPage
   dashboardPage: DashboardPage
   configListPage: ConfigListPage
+  controllerManagementPage: ControllerManagementPage
 }
 
 export const test = base.extend<MFFixtures>({
@@ -25,6 +27,12 @@ export const test = base.extend<MFFixtures>({
   dashboardPage: async ({ page }, use) => {
     const dashboardPage = new DashboardPage(new MobiFlightPage(page))
     await use(dashboardPage)
+  },
+  controllerManagementPage: async ({ page }, use) => {
+    const controllerManagementPage = new ControllerManagementPage(
+      new MobiFlightPage(page),
+    )
+    await use(controllerManagementPage)
   },
   mobiFlightPage: async ({ page }, use) => {
     const mobiFlightPage = new MobiFlightPage(page)

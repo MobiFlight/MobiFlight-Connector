@@ -94,7 +94,12 @@ export interface IDictionary<T> {
   [Key: string]: T
 }
 
-export type ControllerType = "MobiFlight" | "Joystick" | "Midi" | "Unknown"
+export type ControllerType =
+  | "MobiFlight"
+  | "Joystick"
+  | "Midi"
+  | "Arcaze"
+  | "Unknown"
 
 export type ConfigItemType = "InputConfigItem" | "OutputConfigItem"
 

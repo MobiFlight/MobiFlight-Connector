@@ -1,0 +1,16 @@
+{
+  "ControllerManagement": {
+    "Description": "Gestiona todos los controladores conectados a MobiFlight.",
+    "List": {
+      "Label": "Controladores",
+      "Empty": "No hay controladores conectados."
+    },
+    "Type": {
+      "MobiFlight": "MobiFlight",
+      "Joystick": "Controlador HID",
+      "Midi": "Controlador MIDI",
+      "Arcaze": "Arcaze",
+      "Unknown": "Desconocido"
+    }
+  }
+}
