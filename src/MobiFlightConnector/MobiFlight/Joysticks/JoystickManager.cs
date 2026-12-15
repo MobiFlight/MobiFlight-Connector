@@ -1,5 +1,6 @@
 ﻿using HidSharp;
 using MobiFlight.BrowserMessages;
+using MobiFlight.Controllers;
 using MobiFlight.Joysticks;
 using MobiFlight.Joysticks.Cdu;
 using Newtonsoft.Json;
@@ -49,8 +50,17 @@ namespace MobiFlight
         // on each one (e.g. a Winwing CDU and a MOZA MCDU sharing the same seat path).
         readonly ICduWebsocketHub CduHub;
 
-        public JoystickManager()
+        private readonly ControllerSettingsStore _controllerSettings;
+
+        public JoystickManager() : this(ControllerSettingsStore.Default)
         {
+        }
+
+        public JoystickManager(ControllerSettingsStore controllerSettings)
+        {
+            ArgumentNullException.ThrowIfNull(controllerSettings);
+            _controllerSettings = controllerSettings;
+
             CduHub = new CduWebsocketHub(WSServer);
             PollTimer.Interval = 20;
             PollTimer.Elapsed += PollTimer_Tick;
@@ -312,15 +322,12 @@ namespace MobiFlight
             // Try to get definition by product name first, then by product ID
             return GetDefinitionByInstanceName(productName) ?? GetDefinitionByProductId(vendorId, productId);
         }
-        internal static bool IsExcludedJoystick(string joystickName, List<string> excludedJoysticks)
+        /// <summary>Adds the joystick to the exclusion list if the user disabled it. Returns true when excluded.</summary>
+        /// <param name="legacyExcludedJoysticks">Name-based exclusions of older versions, migrated on first sight.</param>
+        internal bool TryExcludeJoystick(Joystick joystick, List<string> legacyExcludedJoysticks)
         {
-            return excludedJoysticks.Contains(joystickName);
-        }
-
-        /// <summary>Adds the joystick to the exclusion list if the user excluded it. Returns true when excluded.</summary>
-        internal bool TryExcludeJoystick(Joystick joystick, List<string> settingsExcludedJoysticks)
-        {
-            if (!IsExcludedJoystick(joystick.Name, settingsExcludedJoysticks)) return false;
+            var isEnabled = _controllerSettings.RegisterDetectedController(joystick.Serial, joystick.Name, Controllers.ControllerType.Joystick, legacyExcludedJoysticks);
+            if (isEnabled) return false;
 
             Log.Instance.log($"Ignore attached joystick controller: {joystick.Name}.", LogSeverity.Info);
             ExcludedJoysticks.Add(joystick);
