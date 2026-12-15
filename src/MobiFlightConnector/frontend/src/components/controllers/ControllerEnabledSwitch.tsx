@@ -4,9 +4,11 @@ import messageExchange from "@/lib/messageExchange"
 import { Controller } from "@/types/controller"
 import { useTranslation } from "react-i18next"
 
-// Only HID and MIDI controllers can be disabled so far (issue #1694)
+// Arcaze controllers can't be disabled yet (issue #1694)
 const canBeDisabled = (controller: Controller) =>
-  ["Joystick", "Midi"].includes(getControllerType(controller.Serial))
+  ["MobiFlight", "Joystick", "Midi", "SerialPort"].includes(
+    getControllerType(controller.Serial),
+  )
 
 type ControllerEnabledSwitchProps = {
   controller: Controller

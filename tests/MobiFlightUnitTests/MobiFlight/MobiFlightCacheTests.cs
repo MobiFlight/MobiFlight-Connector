@@ -2,6 +2,7 @@
 using Moq;
 using System.Collections.Generic;
 using System.Linq;
+using MobiFlightProperties = MobiFlight.Properties;
 
 namespace MobiFlight.Tests
 {
@@ -78,6 +79,61 @@ namespace MobiFlight.Tests
         }
 
         // Testable subclass to expose internal members for testing
+        #region Ignored ports
+
+        [TestMethod]
+        [DataRow(null, "COM7", true, "COM7")]
+        [DataRow("COM3,COM9", "COM7", true, "COM3,COM7,COM9")]
+        [DataRow("COM3,COM7", "COM7", true, "COM3,COM7")]
+        [DataRow("COM3,COM7", "COM7", false, "COM3")]
+        [DataRow(" COM3, COM7 ,", "COM7", false, "COM3")]
+        [DataRow("COM3", "COM7", false, "COM3")]
+        [DataRow("COM7", "COM7", false, "")]
+        public void UpdateIgnoredPortsList_ShouldAddOrRemoveThePortOnce_WhenIgnoredChanges(string ignoredPorts, string port, bool ignored, string expected)
+        {
+            // Act
+            var result = MobiFlightCache.UpdateIgnoredPortsList(ignoredPorts, port, ignored);
+
+            // Assert
+            Assert.AreEqual(expected, result);
+        }
+
+        [TestMethod]
+        public void SetPortIgnored_ShouldActivateTheIgnoreListOnlyWhileItHasPorts_WhenPortIsNotConnected()
+        {
+            // Arrange
+            var settings = MobiFlightProperties.Settings.Default;
+            var originalIgnoreComPorts = settings.IgnoreComPorts;
+            var originalIgnoredComPortsList = settings.IgnoredComPortsList;
+            settings.IgnoreComPorts = false;
+            settings.IgnoredComPortsList = "";
+            var cache = new MobiFlightCache();
+
+            try
+            {
+                // Act
+                cache.SetPortIgnored("COM7", true);
+
+                // Assert
+                Assert.AreEqual("COM7", settings.IgnoredComPortsList);
+                Assert.IsTrue(settings.IgnoreComPorts);
+
+                // Act
+                cache.SetPortIgnored("COM7", false);
+
+                // Assert
+                Assert.AreEqual("", settings.IgnoredComPortsList);
+                Assert.IsFalse(settings.IgnoreComPorts);
+            }
+            finally
+            {
+                settings.IgnoreComPorts = originalIgnoreComPorts;
+                settings.IgnoredComPortsList = originalIgnoredComPortsList;
+            }
+        }
+
+        #endregion
+
         private class TestableMobiFlightCache : MobiFlightCache
         {
             public void AddTestModule(string serial, MobiFlightModule module)

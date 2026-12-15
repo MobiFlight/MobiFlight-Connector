@@ -1,3 +1,4 @@
+using MobiFlight.Base;
 using System;
 
 namespace MobiFlight.BrowserMessages.Incoming.Handler
@@ -20,6 +21,12 @@ namespace MobiFlight.BrowserMessages.Incoming.Handler
             var execManager = getExecManager();
             if (message is null || execManager is null) return;
 
+            if (IsSerialPortController(message.Serial))
+            {
+                UpdateSerialPortController(execManager, message);
+                return;
+            }
+
             if (!execManager.ControllerSettings.SetEnabled(message.Serial, message.Enabled))
             {
                 Log.Instance.log($"Cannot update settings of unknown controller {message.Serial}.", LogSeverity.Warn);
@@ -32,6 +39,31 @@ namespace MobiFlight.BrowserMessages.Incoming.Handler
             try
             {
                 RestartManagerOf(execManager, message.Serial);
+            }
+            catch (Exception ex)
+            {
+                Log.Instance.log($"Failed to apply settings of controller {message.Serial}: {ex.Message}", LogSeverity.Error);
+            }
+        }
+
+        // MobiFlight boards and compatible boards are disabled by ignoring their port
+        private static bool IsSerialPortController(string serial)
+        {
+            return SerialNumber.IsMobiFlightSerial(serial) || SerialNumber.IsPortSerial(serial);
+        }
+
+        private static void UpdateSerialPortController(ExecutionManager execManager, CommandUpdateControllerSettings message)
+        {
+            try
+            {
+                if (!execManager.SetSerialPortControllerEnabled(message.Serial, message.Enabled))
+                {
+                    Log.Instance.log($"Cannot find the serial port of controller {message.Serial}.", LogSeverity.Warn);
+                    return;
+                }
+
+                Properties.Settings.Default.Save();
+                Log.Instance.log($"Controller {message.Serial} {(message.Enabled ? "enabled" : "disabled")}.", LogSeverity.Info);
             }
             catch (Exception ex)
             {

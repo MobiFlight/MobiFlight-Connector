@@ -18,6 +18,16 @@ namespace MobiFlight.Base
             return PortSerialPrefix + port;
         }
 
+        public static bool IsPortSerial(string serial)
+        {
+            return !string.IsNullOrEmpty(serial) && serial.StartsWith(PortSerialPrefix);
+        }
+
+        public static string GetPort(string portSerial)
+        {
+            return IsPortSerial(portSerial) ? portSerial.Substring(PortSerialPrefix.Length) : null;
+        }
+
         public static string ExtractSerial(String s)
         {
             string[] serialSeparator = { SerialSeparator };

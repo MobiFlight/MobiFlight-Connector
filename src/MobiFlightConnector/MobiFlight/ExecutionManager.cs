@@ -424,6 +424,24 @@ namespace MobiFlight
                 .ToList();
         }
 
+        /// <summary>
+        /// Enables or disables a MobiFlight board or a compatible board by ignoring its port,
+        /// like "Ignore COM port" in the classic MobiFlight settings (issue #1694)
+        /// </summary>
+        /// <returns><see langword="false"/> if the port of the controller is unknown.</returns>
+        public virtual bool SetSerialPortControllerEnabled(string serial, bool enabled)
+        {
+            var port = SerialNumber.IsPortSerial(serial)
+                ? SerialNumber.GetPort(serial)
+                : mobiFlightCache.GetModuleBySerial(serial)?.Port;
+
+            if (string.IsNullOrEmpty(port)) return false;
+
+            mobiFlightCache.SetPortIgnored(port, !enabled);
+            PublishConnectedDevices();
+            return true;
+        }
+
         private void FrontendUpdateTimer_Execute(object sender, EventArgs e)
         {
             if (!updateFrontend) return;

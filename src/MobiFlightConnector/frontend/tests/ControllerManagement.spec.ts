@@ -281,8 +281,30 @@ test.describe("Controller Management", () => {
       await expect(enableSwitch("X-TOUCH MINI")).toBeChecked()
     })
 
-    await test.step("MobiFlight controllers have no switch yet", async () => {
-      await expect(enableSwitch("ProtoBoard-v2")).toHaveCount(0)
+    await test.step("Disable a MobiFlight controller", async () => {
+      await expect(enableSwitch("ProtoBoard-v2")).toBeChecked()
+      await enableSwitch("ProtoBoard-v2").click()
+
+      const lastCommand = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(lastCommand?.payload).toEqual({
+        Serial: "SN-5FC-1CF",
+        Enabled: false,
+      })
+    })
+
+    await test.step("Enable an ignored port", async () => {
+      await expect(enableSwitch("Arduino Pro Micro")).not.toBeChecked()
+      await enableSwitch("Arduino Pro Micro").click()
+
+      const lastCommand = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(lastCommand?.payload).toEqual({
+        Serial: "PORT-COM7",
+        Enabled: true,
+      })
+    })
+
+    await test.step("Arcaze controllers have no switch yet", async () => {
+      await expect(enableSwitch("Throttle B")).toHaveCount(0)
     })
   })
 

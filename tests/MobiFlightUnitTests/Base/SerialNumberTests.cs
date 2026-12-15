@@ -126,6 +126,35 @@ namespace MobiFlight.Base.Tests
             Assert.IsTrue(result);
         }
 
+        [TestMethod]
+        [DataRow("PORT-COM7", true)]
+        [DataRow("SN-b44-4c5", false)]
+        [DataRow("COM7", false)]
+        [DataRow("", false)]
+        [DataRow(null, false)]
+        public void IsPortSerial_ShouldOnlyMatchThePortPrefix(string serial, bool expected)
+        {
+            // Act
+            var result = SerialNumber.IsPortSerial(serial);
+
+            // Assert
+            Assert.AreEqual(expected, result);
+        }
+
+        [TestMethod]
+        public void GetPort_ShouldReturnThePortOfAPortSerial()
+        {
+            // Arrange
+            var serial = SerialNumber.CreatePortSerial("COM7");
+
+            // Act
+            var port = SerialNumber.GetPort(serial);
+
+            // Assert
+            Assert.AreEqual("COM7", port);
+            Assert.IsNull(SerialNumber.GetPort("SN-b44-4c5"));
+        }
+
         [TestMethod()]
         public void IsMidiBoardSerialTest()
         {
