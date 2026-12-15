@@ -92,6 +92,6 @@
     "vitest": "^5.1.1"
   },
   "optionalDependencies": {
-    "@rolldown/binding-win32-x64-msvc": "^1.2.8"
+    "@rolldown/binding-win32-x64-msvc": "^1.5.0"
   }
 }
