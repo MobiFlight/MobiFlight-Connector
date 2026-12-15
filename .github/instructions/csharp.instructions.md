@@ -11,7 +11,8 @@ applyTo: '**/*.cs'
 - Prefer modern syntax in new and touched code: collection expressions (`[]`, `[.. a, .. b]`), switch expressions, pattern matching, primary constructors, records for immutable data.
 - Do not rewrite untouched code just to modernize its syntax.
 - Nullable reference types are enabled only in some projects (e.g. Moza, WwFcu); follow each project's `.csproj` setting.
-- Follow the naming and formatting of the surrounding file (PascalCase, `_camelCase` private fields, `I` interface prefix, K&R braces, 4 spaces).
+- Follow the naming and formatting of the surrounding file (PascalCase, `I` interface prefix, K&R braces, 4 spaces).
+- Private fields: camelCase without prefix (Microsoft naming guidelines); use `this.` when a constructor parameter has the same name.
 
 ## General Instructions
 - Make only high confidence suggestions when reviewing code changes.
