@@ -31,6 +31,9 @@
       "Selected": "{{items}} selected",
       "Clear": "Clear filters",
       "NoResultsFound": "No results found."
+    },
+    "Filter": {
+      "All": "All"
     }
   },
   "MainMenu": {

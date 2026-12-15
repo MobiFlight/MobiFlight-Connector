@@ -43,6 +43,76 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Filter controllers by name", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.mobiFlightPage.initWithConnectedControllers()
+
+    const searchInput = page.getByRole("textbox", {
+      name: "Search controllers...",
+    })
+    const items = controllerManagementPage.getControllerItems()
+
+    await test.step("Matching is case-insensitive and partial", async () => {
+      await searchInput.fill("throttle")
+      await expect(items).toHaveText([/Bravo Throttle Quadrant/, /Throttle B/])
+    })
+
+    await test.step("Show a hint when nothing matches", async () => {
+      await searchInput.fill("does not exist")
+      await expect(items).toHaveCount(0)
+      await expect(
+        page.getByText("No controllers match your filter."),
+      ).toBeVisible()
+    })
+
+    await test.step("Clearing the search shows all controllers", async () => {
+      await searchInput.fill("")
+      await expect(items).toHaveCount(7)
+    })
+  })
+
+  test("Controller Management - Filter controllers by type", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.mobiFlightPage.initWithConnectedControllers()
+
+    const items = controllerManagementPage.getControllerItems()
+    const filterButton = (name: string) =>
+      page.getByRole("button", { name, exact: true })
+
+    await test.step("All is active by default", async () => {
+      await expect(filterButton("All")).toHaveAttribute("aria-pressed", "true")
+      await expect(items).toHaveCount(7)
+    })
+
+    await test.step("Types without controllers are disabled", async () => {
+      await expect(filterButton("MIDI")).toBeDisabled()
+    })
+
+    await test.step("Show only MobiFlight controllers", async () => {
+      await filterButton("MobiFlight").click()
+      await expect(items).toHaveText([/miniCOCKPIT miniFCU/, /ProtoBoard-v2/])
+    })
+
+    await test.step("Show only HID controllers", async () => {
+      await filterButton("HID").click()
+      await expect(items).toHaveCount(4)
+      await expect(items.filter({ hasText: "ProtoBoard-v2" })).toHaveCount(0)
+    })
+
+    await test.step("Combine type filter with search", async () => {
+      await page
+        .getByRole("textbox", { name: "Search controllers..." })
+        .fill("throttle")
+      await expect(items).toHaveText([/Bravo Throttle Quadrant/])
+    })
+  })
+
   test("Controller Management - Show empty state without controllers", async ({
     controllerManagementPage,
     page,

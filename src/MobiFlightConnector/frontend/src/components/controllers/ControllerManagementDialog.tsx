@@ -1,3 +1,6 @@
+import ControllerManagementFilter, {
+  ControllerTypeFilter,
+} from "@/components/controllers/ControllerManagementFilter"
 import ControllerIcon from "@/components/project/ControllerIcon"
 import {
   Card,
@@ -9,15 +12,25 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { getControllerType } from "@/lib/controller"
 import { useControllerStore } from "@/stores/controllerStore"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
 const ControllerManagementDialog = () => {
   const { t } = useTranslation("controller-management")
   const controllers = useControllerStore((state) => state.controllers)
 
-  const sortedControllers = [...controllers].sort((a, b) =>
-    a.Name.localeCompare(b.Name),
-  )
+  const [activeType, setActiveType] = useState<ControllerTypeFilter>("all")
+  const [searchText, setSearchText] = useState("")
+
+  const availableTypes = controllers.map((c) => getControllerType(c.Serial))
+  const normalizedSearchText = searchText.trim().toLowerCase()
+
+  const filteredControllers = controllers
+    .filter(
+      (c) => activeType === "all" || getControllerType(c.Serial) === activeType,
+    )
+    .filter((c) => c.Name.toLowerCase().includes(normalizedSearchText))
+    .sort((a, b) => a.Name.localeCompare(b.Name))
 
   return (
     <Card
@@ -35,9 +48,20 @@ const ControllerManagementDialog = () => {
         </div>
       </CardHeader>
       <CardContent className="flex min-h-0 grow flex-col">
-        {sortedControllers.length === 0 ? (
+        <ControllerManagementFilter
+          availableTypes={availableTypes}
+          activeType={activeType}
+          onTypeChange={setActiveType}
+          searchText={searchText}
+          onSearchTextChange={setSearchText}
+        />
+        {controllers.length === 0 ? (
           <p className="text-muted-foreground">
             {t("ControllerManagement.List.Empty")}
+          </p>
+        ) : filteredControllers.length === 0 ? (
+          <p className="text-muted-foreground">
+            {t("ControllerManagement.List.NoMatch")}
           </p>
         ) : (
           <ScrollArea className="min-h-0 grow">
@@ -45,12 +69,15 @@ const ControllerManagementDialog = () => {
               className="flex flex-col gap-2 pr-3"
               aria-label={t("ControllerManagement.List.Label")}
             >
-              {sortedControllers.map((controller) => (
+              {filteredControllers.map((controller) => (
                 <li
                   key={controller.Serial}
                   className="border-border bg-card flex flex-row items-center gap-4 rounded-md border p-3"
                 >
-                  <ControllerIcon controller={controller} className="h-12 w-12" />
+                  <ControllerIcon
+                    controller={controller}
+                    className="h-12 w-12"
+                  />
                   <span className="grow truncate font-semibold">
                     {controller.Name}
                   </span>

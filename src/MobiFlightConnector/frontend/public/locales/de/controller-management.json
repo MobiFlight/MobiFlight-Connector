@@ -3,7 +3,8 @@
     "Description": "Verwalte alle mit MobiFlight verbundenen Controller.",
     "List": {
       "Label": "Controller",
-      "Empty": "Keine Controller verbunden."
+      "Empty": "Keine Controller verbunden.",
+      "NoMatch": "Keine Controller entsprechen deinem Filter."
     },
     "Type": {
       "MobiFlight": "MobiFlight",
@@ -11,6 +12,13 @@
       "Midi": "MIDI-Controller",
       "Arcaze": "Arcaze",
       "Unknown": "Unbekannt"
+    },
+    "Filter": {
+      "SearchPlaceholder": "Controller suchen...",
+      "MobiFlight": "MobiFlight",
+      "Joystick": "HID",
+      "Midi": "MIDI",
+      "Arcaze": "Arcaze"
     }
   }
 }
