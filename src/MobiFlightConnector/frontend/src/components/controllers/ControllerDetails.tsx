@@ -118,17 +118,22 @@ const ControllerDetails = () => {
     ),
   ].join(" · ")
 
+  const controllerType = getControllerType(controller.Serial)
   const metaInfo = [
     {
       label: t("ControllerManagement.Details.Type"),
-      value: t(
-        `ControllerManagement.Type.${getControllerType(controller.Serial)}`,
-      ),
+      value: t(`ControllerManagement.Type.${controllerType}`),
     },
-    {
-      label: t("ControllerManagement.Details.Serial"),
-      value: controller.Serial,
-    },
+    // Serial ports without MobiFlight firmware have no serial of their own
+    controllerType === "SerialPort"
+      ? {
+          label: t("ControllerManagement.Details.Port"),
+          value: controller.Port,
+        }
+      : {
+          label: t("ControllerManagement.Details.Serial"),
+          value: controller.Serial,
+        },
     { label: t("ControllerManagement.Details.Status"), value: status },
     {
       label: t("ControllerManagement.Details.Devices"),

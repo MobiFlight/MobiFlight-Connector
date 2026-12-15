@@ -7,6 +7,7 @@ import {
   IconDeviceGamepad2,
   IconPiano,
   IconQuestionMark,
+  IconUsb,
 } from "@tabler/icons-react"
 import { HtmlHTMLAttributes } from "react"
 import { useTranslation } from "react-i18next"
@@ -59,6 +60,9 @@ const ControllerIcons = {
   },
   arcaze: {
     generic: IconArcaze,
+  },
+  serialport: {
+    generic: IconUsb,
   },
 }
 

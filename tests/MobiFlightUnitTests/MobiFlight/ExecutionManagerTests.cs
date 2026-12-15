@@ -3009,6 +3009,43 @@ namespace MobiFlight.Tests
             Assert.IsEmpty(controllers.Where(c => c.Connected == false));
         }
 
+        [TestMethod]
+        public void CreatePortControllers_ShouldListCompatibleAndIgnoredPorts_WhenTheyHaveNoMobiFlightFirmware()
+        {
+            // Arrange
+            List<MobiFlightModuleInfo> detectedModules =
+            [
+                new() { Port = "COM3", Type = "Arduino Mega 2560", Name = "Arduino Mega 2560", Board = CreateBoard("Arduino Mega 2560") },
+                new() { Port = "COM7", Type = MobiFlightModule.TYPE_IGNORED, Name = "Ignored Device at Port COM7", Board = CreateBoard("Arduino Pro Micro") },
+                new() { Port = "COM4", Type = "MobiFlight Mega", Name = "My Board", Serial = "SN-1", Version = "2.5.0" },
+                new() { Port = "COM5", Type = MobiFlightModule.TYPE_BUSYPORT, Name = "Controller in use by other app" },
+                new() { Port = "E:\\", Type = "Raspberry Pi Pico", Name = "Raspberry Pi Pico" },
+            ];
+
+            // Act
+            var controllers = ExecutionManager.CreatePortControllers(detectedModules);
+
+            // Assert
+            Assert.HasCount(2, controllers);
+
+            var compatible = controllers.Single(c => c.Serial == "PORT-COM3");
+            Assert.AreEqual("Arduino Mega 2560", compatible.Name);
+            Assert.AreEqual("COM3", compatible.Port);
+            Assert.IsTrue(compatible.Connected);
+            Assert.IsTrue(compatible.Enabled);
+
+            var ignored = controllers.Single(c => c.Serial == "PORT-COM7");
+            Assert.AreEqual("Arduino Pro Micro", ignored.Name);
+            Assert.AreEqual("COM7", ignored.Port);
+            Assert.IsTrue(ignored.Connected);
+            Assert.IsFalse(ignored.Enabled);
+        }
+
+        private static Board CreateBoard(string friendlyName)
+        {
+            return new Board { Info = new Info { FriendlyName = friendlyName } };
+        }
+
         #endregion
     }
 }

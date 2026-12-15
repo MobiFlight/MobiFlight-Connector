@@ -12,6 +12,7 @@
       "Joystick": "Controlador HID",
       "Midi": "Controlador MIDI",
       "Arcaze": "Arcaze",
+      "SerialPort": "Controlador compatible",
       "Unknown": "Desconocido"
     },
     "Filter": {
@@ -36,6 +37,7 @@
       "Label": "Detalles",
       "Type": "Tipo",
       "Serial": "Número de serie",
+      "Port": "Puerto",
       "Status": "Estado",
       "Devices": "Dispositivos",
       "NotFound": "Controlador no encontrado",

@@ -99,6 +99,7 @@ export type ControllerType =
   | "Joystick"
   | "Midi"
   | "Arcaze"
+  | "SerialPort"
   | "Unknown"
 
 export type ConfigItemType = "InputConfigItem" | "OutputConfigItem"

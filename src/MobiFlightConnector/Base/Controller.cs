@@ -40,6 +40,13 @@ namespace MobiFlight.Base
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public bool? Enabled { get; set; }
 
+        /// <summary>
+        /// The serial port of a compatible board without MobiFlight firmware. Only set for the controller list, never persisted.
+        /// </summary>
+        [JsonIgnoreWhenPersistedToFile]
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string Port { get; set; }
+
         public Controller() {}
 
         public Controller(Controller other)

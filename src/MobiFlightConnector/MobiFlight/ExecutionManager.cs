@@ -388,6 +388,9 @@ namespace MobiFlight
                 .Select(c => new Controller { Name = c.Name, Serial = c.Serial, Connected = true, Enabled = false })
                 .ToList();
 
+            // Serial ports without MobiFlight firmware, including ignored ports (issue #1694)
+            excludedControllers.AddRange(CreatePortControllers(mobiFlightCache.GetDetectedCompatibleModules().ToList()));
+
             // Seen before but currently not detected (issue #1694)
             var detectedSerials = connectedControllers.Concat(excludedControllers).Select(c => c.Serial).ToHashSet();
             var disconnectedControllers = ControllerSettings.GetAll()
@@ -397,6 +400,28 @@ namespace MobiFlight
             List<Controller> controllers = [.. connectedControllers, .. excludedControllers, .. disconnectedControllers];
 
             MessageExchange.Instance.Publish(new ConnectedControllers() { Controllers = controllers });
+        }
+
+        /// <summary>
+        /// Creates the controller list entries for compatible boards without MobiFlight firmware and for ignored ports.
+        /// They have no serial yet, so the port identifies them.
+        /// </summary>
+        internal static List<Controller> CreatePortControllers(IEnumerable<MobiFlightModuleInfo> detectedModules)
+        {
+            return detectedModules
+                .Where(m => !m.HasMfFirmware()
+                            && m.Type != MobiFlightModule.TYPE_BUSYPORT
+                            // USB drives, e.g. a board in bootloader mode, have no COM port
+                            && (m.Port?.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ?? false))
+                .Select(m => new Controller
+                {
+                    Name = m.Board?.Info?.FriendlyName ?? m.Name,
+                    Serial = SerialNumber.CreatePortSerial(m.Port),
+                    Port = m.Port,
+                    Connected = true,
+                    Enabled = m.Type != MobiFlightModule.TYPE_IGNORED
+                })
+                .ToList();
         }
 
         private void FrontendUpdateTimer_Execute(object sender, EventArgs e)

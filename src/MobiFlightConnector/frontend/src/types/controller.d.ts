@@ -20,6 +20,8 @@ export type Controller = {
   Connected?: boolean
   /** Only set in the controller list; undefined means enabled */
   Enabled?: boolean
+  /** Only set in the controller list, for serial ports without MobiFlight firmware */
+  Port?: string
   Serial: string
   ImageUrl: string | null
   certified: boolean

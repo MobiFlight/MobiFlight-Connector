@@ -213,7 +213,7 @@ namespace MobiFlight
             var ignoredPort = new MobiFlightModuleInfo()
             {
                 Port = portDetails.Name,
-                Type = "Ignored",
+                Type = MobiFlightModule.TYPE_IGNORED,
                 Name = $"Ignored Device at Port {portDetails.Name}",
                 Board = portDetails.Board,
                 HardwareId = portDetails.HardwareId
@@ -366,8 +366,8 @@ namespace MobiFlight
 
             AvailableComModules.Sort(
                 (item1, item2) => {
-                    if (item1.Type == "Ignored" && item2.Type != "Ignored") return 1;
-                    if (item1.Type != "Ignored" && item2.Type == "Ignored") return -1;
+                    if (item1.Type == MobiFlightModule.TYPE_IGNORED && item2.Type != MobiFlightModule.TYPE_IGNORED) return 1;
+                    if (item1.Type != MobiFlightModule.TYPE_IGNORED && item2.Type == MobiFlightModule.TYPE_IGNORED) return -1;
                     return item1.Name.CompareTo(item2.Name);
                 });
             return AvailableComModules;

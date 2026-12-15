@@ -210,7 +210,7 @@ test.describe("Controller Management", () => {
     await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
 
     const items = controllerManagementPage.getControllerItems()
-    await expect(items).toHaveCount(9)
+    await expect(items).toHaveCount(11)
 
     await test.step("Mark a disabled controller", async () => {
       const disabled = items.filter({ hasText: "BU0836 Interface" })
@@ -228,6 +228,17 @@ test.describe("Controller Management", () => {
       const regular = items.filter({ hasText: "ProtoBoard-v2" })
       await expect(regular).not.toContainText("Disabled")
       await expect(regular).not.toContainText("Disconnected")
+    })
+
+    await test.step("Show serial ports without MobiFlight firmware with their port", async () => {
+      const compatible = items.filter({ hasText: "Arduino Mega 2560" })
+      await expect(compatible).toContainText("COM3")
+      await expect(compatible).toContainText("Compatible controller")
+      await expect(compatible).not.toContainText("Disabled")
+
+      const ignored = items.filter({ hasText: "Arduino Pro Micro" })
+      await expect(ignored).toContainText("COM7")
+      await expect(ignored).toContainText("Disabled")
     })
   })
 
@@ -397,6 +408,32 @@ test.describe("Controller Management", () => {
         .getDevicesSection()
         .getByText("Connect the controller to see its devices."),
     ).toBeVisible()
+  })
+
+  test("Controller Management - Details of a serial port show its port instead of a serial", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoDetailsPage("PORT-COM7")
+    await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+
+    await expect(
+      page.getByRole("heading", { name: "Arduino Pro Micro" }),
+    ).toBeVisible()
+
+    const details = controllerManagementPage.getDetailsSection()
+    await expect(details.getByRole("term")).toHaveText([
+      "Type",
+      "Port",
+      "Status",
+      "Devices",
+    ])
+    await expect(details.getByRole("definition")).toHaveText([
+      "Compatible controller",
+      "COM7",
+      "Connected · Disabled",
+      "0",
+    ])
   })
 
   test("Controller Management - Details of an unknown controller show a hint", async ({

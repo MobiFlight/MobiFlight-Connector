@@ -15,7 +15,10 @@ export class ControllerManagementPage {
     })
   }
 
-  /** Publishes the test controllers plus one disabled and one disconnected controller */
+  /**
+   * Publishes the test controllers plus one disabled and one disconnected controller,
+   * one compatible board without MobiFlight firmware and one ignored port
+   */
   async initWithDisabledAndDisconnectedControllers() {
     const controllers: Partial<Controller>[] = [
       ...(connectedControllers as Partial<Controller>[]),
@@ -31,6 +34,22 @@ export class ControllerManagementPage {
         Serial: "MI-disconnected-1",
         Connected: false,
         Enabled: true,
+        Devices: [],
+      },
+      {
+        Name: "Arduino Mega 2560",
+        Serial: "PORT-COM3",
+        Port: "COM3",
+        Connected: true,
+        Enabled: true,
+        Devices: [],
+      },
+      {
+        Name: "Arduino Pro Micro",
+        Serial: "PORT-COM7",
+        Port: "COM7",
+        Connected: true,
+        Enabled: false,
         Devices: [],
       },
     ]

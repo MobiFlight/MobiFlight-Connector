@@ -138,6 +138,11 @@ const ControllerManagementDialog = () => {
                         {t("ControllerManagement.Status.Disabled")}
                       </Badge>
                     )}
+                    {controller.Port && (
+                      <span className="text-muted-foreground text-sm">
+                        {controller.Port}
+                      </span>
+                    )}
                     <span className="text-muted-foreground text-sm">
                       {t(
                         `ControllerManagement.Type.${getControllerType(controller.Serial)}`,
