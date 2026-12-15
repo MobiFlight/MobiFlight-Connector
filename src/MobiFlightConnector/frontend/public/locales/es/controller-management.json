@@ -27,8 +27,23 @@
     },
     "Status": {
       "Disconnected": "Desconectado",
-      "Disabled": "Desactivado"
+      "Disabled": "Desactivado",
+      "Connected": "Conectado",
+      "Enabled": "Activado"
     },
-    "EnableController": "Activar {{name}}"
+    "EnableController": "Activar {{name}}",
+    "Details": {
+      "Label": "Detalles",
+      "Type": "Tipo",
+      "Serial": "Número de serie",
+      "Status": "Estado",
+      "Devices": "Dispositivos",
+      "NotFound": "Controlador no encontrado",
+      "NotFoundHint": "Este controlador nunca se ha conectado a MobiFlight."
+    },
+    "Devices": {
+      "Disconnected": "Conecta el controlador para ver sus dispositivos.",
+      "Empty": "Este controlador no tiene dispositivos."
+    }
   }
 }

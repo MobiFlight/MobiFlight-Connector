@@ -293,6 +293,105 @@ test.describe("Controller Management", () => {
     ).toBeVisible()
   })
 
+  test("Controller Management - Details show meta info and devices of a controller", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.mobiFlightPage.initWithConnectedControllers()
+
+    await test.step("Open the details from the list", async () => {
+      await page.getByRole("link", { name: "Bravo Throttle Quadrant" }).click()
+
+      await expect(page).toHaveURL(/\/controllers\/JS-87654321$/)
+      await expect(
+        page.getByRole("heading", { name: "Bravo Throttle Quadrant" }),
+      ).toBeVisible()
+      await expect(
+        page.getByRole("switch", { name: "Enable Bravo Throttle Quadrant" }),
+      ).toBeChecked()
+    })
+
+    await test.step("Show the meta info", async () => {
+      const details = controllerManagementPage.getDetailsSection()
+      await expect(details.getByRole("term")).toHaveText([
+        "Type",
+        "Serial",
+        "Status",
+        "Devices",
+      ])
+      await expect(details.getByRole("definition")).toHaveText([
+        "HID controller",
+        "JS-87654321",
+        "Connected · Enabled",
+        "7",
+      ])
+    })
+
+    await test.step("List the devices grouped by type, inputs first", async () => {
+      await expect(
+        controllerManagementPage.getDevicesSection().getByRole("heading", {
+          level: 4,
+        }),
+      ).toHaveText(["Button (5)", "Output (1)", "LCD Display (1)"])
+      await expect(
+        controllerManagementPage.getDeviceList("Button").getByRole("listitem"),
+      ).toHaveText([
+        "Button 1",
+        "Mode - ALT",
+        "Button 12",
+        "Button 2",
+        "Button 11",
+      ])
+      await expect(
+        controllerManagementPage
+          .getDeviceList("LCD Display")
+          .getByRole("listitem"),
+      ).toHaveText(["AP Display - HDG"])
+    })
+
+    await test.step("Go back to the list", async () => {
+      await page.getByRole("button", { name: "Go back" }).click()
+
+      await expect(page).toHaveURL(/\/controllers$/)
+      await expect(controllerManagementPage.getControllerList()).toBeVisible()
+    })
+  })
+
+  test("Controller Management - Details of a disconnected controller show a hint instead of devices", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoDetailsPage("MI-disconnected-1")
+    await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+
+    await expect(
+      page.getByRole("heading", { name: "X-TOUCH MINI" }),
+    ).toBeVisible()
+    await expect(
+      controllerManagementPage.getDetailsSection().getByRole("definition"),
+    ).toContainText(["MIDI controller", "Disconnected · Enabled"])
+    await expect(
+      controllerManagementPage
+        .getDevicesSection()
+        .getByText("Connect the controller to see its devices."),
+    ).toBeVisible()
+  })
+
+  test("Controller Management - Details of an unknown controller show a hint", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoDetailsPage("SN-unknown")
+
+    await expect(
+      page.getByRole("heading", { name: "Controller not found" }),
+    ).toBeVisible()
+    await expect(
+      page.getByText("This controller has never been connected to MobiFlight."),
+    ).toBeVisible()
+  })
+
   test("Controller Management - Show empty state without controllers", async ({
     controllerManagementPage,
     page,

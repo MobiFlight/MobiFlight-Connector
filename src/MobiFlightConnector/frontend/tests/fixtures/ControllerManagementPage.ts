@@ -47,4 +47,27 @@ export class ControllerManagementPage {
   getControllerItems() {
     return this.getControllerList().getByRole("listitem")
   }
+
+  async gotoDetailsPage(serial: string) {
+    await this.mobiFlightPage.page.goto(
+      `${this.getPageUrl()}/${encodeURIComponent(serial)}`,
+      { waitUntil: "networkidle" },
+    )
+  }
+
+  getDetailsSection() {
+    return this.mobiFlightPage.page.getByRole("region", { name: "Details" })
+  }
+
+  getDevicesSection() {
+    return this.mobiFlightPage.page.getByRole("region", { name: "Devices" })
+  }
+
+  /** The devices of one type, e.g. "Button" or "LCD Display" */
+  getDeviceList(typeLabel: string) {
+    return this.getDevicesSection().getByRole("list", {
+      name: typeLabel,
+      exact: true,
+    })
+  }
 }

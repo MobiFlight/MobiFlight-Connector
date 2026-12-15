@@ -1,6 +1,8 @@
 import ControllerManagementFilter, {
   ControllerTypeFilter,
 } from "@/components/controllers/ControllerManagementFilter"
+import ControllerDetails from "@/components/controllers/ControllerDetails"
+import ControllerEnabledSwitch from "@/components/controllers/ControllerEnabledSwitch"
 import ControllerSupportSwitches from "@/components/controllers/ControllerSupportSwitches"
 import ControllerIcon from "@/components/project/ControllerIcon"
 import { Badge } from "@/components/ui/badge"
@@ -13,35 +15,20 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Switch } from "@/components/ui/switch"
 import { getControllerType } from "@/lib/controller"
-import { Controller } from "@/types/controller"
 import { cn } from "@/lib/utils"
 import messageExchange from "@/lib/messageExchange"
 import { useControllerStore } from "@/stores/controllerStore"
 import { IconChevronLeft } from "@tabler/icons-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useNavigate } from "react-router"
+import { Link, useNavigate, useParams } from "react-router"
 
 const ControllerManagementDialog = () => {
   const { t } = useTranslation("controller-management")
   const controllers = useControllerStore((state) => state.allControllers)
   const navigate = useNavigate()
-
-  const updateControllerEnabled = (
-    controller: Controller,
-    enabled: boolean,
-  ) => {
-    messageExchange.publish({
-      key: "CommandUpdateControllerSettings",
-      payload: { Serial: controller.Serial, Enabled: enabled },
-    })
-  }
-
-  // Only HID and MIDI controllers can be disabled so far (issue #1694)
-  const canBeDisabled = (controller: Controller) =>
-    ["Joystick", "Midi"].includes(getControllerType(controller.Serial))
+  const { serial } = useParams()
 
   // Temporary until all controller settings are migrated (issue #1694)
   const openClassicControllerSettings = () => {
@@ -63,6 +50,14 @@ const ControllerManagementDialog = () => {
     )
     .filter((c) => c.Name.toLowerCase().includes(normalizedSearchText))
     .sort((a, b) => a.Name.localeCompare(b.Name))
+
+  if (serial) {
+    return (
+      <ControllerDetails
+        controller={controllers.find((c) => c.Serial === serial)}
+      />
+    )
+  }
 
   return (
     <Card
@@ -118,7 +113,7 @@ const ControllerManagementDialog = () => {
               {filteredControllers.map((controller) => (
                 <li
                   key={controller.Serial}
-                  className="border-border bg-card flex flex-row items-center gap-4 rounded-md border p-3"
+                  className="border-border bg-card hover:bg-accent relative flex flex-row items-center gap-4 rounded-md border p-3"
                 >
                   <ControllerIcon
                     controller={controller}
@@ -127,9 +122,13 @@ const ControllerManagementDialog = () => {
                       controller.Connected === false && "opacity-60",
                     )}
                   />
-                  <span className="grow truncate font-semibold">
+                  {/* The link covers the whole row; the switch sits above it */}
+                  <Link
+                    to={`/controllers/${encodeURIComponent(controller.Serial)}`}
+                    className="grow truncate font-semibold after:absolute after:inset-0"
+                  >
                     {controller.Name}
-                  </span>
+                  </Link>
                   {controller.Connected === false && (
                     <Badge variant="outline">
                       {t("ControllerManagement.Status.Disconnected")}
@@ -145,18 +144,8 @@ const ControllerManagementDialog = () => {
                       `ControllerManagement.Type.${getControllerType(controller.Serial)}`,
                     )}
                   </span>
-                  <div className="flex w-10 justify-end">
-                    {canBeDisabled(controller) && (
-                      <Switch
-                        checked={controller.Enabled !== false}
-                        aria-label={t("ControllerManagement.EnableController", {
-                          name: controller.Name,
-                        })}
-                        onCheckedChange={(checked) =>
-                          updateControllerEnabled(controller, checked)
-                        }
-                      />
-                    )}
+                  <div className="relative flex w-10 justify-end">
+                    <ControllerEnabledSwitch controller={controller} />
                   </div>
                 </li>
               ))}
