@@ -3,6 +3,7 @@ using MobiFlight.Base;
 using MobiFlight.BrowserMessages;
 using MobiFlight.BrowserMessages.Incoming;
 using MobiFlight.BrowserMessages.Outgoing;
+using MobiFlight.Controllers;
 using MobiFlight.Execution;
 using MobiFlight.FSUIPC;
 using MobiFlight.InputConfig;
@@ -2964,5 +2965,50 @@ namespace MobiFlight.Tests
             Assert.IsFalse(history.CanUndo);
             Assert.HasCount(0, history.History);
         }
+
+        #region PublishConnectedDevices
+
+        [TestMethod]
+        public void PublishConnectedDevices_ShouldListKnownControllersAsDisconnected_WhenTheyAreNotDetected()
+        {
+            // Arrange
+            var json = "{}";
+            var store = new ControllerSettingsStore(() => json, updated => json = updated);
+            store.RegisterDetectedController("JS-1", "Alpha Flight Controls", ControllerType.Joystick, []);
+            store.RegisterDetectedController("MI-1", "X-TOUCH MINI", ControllerType.Midi, []);
+            store.SetEnabled("MI-1", false);
+            _executionManager.ControllerSettings = store;
+
+            // Act
+            _executionManager.PublishConnectedDevices();
+
+            // Assert
+            var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
+            var joystick = controllers.Single(c => c.Serial == "JS-1");
+            Assert.AreEqual("Alpha Flight Controls", joystick.Name);
+            Assert.IsFalse(joystick.Connected);
+            Assert.IsTrue(joystick.Enabled);
+
+            var midiBoard = controllers.Single(c => c.Serial == "MI-1");
+            Assert.IsFalse(midiBoard.Connected);
+            Assert.IsFalse(midiBoard.Enabled);
+        }
+
+        [TestMethod]
+        public void PublishConnectedDevices_ShouldListNoDisconnectedControllers_WhenNoneWereSeenBefore()
+        {
+            // Arrange
+            var json = "{}";
+            _executionManager.ControllerSettings = new ControllerSettingsStore(() => json, updated => json = updated);
+
+            // Act
+            _executionManager.PublishConnectedDevices();
+
+            // Assert
+            var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
+            Assert.IsEmpty(controllers.Where(c => c.Connected == false));
+        }
+
+        #endregion
     }
 }

@@ -24,6 +24,10 @@
     "Support": {
       "Joystick": "Compatibilidad con controladores HID",
       "Midi": "Compatibilidad con controladores MIDI"
+    },
+    "Status": {
+      "Disconnected": "Desconectado",
+      "Disabled": "Desactivado"
     }
   }
 }

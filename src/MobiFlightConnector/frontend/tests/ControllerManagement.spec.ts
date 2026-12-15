@@ -203,6 +203,52 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Show disabled and disconnected controllers", async ({
+    controllerManagementPage,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+
+    const items = controllerManagementPage.getControllerItems()
+    await expect(items).toHaveCount(9)
+
+    await test.step("Mark a disabled controller", async () => {
+      const disabled = items.filter({ hasText: "BU0836 Interface" })
+      await expect(disabled).toContainText("Disabled")
+      await expect(disabled).not.toContainText("Disconnected")
+    })
+
+    await test.step("Mark a disconnected controller", async () => {
+      const disconnected = items.filter({ hasText: "X-TOUCH MINI" })
+      await expect(disconnected).toContainText("Disconnected")
+      await expect(disconnected).not.toContainText("Disabled")
+    })
+
+    await test.step("Connected and enabled controllers have no status", async () => {
+      const regular = items.filter({ hasText: "ProtoBoard-v2" })
+      await expect(regular).not.toContainText("Disabled")
+      await expect(regular).not.toContainText("Disconnected")
+    })
+  })
+
+  test("Controller Management - Disabled and disconnected controllers are not offered for configs", async ({
+    configListPage,
+    controllerManagementPage,
+    page,
+  }) => {
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+    await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+
+    await configListPage.mobiFlightPage.openControllerBindingsDialog()
+
+    await expect(
+      page
+        .getByRole("dialog", { name: "Controller Bindings" })
+        .getByText("7 Controllers connected to PC"),
+    ).toBeVisible()
+  })
+
   test("Controller Management - Show empty state without controllers", async ({
     controllerManagementPage,
     page,

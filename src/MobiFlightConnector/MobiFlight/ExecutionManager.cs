@@ -134,6 +134,11 @@ namespace MobiFlight
 #endif
         readonly JoystickManager joystickManager = new JoystickManager();
         readonly MidiBoardManager midiBoardManager = new MidiBoardManager();
+
+        /// <summary>
+        /// Source of controllers seen before; replaceable in unit tests.
+        /// </summary>
+        internal ControllerSettingsStore ControllerSettings { get; set; } = ControllerSettingsStore.Default;
         private readonly ConcurrentDictionary<ConfigFile, InputEventExecutor> _inputEventExecutors = new ConcurrentDictionary<ConfigFile, InputEventExecutor>();
         readonly InputActionExecutionCache inputActionExecutionCache = new InputActionExecutionCache();
         private ScriptRunner scriptRunner = null;
@@ -371,7 +376,27 @@ namespace MobiFlight
                 });
             });
 
-            MessageExchange.Instance.Publish(new ConnectedControllers() { Controllers = connectedControllers });
+            connectedControllers.ForEach(controller =>
+            {
+                controller.Connected = true;
+                controller.Enabled = true;
+            });
+
+            // Detected but not in use, e.g. disabled by the user or busy in another application
+            var excludedControllers = joystickManager.GetExcludedJoysticks().Select(js => (js.Name, js.Serial))
+                .Concat(midiBoardManager.GetExcludedMidiBoards().Select(mb => (mb.Name, mb.Serial)))
+                .Select(c => new Controller { Name = c.Name, Serial = c.Serial, Connected = true, Enabled = false })
+                .ToList();
+
+            // Seen before but currently not detected (issue #1694)
+            var detectedSerials = connectedControllers.Concat(excludedControllers).Select(c => c.Serial).ToHashSet();
+            var disconnectedControllers = ControllerSettings.GetAll()
+                .Where(entry => !detectedSerials.Contains(entry.Key))
+                .Select(entry => new Controller { Name = entry.Value.Name, Serial = entry.Key, Connected = false, Enabled = entry.Value.Enabled });
+
+            List<Controller> controllers = [.. connectedControllers, .. excludedControllers, .. disconnectedControllers];
+
+            MessageExchange.Instance.Publish(new ConnectedControllers() { Controllers = controllers });
         }
 
         private void FrontendUpdateTimer_Execute(object sender, EventArgs e)

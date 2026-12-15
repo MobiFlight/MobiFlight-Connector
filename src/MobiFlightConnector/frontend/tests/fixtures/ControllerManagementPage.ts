@@ -1,4 +1,6 @@
+import { Controller } from "@/types/controller"
 import { MobiFlightPage } from "./MobiFlightPage"
+import connectedControllers from "../data/connectedControllers.testdata.json" with { type: "json" }
 
 export class ControllerManagementPage {
   constructor(public readonly mobiFlightPage: MobiFlightPage) {}
@@ -10,6 +12,31 @@ export class ControllerManagementPage {
   async gotoPage() {
     await this.mobiFlightPage.page.goto(this.getPageUrl(), {
       waitUntil: "networkidle",
+    })
+  }
+
+  /** Publishes the test controllers plus one disabled and one disconnected controller */
+  async initWithDisabledAndDisconnectedControllers() {
+    const controllers: Partial<Controller>[] = [
+      ...(connectedControllers as Partial<Controller>[]),
+      {
+        Name: "BU0836 Interface",
+        Serial: "JS-disabled-1",
+        Connected: true,
+        Enabled: false,
+        Devices: [],
+      },
+      {
+        Name: "X-TOUCH MINI",
+        Serial: "MI-disconnected-1",
+        Connected: false,
+        Enabled: true,
+        Devices: [],
+      },
+    ]
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: { Controllers: controllers },
     })
   }
 

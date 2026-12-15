@@ -1,6 +1,13 @@
 import { ControllerType } from "./config"
 
-export type OutputDeviceType = "Output" | "LedModule" | "LcdDisplay" | "Servo" | "Stepper" | "ShiftRegister" | "CustomDevice"
+export type OutputDeviceType =
+  | "Output"
+  | "LedModule"
+  | "LcdDisplay"
+  | "Servo"
+  | "Stepper"
+  | "ShiftRegister"
+  | "CustomDevice"
 export type InputDeviceType = "Button" | "Encoder" | "AnalogInput"
 
 export type Controller = {
@@ -9,7 +16,10 @@ export type Controller = {
   ProductId: string
   VendorId: string
   Type: ControllerType
-  Connected: boolean
+  /** Only set in the controller list; undefined means connected */
+  Connected?: boolean
+  /** Only set in the controller list; undefined means enabled */
+  Enabled?: boolean
   Serial: string
   ImageUrl: string | null
   certified: boolean
@@ -57,8 +67,11 @@ export type DeviceReference = {
   Capabilities?: DeviceCapability | null
 }
 
-export type ControllerBindingStatus = "Match" | "AutoBind" | "Missing" | "RequiresManualBind"
-
+export type ControllerBindingStatus =
+  | "Match"
+  | "AutoBind"
+  | "Missing"
+  | "RequiresManualBind"
 
 export type vJoyDefinition = {
   Id: number

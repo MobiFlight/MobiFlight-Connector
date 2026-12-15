@@ -3,6 +3,7 @@ import ControllerManagementFilter, {
 } from "@/components/controllers/ControllerManagementFilter"
 import ControllerSupportSwitches from "@/components/controllers/ControllerSupportSwitches"
 import ControllerIcon from "@/components/project/ControllerIcon"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -13,6 +14,7 @@ import {
 } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { getControllerType } from "@/lib/controller"
+import { cn } from "@/lib/utils"
 import messageExchange from "@/lib/messageExchange"
 import { useControllerStore } from "@/stores/controllerStore"
 import { IconChevronLeft } from "@tabler/icons-react"
@@ -22,7 +24,7 @@ import { useNavigate } from "react-router"
 
 const ControllerManagementDialog = () => {
   const { t } = useTranslation("controller-management")
-  const controllers = useControllerStore((state) => state.controllers)
+  const controllers = useControllerStore((state) => state.allControllers)
   const navigate = useNavigate()
 
   // Temporary until all controller settings are migrated (issue #1694)
@@ -104,11 +106,24 @@ const ControllerManagementDialog = () => {
                 >
                   <ControllerIcon
                     controller={controller}
-                    className="h-12 w-12"
+                    className={cn(
+                      "h-12 w-12",
+                      controller.Connected === false && "opacity-60",
+                    )}
                   />
                   <span className="grow truncate font-semibold">
                     {controller.Name}
                   </span>
+                  {controller.Connected === false && (
+                    <Badge variant="outline">
+                      {t("ControllerManagement.Status.Disconnected")}
+                    </Badge>
+                  )}
+                  {controller.Enabled === false && (
+                    <Badge variant="secondary">
+                      {t("ControllerManagement.Status.Disabled")}
+                    </Badge>
+                  )}
                   <span className="text-muted-foreground text-sm">
                     {t(
                       `ControllerManagement.Type.${getControllerType(controller.Serial)}`,
