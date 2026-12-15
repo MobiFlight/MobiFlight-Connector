@@ -1,6 +1,7 @@
 {
   "ControllerManagement": {
     "Description": "Gestiona todos los controladores conectados a MobiFlight.",
+    "OpenClassicSettings": "Abrir la configuración clásica de controladores",
     "List": {
       "Label": "Controladores",
       "Empty": "No hay controladores conectados.",

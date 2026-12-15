@@ -113,6 +113,52 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Main menu opens the page and back returns", async ({
+    configListPage,
+    page,
+  }) => {
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+
+    await test.step("Open the page via Extras menu", async () => {
+      await page
+        .getByRole("menubar")
+        .getByRole("menuitem", { name: "Extras" })
+        .click()
+      await page
+        .getByRole("menuitem", { name: "Controller Management", exact: true })
+        .click()
+
+      await expect(page).toHaveURL(/\/controllers$/)
+      await expect(
+        page.getByRole("heading", { name: "Controller Management" }),
+      ).toBeVisible()
+    })
+
+    await test.step("Go back to the previous page", async () => {
+      await page.getByRole("button", { name: "Go back" }).click()
+      await expect(page).toHaveURL(/\/config$/)
+    })
+  })
+
+  test("Controller Management - Classic settings button opens the legacy dialog", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const mobiFlightPage = controllerManagementPage.mobiFlightPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandMainMenu")
+
+    await page
+      .getByRole("button", { name: "Open classic controller settings" })
+      .click()
+
+    const trackedCommands = await mobiFlightPage.getTrackedCommands()
+    const lastCommand = trackedCommands?.pop()
+    expect(lastCommand?.key).toBe("CommandMainMenu")
+    expect(lastCommand?.payload.action).toBe("extras.serials")
+  })
+
   test("Controller Management - Show empty state without controllers", async ({
     controllerManagementPage,
     page,

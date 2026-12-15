@@ -30,7 +30,7 @@ import {
   IconSettings,
 } from "@tabler/icons-react"
 import IconBrandHubHopLogo from "@/components/icons/IconBrandHubHopLogo"
-import { useLocation } from "react-router"
+import { useLocation, useNavigate } from "react-router"
 import { useEffect } from "react"
 import { useHistoryStore } from "@/stores/historyStore"
 
@@ -40,6 +40,7 @@ export const MainMenu = () => {
   const { hasChanged } = useProjectStore()
   const { canUndoConfigList } = useHistoryStore()
   const location = useLocation()
+  const navigate = useNavigate()
   const { publish } = messageExchange
   const handleMenuItemClick = (payload: CommandMainMenuPayload) => {
     publish({
@@ -286,9 +287,7 @@ export const MainMenu = () => {
               <IconDeviceGamepad2 className="h-5" />
               {t("MainMenu.Extras.ControllerBindings")}
             </MenubarItem>
-            <MenubarItem
-              onSelect={() => handleMenuItemClick({ action: "extras.serials" })}
-            >
+            <MenubarItem onSelect={() => navigate("/controllers")}>
               <IconAdjustments className="h-5" />
               {t("MainMenu.Extras.ManageControllers")}
             </MenubarItem>

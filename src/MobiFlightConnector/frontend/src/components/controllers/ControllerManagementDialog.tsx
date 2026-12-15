@@ -2,6 +2,7 @@ import ControllerManagementFilter, {
   ControllerTypeFilter,
 } from "@/components/controllers/ControllerManagementFilter"
 import ControllerIcon from "@/components/project/ControllerIcon"
+import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -11,13 +12,25 @@ import {
 } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { getControllerType } from "@/lib/controller"
+import messageExchange from "@/lib/messageExchange"
 import { useControllerStore } from "@/stores/controllerStore"
+import { IconChevronLeft } from "@tabler/icons-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useNavigate } from "react-router"
 
 const ControllerManagementDialog = () => {
   const { t } = useTranslation("controller-management")
   const controllers = useControllerStore((state) => state.controllers)
+  const navigate = useNavigate()
+
+  // Temporary until all controller settings are migrated (issue #1694)
+  const openClassicControllerSettings = () => {
+    messageExchange.publish({
+      key: "CommandMainMenu",
+      payload: { action: "extras.serials" },
+    })
+  }
 
   const [activeType, setActiveType] = useState<ControllerTypeFilter>("all")
   const [searchText, setSearchText] = useState("")
@@ -38,13 +51,24 @@ const ControllerManagementDialog = () => {
       data-testid="controller-management"
     >
       <CardHeader>
-        <div className="flex flex-col gap-2">
-          <CardTitle>
-            <h2>{t("MainMenu.Extras.ManageControllers")}</h2>
-          </CardTitle>
-          <CardDescription>
-            {t("ControllerManagement.Description")}
-          </CardDescription>
+        <div className="flex flex-row items-start justify-between gap-4">
+          <div className="flex flex-row items-start gap-2">
+            <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+              <IconChevronLeft />
+              <span className="sr-only">{t("Dialog.General.GoBack")}</span>
+            </Button>
+            <div className="flex flex-col gap-2">
+              <CardTitle>
+                <h2>{t("MainMenu.Extras.ManageControllers")}</h2>
+              </CardTitle>
+              <CardDescription>
+                {t("ControllerManagement.Description")}
+              </CardDescription>
+            </div>
+          </div>
+          <Button variant="outline" onClick={openClassicControllerSettings}>
+            {t("ControllerManagement.OpenClassicSettings")}
+          </Button>
         </div>
       </CardHeader>
       <CardContent className="flex min-h-0 grow flex-col">
