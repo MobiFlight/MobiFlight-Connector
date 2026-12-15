@@ -50,7 +50,7 @@ namespace MobiFlight
         // on each one (e.g. a Winwing CDU and a MOZA MCDU sharing the same seat path).
         readonly ICduWebsocketHub CduHub;
 
-        private readonly ControllerSettingsStore _controllerSettings;
+        private readonly ControllerSettingsStore controllerSettings;
 
         public JoystickManager() : this(ControllerSettingsStore.Default)
         {
@@ -59,7 +59,7 @@ namespace MobiFlight
         public JoystickManager(ControllerSettingsStore controllerSettings)
         {
             ArgumentNullException.ThrowIfNull(controllerSettings);
-            _controllerSettings = controllerSettings;
+            this.controllerSettings = controllerSettings;
 
             CduHub = new CduWebsocketHub(WSServer);
             PollTimer.Interval = 20;
@@ -326,7 +326,7 @@ namespace MobiFlight
         /// <param name="legacyExcludedJoysticks">Name-based exclusions of older versions, migrated on first sight.</param>
         internal bool TryExcludeJoystick(Joystick joystick, List<string> legacyExcludedJoysticks)
         {
-            var isEnabled = _controllerSettings.RegisterDetectedController(joystick.Serial, joystick.Name, Controllers.ControllerType.Joystick, legacyExcludedJoysticks);
+            var isEnabled = controllerSettings.RegisterDetectedController(joystick.Serial, joystick.Name, Controllers.ControllerType.Joystick, legacyExcludedJoysticks);
             if (isEnabled) return false;
 
             Log.Instance.log($"Ignore attached joystick controller: {joystick.Name}.", LogSeverity.Info);

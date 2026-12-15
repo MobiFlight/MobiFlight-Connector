@@ -17,32 +17,32 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
     [TestClass]
     public class CommandUpdateSettingsHandlerTests
     {
-        private Mock<ExecutionManager> _mockExecutionManager;
-        private CommandUpdateSettingsHandler _handler;
-        private bool _originalJoystickSupport;
-        private bool _originalMidiSupport;
+        private Mock<ExecutionManager> mockExecutionManager;
+        private CommandUpdateSettingsHandler handler;
+        private bool originalJoystickSupport;
+        private bool originalMidiSupport;
 
         [TestInitialize]
         public void Setup()
         {
-            _originalJoystickSupport = MobiFlightProperties.Settings.Default.EnableJoystickSupport;
-            _originalMidiSupport = MobiFlightProperties.Settings.Default.EnableMidiSupport;
+            originalJoystickSupport = MobiFlightProperties.Settings.Default.EnableJoystickSupport;
+            originalMidiSupport = MobiFlightProperties.Settings.Default.EnableMidiSupport;
 
-            _mockExecutionManager = new Mock<ExecutionManager>(
+            mockExecutionManager = new Mock<ExecutionManager>(
                 IntPtr.Zero,
                 new Mock<XplaneCacheInterface>().Object,
                 new Mock<SimConnectCacheInterface>().Object,
                 new Mock<FSUIPCCacheInterface>().Object,
                 new Mock<ProSimCacheInterface>().Object);
 
-            _handler = new CommandUpdateSettingsHandler(() => _mockExecutionManager.Object);
+            handler = new CommandUpdateSettingsHandler(() => mockExecutionManager.Object);
         }
 
         [TestCleanup]
         public void Cleanup()
         {
-            MobiFlightProperties.Settings.Default.EnableJoystickSupport = _originalJoystickSupport;
-            MobiFlightProperties.Settings.Default.EnableMidiSupport = _originalMidiSupport;
+            MobiFlightProperties.Settings.Default.EnableJoystickSupport = originalJoystickSupport;
+            MobiFlightProperties.Settings.Default.EnableMidiSupport = originalMidiSupport;
             MobiFlightProperties.Settings.Default.Save();
 
             // Stale ExecutionManager subscribers on the singleton would otherwise leak into other test classes
@@ -61,11 +61,11 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
             var message = CreateMessage(!initialJoystickSupport, true);
 
             // Act
-            _handler.Handle(message);
+            handler.Handle(message);
 
             // Assert
-            _mockExecutionManager.Verify(m => m.RestartJoystickManager(), Times.Once);
-            _mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Never);
+            mockExecutionManager.Verify(m => m.RestartJoystickManager(), Times.Once);
+            mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Never);
         }
 
         [TestMethod]
@@ -78,11 +78,11 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
             var message = CreateMessage(true, !initialMidiSupport);
 
             // Act
-            _handler.Handle(message);
+            handler.Handle(message);
 
             // Assert
-            _mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Once);
-            _mockExecutionManager.Verify(m => m.RestartJoystickManager(), Times.Never);
+            mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Once);
+            mockExecutionManager.Verify(m => m.RestartJoystickManager(), Times.Never);
         }
 
         [TestMethod]
@@ -93,11 +93,11 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
             var message = CreateMessage(false, false);
 
             // Act
-            _handler.Handle(message);
+            handler.Handle(message);
 
             // Assert
-            _mockExecutionManager.Verify(m => m.RestartJoystickManager(), Times.Once);
-            _mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Once);
+            mockExecutionManager.Verify(m => m.RestartJoystickManager(), Times.Once);
+            mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Once);
         }
 
         [TestMethod]
@@ -108,11 +108,11 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
             var message = CreateMessage(true, false);
 
             // Act
-            _handler.Handle(message);
+            handler.Handle(message);
 
             // Assert
-            _mockExecutionManager.Verify(m => m.RestartJoystickManager(), Times.Never);
-            _mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Never);
+            mockExecutionManager.Verify(m => m.RestartJoystickManager(), Times.Never);
+            mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Never);
         }
 
         #endregion
@@ -124,13 +124,13 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
         {
             // Arrange
             SetControllerSupport(true, true);
-            _mockExecutionManager
+            mockExecutionManager
                 .Setup(m => m.RestartJoystickManager())
                 .Throws(new InvalidOperationException("Restart failed"));
             var message = CreateMessage(false, true);
 
             // Act
-            _handler.Handle(message);
+            handler.Handle(message);
 
             // Assert
             Assert.IsFalse(MobiFlightProperties.Settings.Default.EnableJoystickSupport);
@@ -142,16 +142,16 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
         {
             // Arrange
             SetControllerSupport(true, true);
-            _mockExecutionManager
+            mockExecutionManager
                 .Setup(m => m.RestartJoystickManager())
                 .Throws(new InvalidOperationException("Restart failed"));
             var message = CreateMessage(false, false);
 
             // Act
-            _handler.Handle(message);
+            handler.Handle(message);
 
             // Assert
-            _mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Once);
+            mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Once);
         }
 
         [TestMethod]
@@ -159,11 +159,11 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
         {
             // Arrange
             SetControllerSupport(true, true);
-            var handler = new CommandUpdateSettingsHandler();
+            var handlerWithoutExecutionManager = new CommandUpdateSettingsHandler();
             var message = CreateMessage(false, false);
 
             // Act
-            handler.Handle(message);
+            handlerWithoutExecutionManager.Handle(message);
 
             // Assert
             Assert.IsFalse(MobiFlightProperties.Settings.Default.EnableJoystickSupport);

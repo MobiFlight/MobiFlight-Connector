@@ -16,14 +16,14 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
     [TestClass]
     public class CommandUpdateControllerSettingsHandlerTests
     {
-        private Mock<ExecutionManager> _mockExecutionManager;
-        private ControllerSettingsStore _store;
-        private CommandUpdateControllerSettingsHandler _handler;
+        private Mock<ExecutionManager> mockExecutionManager;
+        private ControllerSettingsStore store;
+        private CommandUpdateControllerSettingsHandler handler;
 
         [TestInitialize]
         public void Setup()
         {
-            _mockExecutionManager = new Mock<ExecutionManager>(
+            mockExecutionManager = new Mock<ExecutionManager>(
                 IntPtr.Zero,
                 new Mock<XplaneCacheInterface>().Object,
                 new Mock<SimConnectCacheInterface>().Object,
@@ -31,12 +31,12 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
                 new Mock<ProSimCacheInterface>().Object);
 
             var json = "{}";
-            _store = new ControllerSettingsStore(() => json, updated => json = updated);
-            _store.RegisterDetectedController("JS-1", "Alpha Flight Controls", ControllerType.Joystick, []);
-            _store.RegisterDetectedController("MI-1", "X-TOUCH MINI", ControllerType.Midi, []);
-            _mockExecutionManager.Object.ControllerSettings = _store;
+            store = new ControllerSettingsStore(() => json, updated => json = updated);
+            store.RegisterDetectedController("JS-1", "Alpha Flight Controls", ControllerType.Joystick, []);
+            store.RegisterDetectedController("MI-1", "X-TOUCH MINI", ControllerType.Midi, []);
+            mockExecutionManager.Object.ControllerSettings = store;
 
-            _handler = new CommandUpdateControllerSettingsHandler(() => _mockExecutionManager.Object);
+            handler = new CommandUpdateControllerSettingsHandler(() => mockExecutionManager.Object);
         }
 
         [TestCleanup]
@@ -54,15 +54,15 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
         public void Handle_ShouldStoreStateAndRestartJoystickManager_WhenHidControllerChanges(bool enabled)
         {
             // Arrange
-            _store.SetEnabled("JS-1", !enabled);
+            store.SetEnabled("JS-1", !enabled);
 
             // Act
-            _handler.Handle(new CommandUpdateControllerSettings { Serial = "JS-1", Enabled = enabled });
+            handler.Handle(new CommandUpdateControllerSettings { Serial = "JS-1", Enabled = enabled });
 
             // Assert
-            Assert.AreEqual(enabled, _store.GetAll()["JS-1"].Enabled);
-            _mockExecutionManager.Verify(m => m.RestartJoystickManager(), Times.Once);
-            _mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Never);
+            Assert.AreEqual(enabled, store.GetAll()["JS-1"].Enabled);
+            mockExecutionManager.Verify(m => m.RestartJoystickManager(), Times.Once);
+            mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Never);
         }
 
         [TestMethod]
@@ -72,12 +72,12 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
             var message = new CommandUpdateControllerSettings { Serial = "MI-1", Enabled = false };
 
             // Act
-            _handler.Handle(message);
+            handler.Handle(message);
 
             // Assert
-            Assert.IsFalse(_store.GetAll()["MI-1"].Enabled);
-            _mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Once);
-            _mockExecutionManager.Verify(m => m.RestartJoystickManager(), Times.Never);
+            Assert.IsFalse(store.GetAll()["MI-1"].Enabled);
+            mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Once);
+            mockExecutionManager.Verify(m => m.RestartJoystickManager(), Times.Never);
         }
 
         #endregion
@@ -91,38 +91,38 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
             var message = new CommandUpdateControllerSettings { Serial = "JS-unknown", Enabled = false };
 
             // Act
-            _handler.Handle(message);
+            handler.Handle(message);
 
             // Assert
-            Assert.DoesNotContain("JS-unknown", _store.GetAll().Keys);
-            _mockExecutionManager.Verify(m => m.RestartJoystickManager(), Times.Never);
-            _mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Never);
+            Assert.DoesNotContain("JS-unknown", store.GetAll().Keys);
+            mockExecutionManager.Verify(m => m.RestartJoystickManager(), Times.Never);
+            mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Never);
         }
 
         [TestMethod]
         public void Handle_ShouldNotThrow_WhenMessageIsNull()
         {
             // Act
-            _handler.Handle(null);
+            handler.Handle(null);
 
             // Assert
-            _mockExecutionManager.Verify(m => m.RestartJoystickManager(), Times.Never);
+            mockExecutionManager.Verify(m => m.RestartJoystickManager(), Times.Never);
         }
 
         [TestMethod]
         public void Handle_ShouldKeepStoredState_WhenRestartFails()
         {
             // Arrange
-            _mockExecutionManager
+            mockExecutionManager
                 .Setup(m => m.RestartJoystickManager())
                 .Throws(new InvalidOperationException("Restart failed"));
             var message = new CommandUpdateControllerSettings { Serial = "JS-1", Enabled = false };
 
             // Act
-            _handler.Handle(message);
+            handler.Handle(message);
 
             // Assert
-            Assert.IsFalse(_store.GetAll()["JS-1"].Enabled);
+            Assert.IsFalse(store.GetAll()["JS-1"].Enabled);
         }
 
         #endregion

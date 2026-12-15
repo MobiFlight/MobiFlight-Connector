@@ -29,7 +29,7 @@ namespace MobiFlight
         /// <summary>Produces HOLD/REPEAT/LONG_RELEASE from MIDI boards' raw PRESS/RELEASE events.</summary>
         private readonly SyntheticButtonEventGenerator VirtualButtonEvents = new SyntheticButtonEventGenerator();
 
-        private readonly ControllerSettingsStore _controllerSettings;
+        private readonly ControllerSettingsStore controllerSettings;
 
         public MidiBoardManager() : this(ControllerSettingsStore.Default)
         {
@@ -38,7 +38,7 @@ namespace MobiFlight
         public MidiBoardManager(ControllerSettingsStore controllerSettings)
         {
             ArgumentNullException.ThrowIfNull(controllerSettings);
-            _controllerSettings = controllerSettings;
+            this.controllerSettings = controllerSettings;
 
             MobiFlight.Joysticks.ControllerDefinitionMigrator.MigrateMidiControllers();
             Load();
@@ -259,7 +259,7 @@ namespace MobiFlight
         /// <param name="legacyExcludedBoards">Name-based exclusions of older versions, migrated on first sight.</param>
         internal bool TryExcludeMidiBoard(MidiBoard board, List<string> legacyExcludedBoards)
         {
-            var isEnabled = _controllerSettings.RegisterDetectedController(board.Serial, board.Name, Controllers.ControllerType.Midi, legacyExcludedBoards);
+            var isEnabled = controllerSettings.RegisterDetectedController(board.Serial, board.Name, Controllers.ControllerType.Midi, legacyExcludedBoards);
             if (isEnabled) return false;
 
             Log.Instance.log($"Ignore attached Midi Device: {board.Name}.", LogSeverity.Info);

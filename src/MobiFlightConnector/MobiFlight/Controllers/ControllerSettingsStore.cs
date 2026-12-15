@@ -12,10 +12,10 @@ namespace MobiFlight.Controllers
     /// </summary>
     public class ControllerSettingsStore
     {
-        private readonly Lock _gate = new();
-        private readonly Func<string> _read;
-        private readonly Action<string> _write;
-        private Dictionary<string, ControllerSettingsEntry> _entries;
+        private readonly Lock gate = new();
+        private readonly Func<string> read;
+        private readonly Action<string> write;
+        private Dictionary<string, ControllerSettingsEntry> entries;
 
         /// <summary>
         /// The store backed by the user settings. Detection runs on background threads,
@@ -31,8 +31,8 @@ namespace MobiFlight.Controllers
         {
             ArgumentNullException.ThrowIfNull(read);
             ArgumentNullException.ThrowIfNull(write);
-            _read = read;
-            _write = write;
+            this.read = read;
+            this.write = write;
         }
 
         /// <summary>
@@ -43,7 +43,7 @@ namespace MobiFlight.Controllers
         {
             ArgumentException.ThrowIfNullOrEmpty(serial);
 
-            lock (_gate)
+            lock (gate)
             {
                 var entries = GetEntries();
 
@@ -77,7 +77,7 @@ namespace MobiFlight.Controllers
         /// <returns><see langword="false"/> if no controller with this serial has been seen.</returns>
         public bool SetEnabled(string serial, bool enabled)
         {
-            lock (_gate)
+            lock (gate)
             {
                 if (string.IsNullOrEmpty(serial) || !GetEntries().TryGetValue(serial, out var entry)) return false;
 
@@ -92,7 +92,7 @@ namespace MobiFlight.Controllers
         /// </summary>
         public Dictionary<string, ControllerSettingsEntry> GetAll()
         {
-            lock (_gate)
+            lock (gate)
             {
                 return GetEntries().ToDictionary(e => e.Key, e => e.Value with { });
             }
@@ -100,12 +100,12 @@ namespace MobiFlight.Controllers
 
         private Dictionary<string, ControllerSettingsEntry> GetEntries()
         {
-            if (_entries is not null) return _entries;
+            if (entries is not null) return entries;
 
             try
             {
-                var json = _read();
-                _entries = string.IsNullOrWhiteSpace(json)
+                var json = read();
+                entries = string.IsNullOrWhiteSpace(json)
                     ? null
                     : JsonConvert.DeserializeObject<Dictionary<string, ControllerSettingsEntry>>(json);
             }
@@ -114,13 +114,13 @@ namespace MobiFlight.Controllers
                 Log.Instance.log($"Controller settings could not be read and are reset: {ex.Message}", LogSeverity.Error);
             }
 
-            _entries ??= new();
-            return _entries;
+            entries ??= new();
+            return entries;
         }
 
         private void Write()
         {
-            _write(JsonConvert.SerializeObject(_entries));
+            write(JsonConvert.SerializeObject(entries));
         }
     }
 }

@@ -8,12 +8,12 @@ namespace MobiFlightUnitTests.Controllers
     [TestClass]
     public class ControllerSettingsStoreTests
     {
-        private string _persistedJson;
+        private string persistedJson;
 
         private ControllerSettingsStore CreateStore(string initialJson = "{}")
         {
-            _persistedJson = initialJson;
-            return new ControllerSettingsStore(() => _persistedJson, json => _persistedJson = json);
+            persistedJson = initialJson;
+            return new ControllerSettingsStore(() => persistedJson, json => persistedJson = json);
         }
 
         #region RegisterDetectedController
@@ -156,7 +156,7 @@ namespace MobiFlightUnitTests.Controllers
 
             // Assert
             Assert.IsTrue(result);
-            var reloadedStore = new ControllerSettingsStore(() => _persistedJson, _ => { });
+            var reloadedStore = new ControllerSettingsStore(() => persistedJson, _ => { });
             Assert.IsFalse(reloadedStore.GetAll()["JS-1"].Enabled);
         }
 

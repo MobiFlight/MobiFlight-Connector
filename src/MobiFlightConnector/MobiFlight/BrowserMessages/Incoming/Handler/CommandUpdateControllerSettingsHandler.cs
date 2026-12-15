@@ -7,17 +7,17 @@ namespace MobiFlight.BrowserMessages.Incoming.Handler
     /// </summary>
     public class CommandUpdateControllerSettingsHandler
     {
-        private readonly Func<ExecutionManager> _getExecManager;
+        private readonly Func<ExecutionManager> getExecManager;
 
         public CommandUpdateControllerSettingsHandler(Func<ExecutionManager> getExecManager)
         {
             ArgumentNullException.ThrowIfNull(getExecManager);
-            _getExecManager = getExecManager;
+            this.getExecManager = getExecManager;
         }
 
         public void Handle(CommandUpdateControllerSettings message)
         {
-            var execManager = _getExecManager();
+            var execManager = getExecManager();
             if (message is null || execManager is null) return;
 
             if (!execManager.ControllerSettings.SetEnabled(message.Serial, message.Enabled))
