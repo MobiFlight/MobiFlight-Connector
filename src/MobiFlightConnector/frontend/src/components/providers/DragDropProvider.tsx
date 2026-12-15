@@ -313,17 +313,14 @@ export function ConfigItemDragProvider({
     const file =
       fromIndex === undefined ? undefined : project?.ConfigFiles[fromIndex]
 
-    if (
-      event.canceled ||
-      target?.data?.type !== "tab" ||
-      fromIndex === undefined ||
-      toIndex === undefined ||
-      fromIndex === toIndex ||
-      !file
-    ) {
-      setTabDrag(null)
-      return
-    }
+    // The drag is over either way, same render as the new order below
+    setTabDrag(null)
+
+    const isDroppedOnTab = !event.canceled && target?.data?.type === "tab"
+    const hasNewPosition =
+      fromIndex !== undefined && toIndex !== undefined && fromIndex !== toIndex
+    const shouldMoveTab = isDroppedOnTab && hasNewPosition && file !== undefined
+    if (!shouldMoveTab) return
 
     console.log("🗂️ Profile tab moved:", { fromIndex, toIndex })
 
@@ -338,9 +335,8 @@ export function ConfigItemDragProvider({
       },
     } as CommandFileContextMenu)
 
-    // Render the new order before the drag ends, avoids a jump
-    // Both are stores, so the tabs stop shifting in the same render as the new order
-    setTabDrag(null)
+    // The tab drag store is cleared above, so the tabs stop shifting
+    // in the same render as the new order and do not jump
     moveConfigFile(fromIndex, toIndex)
     updateActiveIndexAfterMove(fromIndex, toIndex)
   }, [])

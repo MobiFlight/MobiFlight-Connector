@@ -8,14 +8,19 @@ export interface TabDragState {
   width: number // Measured once when the drag starts
 }
 
-interface ProfileTabDragStore {
+interface ProfileTabDragStoreState {
   tabDrag: TabDragState | null
+}
+
+interface ProfileTabDragStoreActions {
   setTabDrag: (tabDrag: TabDragState | null) => void
 }
 
 // Kept in a store like the tab order, so clearing it on drop
 // renders together with the new order and the tabs do not jump
-export const useProfileTabDragStore = create<ProfileTabDragStore>((set) => ({
+export const useProfileTabDragStore = create<
+  ProfileTabDragStoreState & ProfileTabDragStoreActions
+>((set) => ({
   tabDrag: null,
   setTabDrag: (tabDrag) => set({ tabDrag }),
 }))

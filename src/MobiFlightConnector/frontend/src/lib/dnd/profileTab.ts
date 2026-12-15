@@ -27,7 +27,20 @@ export const profileTabPointerIntersection: CollisionDetector = ({
       ? initialRect
       : getUntransformedEdges(element, "x")
 
-  return getPointerCollision(droppable.id, position, edges)
+  // A dragged tab past the first or last tab still lands there,
+  // a config item has to be over the tab itself
+  const isTabDrag = isProfileTabDrag(dragOperation)
+  const isPastFirstTab =
+    isTabDrag && droppable.data?.index === 0 && position.x < edges.left
+  const isPastLastTab =
+    isTabDrag && droppable.data?.isLast === true && position.x > edges.right
+  const pointer = isPastFirstTab
+    ? { ...position, x: edges.left }
+    : isPastLastTab
+      ? { ...position, x: edges.right }
+      : position
+
+  return getPointerCollision(droppable.id, pointer, edges)
 }
 
 /** How far a tab moves aside, same idea as the table rows */

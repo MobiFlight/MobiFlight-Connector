@@ -308,6 +308,7 @@ const ProjectPanel = () => {
                   }
                   file={file}
                   index={index}
+                  isLast={index === configFiles.length - 1}
                   selectActiveFile={selectActiveFile}
                   resizeCallback={checkOverflow}
                   shiftX={getProfileTabShiftX(

@@ -15,8 +15,9 @@ import {
 import { cn } from "@/lib/utils"
 import { InlineEditLabel, InlineEditLabelRef } from "../InlineEditLabel"
 import { useDraggable, useDroppable } from "@dnd-kit/react"
-import { Feedback } from "@dnd-kit/dom"
+import { DragDropManager, Feedback } from "@dnd-kit/dom"
 import { RestrictToHorizontalAxis } from "@dnd-kit/abstract/modifiers"
+import { RestrictToElement } from "@dnd-kit/dom/modifiers"
 import ProfileTabContextMenu from "@/components/project/ProfileTab/ProfileTabContextMenu"
 import {
   PROFILE_TAB_DRAG_TYPE,
@@ -26,17 +27,23 @@ import {
 export interface ProfileTabProps extends VariantProps<typeof buttonVariants> {
   file: ConfigFile
   index: number
+  isLast?: boolean
   selectActiveFile: (index: number) => void
   resizeCallback?: () => void
   shiftX?: number
   isTabDragActive?: boolean
 }
 
+// The tab list that holds the dragged tab
+const getTabArea = (operation: DragDropManager["dragOperation"]) =>
+  operation.source?.element?.closest('[role="tablist"]') ?? null
+
 export const ProfileTab = forwardRef<HTMLDivElement, ProfileTabProps>(
   (
     {
       file,
       index,
+      isLast = false,
       variant,
       selectActiveFile: onSelectActiveFile,
       resizeCallback,
@@ -89,16 +96,13 @@ export const ProfileTab = forwardRef<HTMLDivElement, ProfileTabProps>(
       data: {
         type: `tab`,
         index: index,
+        isLast: isLast,
       },
       collisionDetector: profileTabPointerIntersection,
     })
 
     // Only the label button starts a drag
-    const {
-      ref: draggableRef,
-      handleRef,
-      isDragging,
-    } = useDraggable({
+    const { ref: draggableRef, handleRef } = useDraggable({
       id: `profile-tab-${index}`,
       type: PROFILE_TAB_DRAG_TYPE,
       data: {
@@ -107,7 +111,11 @@ export const ProfileTab = forwardRef<HTMLDivElement, ProfileTabProps>(
         file: file,
       },
       // Replaces the provider's modifiers, tabs only move sideways
-      modifiers: [RestrictToHorizontalAxis],
+      // and stay inside the tab area
+      modifiers: [
+        RestrictToHorizontalAxis,
+        RestrictToElement.configure({ element: getTabArea }),
+      ],
       // No drop animation, avoids flying back to the old slot
       plugins: [Feedback.configure({ dropAnimation: null })],
     })
@@ -159,10 +167,7 @@ export const ProfileTab = forwardRef<HTMLDivElement, ProfileTabProps>(
 
     return (
       <div
-        className={cn(
-          "group flex flex-row justify-center border-b",
-          isDragging && "opacity-60",
-        )}
+        className="group flex flex-row justify-center border-b"
         style={shiftStyle}
         ref={combinedRef}
         role="tab"

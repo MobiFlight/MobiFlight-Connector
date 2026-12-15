@@ -538,7 +538,9 @@ test.describe("Profile tabs drag and drop", () => {
       steps: 3,
     })
     // Wait until the drag is active
-    await expect(tab).toHaveClass(/opacity-60/)
+    await expect(
+      page.getByRole("tablist").locator('[role="tab"][data-dnd-dragging]'),
+    ).toBeVisible()
   }
 
   const moveOverTab = async (page: Page, tab: Locator) => {
@@ -695,5 +697,86 @@ test.describe("Profile tabs drag and drop", () => {
     expect(
       postedCommands!.filter((c) => c.key === "CommandFileContextMenu"),
     ).toHaveLength(0)
+  })
+
+  test("Dropping a tab past the last tab moves it to the end", async ({
+    page,
+  }) => {
+    const tabArea = page.getByRole("tablist")
+    const tabs = tabArea.getByRole("tab")
+    const area = (await tabArea.boundingBox())!
+
+    await startTabDrag(page, tabs.nth(0))
+    await page.mouse.move(area.x + area.width - 5, area.y + area.height / 2, {
+      steps: 10,
+    })
+    await page.mouse.up()
+
+    await expect(tabs.nth(0)).toHaveAttribute(
+      "title",
+      "Config 2 - Normal label",
+    )
+    await expect(tabs.nth(2)).toHaveAttribute(
+      "title",
+      "Config 1 - Normal label",
+    )
+  })
+
+  test("Dropping a tab before the first tab moves it to the start", async ({
+    page,
+  }) => {
+    const tabs = page.getByRole("tablist").getByRole("tab")
+    const firstTab = (await tabs.nth(0).boundingBox())!
+
+    await startTabDrag(page, tabs.nth(2))
+    await page.mouse.move(0, firstTab.y + firstTab.height / 2, { steps: 10 })
+    await page.mouse.up()
+
+    await expect(tabs.nth(0)).toHaveAttribute(
+      "title",
+      "Config 3 - Normal label",
+    )
+    await expect(tabs.nth(1)).toHaveAttribute(
+      "title",
+      "Config 1 - Normal label",
+    )
+  })
+
+  test("A dragged tab stays inside the tab area and is not see-through", async ({
+    page,
+  }) => {
+    const tabArea = page.getByRole("tablist")
+    const draggedTab = tabArea.locator('[role="tab"][data-dnd-dragging]')
+    const tabs = tabArea.getByRole("tab")
+    const area = (await tabArea.boundingBox())!
+    const viewport = page.viewportSize()!
+
+    await startTabDrag(page, tabs.nth(1))
+
+    await test.step("The dragged tab has a solid background", async () => {
+      await expect(draggedTab).toHaveCSS("opacity", "1")
+    })
+
+    await test.step("Moving far to the left stops at the left edge", async () => {
+      await page.mouse.move(0, area.y + area.height / 2, { steps: 10 })
+      await expect
+        .poll(async () => (await draggedTab.boundingBox())!.x)
+        .toBeGreaterThanOrEqual(area.x - 1)
+    })
+
+    await test.step("Moving far to the right stops at the right edge", async () => {
+      await page.mouse.move(viewport.width - 1, area.y + area.height / 2, {
+        steps: 10,
+      })
+      await expect
+        .poll(async () => {
+          const box = (await draggedTab.boundingBox())!
+          return box.x + box.width
+        })
+        .toBeLessThanOrEqual(area.x + area.width + 1)
+    })
+
+    await page.keyboard.press("Escape")
+    await page.mouse.up()
   })
 })
