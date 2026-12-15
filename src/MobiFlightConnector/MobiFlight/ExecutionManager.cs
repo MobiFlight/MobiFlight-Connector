@@ -411,6 +411,30 @@ namespace MobiFlight
             }
         }
 
+        /// <summary>
+        /// Restarts HID controller handling so a changed EnableJoystickSupport setting takes effect.
+        /// </summary>
+        public virtual void RestartJoystickManager()
+        {
+            Log.Instance.log($"Restarting HID controller support (enabled: {Properties.Settings.Default.EnableJoystickSupport}).", LogSeverity.Info);
+            joystickManager.Shutdown();
+            StartJoystickManager();
+            // Shutdown raises no event, so the frontend list needs an explicit update
+            PublishConnectedDevices();
+        }
+
+        /// <summary>
+        /// Restarts MIDI controller handling so a changed EnableMidiSupport setting takes effect.
+        /// </summary>
+        public virtual void RestartMidiBoardManager()
+        {
+            Log.Instance.log($"Restarting MIDI controller support (enabled: {Properties.Settings.Default.EnableMidiSupport}).", LogSeverity.Info);
+            midiBoardManager.Shutdown();
+            StartMidiBoardManager();
+            // Shutdown raises no event, so the frontend list needs an explicit update
+            PublishConnectedDevices();
+        }
+
         private void InitializeFrontendSubscriptions()
         {
             // All OnUiThread below: they mutate ConfigItems, which UpdateInputPreconditions() (UI

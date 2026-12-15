@@ -336,7 +336,8 @@ namespace MobiFlight.UI
             });
 
             var commandUpdateSettingsHandler = new CommandUpdateSettingsHandler(() => execManager);
-            MessageExchange.Instance.Subscribe<CommandUpdateSettings>((message) =>
+            // OnUiThread: restarting the HID and MIDI managers must run on the UI thread, as the Peripherals tab does.
+            MessageExchange.Instance.SubscribeOnUiThread<CommandUpdateSettings>((message) =>
             {
                 commandUpdateSettingsHandler.Handle(message);
             });

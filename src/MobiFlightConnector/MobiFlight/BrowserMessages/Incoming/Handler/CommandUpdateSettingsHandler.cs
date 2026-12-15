@@ -28,6 +28,8 @@ namespace MobiFlight.BrowserMessages.Incoming.Handler
             var oldProSimHost = Properties.Settings.Default.ProSimHost;
             var oldProSimPort = Properties.Settings.Default.ProSimPort;
             var oldProSimAutoConnect = Properties.Settings.Default.ProSimAutoConnectEnabled;
+            var oldJoystickSupport = Properties.Settings.Default.EnableJoystickSupport;
+            var oldMidiSupport = Properties.Settings.Default.EnableMidiSupport;
 
             // Apply all settings to Properties.Settings.Default
             message.Settings.ApplyTo(Properties.Settings.Default);
@@ -66,7 +68,33 @@ namespace MobiFlight.BrowserMessages.Incoming.Handler
                 }
             }
 
+            RestartControllerManagersIfSupportChanged(execManager, oldJoystickSupport, oldMidiSupport);
+
             Log.Instance.log("Settings updated and saved successfully.", LogSeverity.Info);
+        }
+
+        private static void RestartControllerManagersIfSupportChanged(ExecutionManager execManager, bool oldJoystickSupport, bool oldMidiSupport)
+        {
+            if (execManager is null) return;
+
+            var joystickSupportChanged = oldJoystickSupport != Properties.Settings.Default.EnableJoystickSupport;
+            var midiSupportChanged = oldMidiSupport != Properties.Settings.Default.EnableMidiSupport;
+
+            // Restart independently so a failing HID restart does not block the MIDI restart
+            if (joystickSupportChanged) TryRestart(execManager.RestartJoystickManager, "HID");
+            if (midiSupportChanged) TryRestart(execManager.RestartMidiBoardManager, "MIDI");
+        }
+
+        private static void TryRestart(Action restart, string controllerKind)
+        {
+            try
+            {
+                restart();
+            }
+            catch (Exception ex)
+            {
+                Log.Instance.log($"Failed to restart {controllerKind} controller support: {ex.Message}", LogSeverity.Error);
+            }
         }
     }
 }
