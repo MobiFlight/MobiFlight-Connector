@@ -5,6 +5,7 @@ using MobiFlight.ProSim;
 using MobiFlight.SimConnectMSFS;
 using MobiFlight.xplane;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -21,7 +22,7 @@ namespace MobiFlight.Execution
         private readonly ProSim.ProSimCacheInterface _proSimCache;
         private readonly JoystickManager _joystickManager;
         private readonly ArcazeCache _arcazeCache;
-        private readonly Dictionary<string, List<InputConfigItem>> inputCache = new Dictionary<string, List<InputConfigItem>>();
+        private readonly ConcurrentDictionary<string, List<InputConfigItem>> inputCache = new ConcurrentDictionary<string, List<InputConfigItem>>();
 
         public InputEventExecutor(
             List<IConfigItem> configItems,
@@ -55,19 +56,16 @@ namespace MobiFlight.Execution
             var updatedValues = new Dictionary<string, IConfigItem>();
             string inputKey = CreateInputKey(inputEvent);
 
-            if (!inputCache.ContainsKey(inputKey))
-            {
-                inputCache[inputKey] = GetMatchingInputConfigs(inputEvent);
-            }
+            var matchingInputConfigs = inputCache.GetOrAdd(inputKey, _ => GetMatchingInputConfigs(inputEvent));
 
-            if (inputCache[inputKey].Count == 0)
+            if (matchingInputConfigs.Count == 0)
             {
                 return updatedValues;
             }
 
             var cacheCollection = CreateCacheCollection();
 
-            foreach (var cfg in inputCache[inputKey])
+            foreach (var cfg in matchingInputConfigs)
             {
                 var e = inputEvent.CloneWithLabel();
                 // A HOLD/REPEAT/LONG_RELEASE only applies to a config whose own delay produced it.
@@ -214,13 +212,11 @@ namespace MobiFlight.Execution
         /// </summary>
         public List<ButtonTimings> ResolveButtonTimingsPerConfig(InputEventArgs e)
         {
-            string inputKey = CreateInputKey(e);
-            if (!inputCache.ContainsKey(inputKey))
-            {
-                inputCache[inputKey] = GetMatchingInputConfigs(e);
-            }
+            var inputKey = CreateInputKey(e);
 
-            return inputCache[inputKey]
+            var matchingInputConfigs = inputCache.GetOrAdd(inputKey, _ => GetMatchingInputConfigs(e));
+
+            return matchingInputConfigs
                 .Where(cfg => cfg.button != null && (cfg.button.onHold != null || cfg.button.onLongRelease != null))
                 .Select(cfg => cfg.button.onHold != null
                     ? new ButtonTimings(cfg.button.HoldDelay, cfg.button.RepeatDelay)
