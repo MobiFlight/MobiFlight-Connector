@@ -1350,6 +1350,110 @@ namespace MobiFlight.Execution.Tests
 
         #endregion
 
+        #region Concurrent cache access - Issue 3639
+
+        private const string ConcurrentSerial = "SN-concurrent001";
+        private const int ConcurrentButtonCount = 50;
+        private const int ConcurrentIterations = 20000;
+
+        private void AddHoldConfigsForConcurrentButtons()
+        {
+            for (var i = 0; i < ConcurrentButtonCount; i++)
+            {
+                _configItems.Add(new InputConfigItem
+                {
+                    Active = true,
+                    Controller = SerialNumber.CreateController($"TestModule / {ConcurrentSerial}"),
+                    Device = InputConfigItem.CreateInputDevice(InputConfigItem.TYPE_BUTTON, $"Button{i}"),
+                    Name = $"HoldConfig{i}",
+                    button = new ButtonInputConfig
+                    {
+                        onPress = new MSFS2020CustomInputAction { Command = "(>K:PressCommand)", PresetId = "p1" },
+                        onHold = new MSFS2020CustomInputAction { Command = "(>K:HoldCommand)", PresetId = "p2" },
+                        HoldDelay = 300
+                    }
+                });
+            }
+        }
+
+        private Task StartClearingCacheUntilCancelled(CancellationToken token)
+        {
+            return Task.Run(() =>
+            {
+                while (!token.IsCancellationRequested)
+                {
+                    _executor.ClearCache();
+                }
+            });
+        }
+
+        [TestMethod]
+        public void ResolveButtonTimingsPerConfig_ConcurrentCallsWhileCacheIsCleared_ReturnsCorrectTimingsWithoutThrowing()
+        {
+            // Arrange
+            AddHoldConfigsForConcurrentButtons();
+            var wrongResultCount = 0;
+            using var cancellation = new CancellationTokenSource();
+            var clearTask = StartClearingCacheUntilCancelled(cancellation.Token);
+
+            // Act
+            try
+            {
+                Parallel.For(0, ConcurrentIterations, i =>
+                {
+                    var buttonEvent = CreateButtonEventArgs(ConcurrentSerial, $"Button{i % ConcurrentButtonCount}", isOnPress: true);
+                    var timings = _executor.ResolveButtonTimingsPerConfig(buttonEvent);
+
+                    var isExpectedResult = timings.Count == 1 && timings[0].HoldDelay == 300;
+                    if (!isExpectedResult)
+                    {
+                        Interlocked.Increment(ref wrongResultCount);
+                    }
+                });
+            }
+            finally
+            {
+                cancellation.Cancel();
+                clearTask.Wait();
+            }
+
+            // Assert
+            Assert.AreEqual(0, wrongResultCount, "Every call must return the timings of its own button.");
+        }
+
+        [TestMethod]
+        public void Execute_ConcurrentCallsWhileCacheIsCleared_FindsMatchingConfigWithoutThrowing()
+        {
+            // Arrange
+            AddHoldConfigsForConcurrentButtons();
+            using var cancellation = new CancellationTokenSource();
+            var clearTask = StartClearingCacheUntilCancelled(cancellation.Token);
+
+            // Act
+            try
+            {
+                Parallel.For(0, ConcurrentIterations, i =>
+                {
+                    var buttonEvent = CreateButtonEventArgs(ConcurrentSerial, $"Button{i % ConcurrentButtonCount}", isOnPress: true);
+                    _executor.Execute(buttonEvent, isStarted: false);
+                });
+            }
+            finally
+            {
+                cancellation.Cancel();
+                clearTask.Wait();
+            }
+
+            // Assert
+            // With isStarted: false, every call that found its config logs exactly one skip warning.
+            _mockLogAppender.Verify(
+                appender => appender.log(It.Is<string>(msg => msg.Contains("MobiFlight not running.")), LogSeverity.Warn),
+                Times.Exactly(ConcurrentIterations)
+            );
+        }
+
+        #endregion
+
         #region MatchesSyntheticDelay - a HOLD/REPEAT/LONG_RELEASE only applies to a config whose own delay produced it
 
         [TestMethod]

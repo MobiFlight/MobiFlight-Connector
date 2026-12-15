@@ -2964,5 +2964,51 @@ namespace MobiFlight.Tests
             Assert.IsFalse(history.CanUndo);
             Assert.HasCount(0, history.History);
         }
+
+        #region ResolveButtonTimings - Issue 3639
+
+        [TestMethod]
+        public void ResolveButtonTimings_ShouldLogAndReturnEmpty_WhenExecutorThrows()
+        {
+            // Arrange
+            var mockLogAppender = new Mock<ILogAppender>();
+            Log.Instance.ClearAppenders();
+            Log.Instance.AddAppender(mockLogAppender.Object);
+            Log.Instance.Enabled = true;
+            Log.Instance.Severity = LogSeverity.Error;
+
+            var project = new Project();
+            project.ConfigFiles.Add(new ConfigFile() { ConfigItems = { new InputConfigItem() } });
+            _executionManager.Project = project;
+
+            // A missing Controller makes the executor throw while it builds the cache key.
+            var eventThatMakesExecutorThrow = new InputEventArgs
+            {
+                Controller = null,
+                Device = new DeviceReference() { Name = "Button1" },
+                InputType = DeviceType.Button,
+                Value = (int)MobiFlightButton.InputEvent.PRESS
+            };
+
+            try
+            {
+                // Act
+                var timings = _executionManager.ResolveButtonTimings(eventThatMakesExecutorThrow);
+
+                // Assert
+                Assert.IsEmpty(timings);
+                mockLogAppender.Verify(
+                    appender => appender.log(It.Is<string>(msg => msg.StartsWith("Error resolving button timings")), LogSeverity.Error),
+                    Times.Once
+                );
+            }
+            finally
+            {
+                Log.Instance.ClearAppenders();
+                Log.Instance.Enabled = false;
+            }
+        }
+
+        #endregion
     }
 }

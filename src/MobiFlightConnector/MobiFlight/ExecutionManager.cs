@@ -289,21 +289,9 @@ namespace MobiFlight
                 OnMidiBoardConnectedFinished?.Invoke(sender, e);
             };
 
-            // Hold/Repeat/LongRelease delays are per config, not per physical button - collect
-            // every distinct setting across all loaded config files.
-            Func<InputEventArgs, List<ButtonTimings>> resolveButtonTimings = e =>
-            {
-
-                var timings = new List<ButtonTimings>();
-                foreach (var executor in _inputEventExecutors.Values)
-                {
-                    timings.AddRange(executor.ResolveButtonTimingsPerConfig(e));
-                }
-                return timings.Distinct().ToList();
-            };
-            mobiFlightCache.SetButtonTimingsResolver(resolveButtonTimings);
-            joystickManager.SetButtonTimingsResolver(resolveButtonTimings);
-            midiBoardManager.SetButtonTimingsResolver(resolveButtonTimings);
+            mobiFlightCache.SetButtonTimingsResolver(ResolveButtonTimings);
+            joystickManager.SetButtonTimingsResolver(ResolveButtonTimings);
+            midiBoardManager.SetButtonTimingsResolver(ResolveButtonTimings);
 
             OnProjectChanged += (s, p) =>
             {
@@ -1273,6 +1261,28 @@ namespace MobiFlight
         {
             Log.Instance.log("Stopped auto connect timer.", LogSeverity.Debug);
             autoConnectTimer.Stop();
+        }
+
+        /// <summary>
+        /// Collects the distinct Hold/Repeat/LongRelease timings of all configs bound to this button,
+        /// across all loaded config files. Delays are per config, not per physical button.
+        /// </summary>
+        internal List<ButtonTimings> ResolveButtonTimings(InputEventArgs e)
+        {
+            var timings = new List<ButtonTimings>();
+            foreach (var executor in _inputEventExecutors.Values)
+            {
+                // Issue 3639: this runs on the device worker thread, so an exception here would crash the app.
+                try
+                {
+                    timings.AddRange(executor.ResolveButtonTimingsPerConfig(e));
+                }
+                catch (Exception ex)
+                {
+                    Log.Instance.log($"Error resolving button timings: {ex.Message}", LogSeverity.Error);
+                }
+            }
+            return timings.Distinct().ToList();
         }
 
         internal void OnInputConfigSettingsChanged(object sender, EventArgs e)
