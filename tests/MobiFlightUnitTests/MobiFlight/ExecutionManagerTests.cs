@@ -3023,7 +3023,7 @@ namespace MobiFlight.Tests
             ];
 
             // Act
-            var controllers = ExecutionManager.CreatePortControllers(detectedModules);
+            var controllers = ExecutionManager.CreatePortControllers(detectedModules, new Dictionary<string, ControllerSettingsEntry>());
 
             // Assert
             Assert.HasCount(2, controllers);
@@ -3039,6 +3039,50 @@ namespace MobiFlight.Tests
             Assert.AreEqual("COM7", ignored.Port);
             Assert.IsTrue(ignored.Connected);
             Assert.IsFalse(ignored.Enabled);
+        }
+
+        [TestMethod]
+        [DataRow("VID_2341&PID_0042&REV_0100&MI_00", "Overhead Panel")]
+        [DataRow("VID_1B4F&PID_9206", "Arduino Mega 2560")]
+        [DataRow(null, "Arduino Mega 2560")]
+        public void CreatePortControllers_ShouldShowTheLastSeenBoard_WhenTheSameKindOfBoardIsAtTheIgnoredPort(string connectedHardwareId, string expectedName)
+        {
+            // Arrange
+            List<MobiFlightModuleInfo> detectedModules =
+            [
+                new() { Port = "COM7", Type = MobiFlightModule.TYPE_IGNORED, HardwareId = connectedHardwareId, Board = CreateBoard("Arduino Mega 2560") },
+            ];
+            var knownControllers = new Dictionary<string, ControllerSettingsEntry>
+            {
+                ["PORT-COM7"] = new() { Name = "Overhead Panel", Type = ControllerType.MobiFlight, Enabled = false, VendorId = "2341", ProductId = "0042" }
+            };
+
+            // Act
+            var controllers = ExecutionManager.CreatePortControllers(detectedModules, knownControllers);
+
+            // Assert
+            Assert.AreEqual(expectedName, controllers.Single().Name);
+        }
+
+        [TestMethod]
+        public void PublishConnectedDevices_ShouldListIgnoredPortAsDisconnected_WhenItsBoardIsNotConnected()
+        {
+            // Arrange
+            var json = "{}";
+            var store = new ControllerSettingsStore(() => json, updated => json = updated);
+            store.RememberIgnoredPort("PORT-COM7", "Overhead Panel", "2341", "0042");
+            _executionManager.ControllerSettings = store;
+
+            // Act
+            _executionManager.PublishConnectedDevices();
+
+            // Assert
+            var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
+            var ignoredPort = controllers.Single(c => c.Serial == "PORT-COM7");
+            Assert.AreEqual("Overhead Panel", ignoredPort.Name);
+            Assert.AreEqual("COM7", ignoredPort.Port);
+            Assert.IsFalse(ignoredPort.Connected);
+            Assert.IsFalse(ignoredPort.Enabled);
         }
 
         private static Board CreateBoard(string friendlyName)

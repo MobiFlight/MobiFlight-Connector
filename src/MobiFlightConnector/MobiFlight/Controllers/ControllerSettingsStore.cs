@@ -88,6 +88,39 @@ namespace MobiFlight.Controllers
         }
 
         /// <summary>
+        /// Remembers which MobiFlight board was connected to a port when the port got ignored.
+        /// </summary>
+        public void RememberIgnoredPort(string portSerial, string name, string vendorId, string productId)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(portSerial);
+
+            lock (gate)
+            {
+                GetEntries()[portSerial] = new ControllerSettingsEntry
+                {
+                    Name = name,
+                    Type = ControllerType.MobiFlight,
+                    Enabled = false,
+                    VendorId = vendorId,
+                    ProductId = productId
+                };
+                Write();
+            }
+        }
+
+        /// <summary>
+        /// Removes a controller, e.g. an ignored port that is no longer ignored.
+        /// </summary>
+        public void Remove(string serial)
+        {
+            lock (gate)
+            {
+                if (string.IsNullOrEmpty(serial) || !GetEntries().Remove(serial)) return;
+                Write();
+            }
+        }
+
+        /// <summary>
         /// Returns a copy of all known controllers keyed by serial.
         /// </summary>
         public Dictionary<string, ControllerSettingsEntry> GetAll()

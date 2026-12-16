@@ -5,6 +5,7 @@ using MobiFlight.BrowserMessages.Outgoing;
 using MobiFlight.Execution;
 using MobiFlight.FSUIPC;
 using MobiFlight.InputConfig;
+using MobiFlight.Monitors;
 using MobiFlight.BrowserMessages.Incoming;
 using MobiFlight.BrowserMessages.Outgoing;
 using MobiFlight.ProSim;
@@ -389,13 +390,21 @@ namespace MobiFlight
                 .ToList();
 
             // Serial ports without MobiFlight firmware, including ignored ports (issue #1694)
-            excludedControllers.AddRange(CreatePortControllers(mobiFlightCache.GetDetectedCompatibleModules().ToList()));
+            var knownControllers = ControllerSettings.GetAll();
+            excludedControllers.AddRange(CreatePortControllers(mobiFlightCache.GetDetectedCompatibleModules().ToList(), knownControllers));
 
             // Seen before but currently not detected (issue #1694)
             var detectedSerials = connectedControllers.Concat(excludedControllers).Select(c => c.Serial).ToHashSet();
-            var disconnectedControllers = ControllerSettings.GetAll()
+            var disconnectedControllers = knownControllers
                 .Where(entry => !detectedSerials.Contains(entry.Key))
-                .Select(entry => new Controller { Name = entry.Value.Name, Serial = entry.Key, Connected = false, Enabled = entry.Value.Enabled });
+                .Select(entry => new Controller
+                {
+                    Name = entry.Value.Name,
+                    Serial = entry.Key,
+                    Port = SerialNumber.GetPort(entry.Key),
+                    Connected = false,
+                    Enabled = entry.Value.Enabled
+                });
 
             List<Controller> controllers = [.. connectedControllers, .. excludedControllers, .. disconnectedControllers];
 
@@ -404,9 +413,10 @@ namespace MobiFlight
 
         /// <summary>
         /// Creates the controller list entries for compatible boards without MobiFlight firmware and for ignored ports.
-        /// They have no serial yet, so the port identifies them.
+        /// They have no serial yet, so the port identifies them. An ignored port shows the name of the MobiFlight board
+        /// that was disabled there, as long as the same kind of board is connected to it.
         /// </summary>
-        internal static List<Controller> CreatePortControllers(IEnumerable<MobiFlightModuleInfo> detectedModules)
+        internal static List<Controller> CreatePortControllers(IEnumerable<MobiFlightModuleInfo> detectedModules, IReadOnlyDictionary<string, ControllerSettingsEntry> knownControllers)
         {
             return detectedModules
                 .Where(m => !m.HasMfFirmware()
@@ -415,13 +425,23 @@ namespace MobiFlight
                             && (m.Port?.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ?? false))
                 .Select(m => new Controller
                 {
-                    Name = m.Board?.Info?.FriendlyName ?? m.Name,
+                    Name = IsLastSeenBoard(knownControllers, m)
+                        ? knownControllers[SerialNumber.CreatePortSerial(m.Port)].Name
+                        : m.Board?.Info?.FriendlyName ?? m.Name,
                     Serial = SerialNumber.CreatePortSerial(m.Port),
                     Port = m.Port,
                     Connected = true,
                     Enabled = m.Type != MobiFlightModule.TYPE_IGNORED
                 })
                 .ToList();
+        }
+
+        private static bool IsLastSeenBoard(IReadOnlyDictionary<string, ControllerSettingsEntry> knownControllers, MobiFlightModuleInfo detectedModule)
+        {
+            if (!knownControllers.TryGetValue(SerialNumber.CreatePortSerial(detectedModule.Port), out var lastSeenBoard)) return false;
+
+            var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(detectedModule.HardwareId);
+            return vendorId is not null && lastSeenBoard.VendorId == vendorId && lastSeenBoard.ProductId == productId;
         }
 
         /// <summary>
@@ -431,11 +451,21 @@ namespace MobiFlight
         /// <returns><see langword="false"/> if the port of the controller is unknown.</returns>
         public virtual bool SetSerialPortControllerEnabled(string serial, bool enabled)
         {
-            var port = SerialNumber.IsPortSerial(serial)
-                ? SerialNumber.GetPort(serial)
-                : mobiFlightCache.GetModuleBySerial(serial)?.Port;
+            var module = SerialNumber.IsPortSerial(serial) ? null : mobiFlightCache.GetModuleBySerial(serial);
+            var port = module?.Port ?? SerialNumber.GetPort(serial);
 
             if (string.IsNullOrEmpty(port)) return false;
+
+            var portSerial = SerialNumber.CreatePortSerial(port);
+            if (enabled)
+            {
+                ControllerSettings.Remove(portSerial);
+            }
+            else if (module is not null)
+            {
+                var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(module.HardwareId);
+                ControllerSettings.RememberIgnoredPort(portSerial, module.Name, vendorId, productId);
+            }
 
             mobiFlightCache.SetPortIgnored(port, !enabled);
             PublishConnectedDevices();

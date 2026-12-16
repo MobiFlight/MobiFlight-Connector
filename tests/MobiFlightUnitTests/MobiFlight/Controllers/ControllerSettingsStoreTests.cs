@@ -179,6 +179,42 @@ namespace MobiFlightUnitTests.Controllers
 
         #endregion
 
+        #region Ignored ports
+
+        [TestMethod]
+        public void RememberIgnoredPort_ShouldPersistTheBoardAsDisabled_WhenPortGetsIgnored()
+        {
+            // Arrange
+            var store = CreateStore();
+
+            // Act
+            store.RememberIgnoredPort("PORT-COM7", "Overhead Panel", "2341", "0042");
+
+            // Assert
+            var entry = CreateStore(persistedJson).GetAll()["PORT-COM7"];
+            Assert.AreEqual("Overhead Panel", entry.Name);
+            Assert.AreEqual(ControllerType.MobiFlight, entry.Type);
+            Assert.IsFalse(entry.Enabled);
+            Assert.AreEqual("2341", entry.VendorId);
+            Assert.AreEqual("0042", entry.ProductId);
+        }
+
+        [TestMethod]
+        public void Remove_ShouldForgetThePort_WhenPortIsNoLongerIgnored()
+        {
+            // Arrange
+            var store = CreateStore();
+            store.RememberIgnoredPort("PORT-COM7", "Overhead Panel", "2341", "0042");
+
+            // Act
+            store.Remove("PORT-COM7");
+
+            // Assert
+            Assert.DoesNotContain("PORT-COM7", CreateStore(persistedJson).GetAll().Keys);
+        }
+
+        #endregion
+
         #region Persistence
 
         [TestMethod]
