@@ -27,10 +27,8 @@
       "Midi": "MIDI controller support"
     },
     "Status": {
-      "Disconnected": "Disconnected",
-      "Disabled": "Disabled",
-      "Connected": "Connected",
-      "Enabled": "Enabled"
+      "Detected": "Detected",
+      "Disconnected": "Disconnected"
     },
     "EnableController": "Enable {{name}}",
     "Details": {

@@ -16,8 +16,8 @@ export type Controller = {
   ProductId: string
   VendorId: string
   Type: ControllerType
-  /** Only set in the controller list; undefined means connected */
-  Connected?: boolean
+  /** Only set in the controller list; undefined means detected */
+  ConnectionStatus?: ConnectionStatus
   /** Only set in the controller list; undefined means enabled */
   Enabled?: boolean
   /** Only set in the controller list, for serial ports without MobiFlight firmware */
@@ -28,6 +28,9 @@ export type Controller = {
   firmwareUpdate?: boolean
   Devices: DeviceReference[]
 }
+
+/** What MobiFlight sees of a controller; whether it is used is stored in Enabled */
+export type ConnectionStatus = "Detected" | "Disconnected"
 
 export type ControllerBinding = {
   BoundController: Partial<Controller> | null

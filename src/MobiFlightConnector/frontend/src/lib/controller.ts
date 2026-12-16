@@ -1,4 +1,5 @@
 import { ControllerType } from "@/types/config"
+import { ConnectionStatus, Controller } from "@/types/controller"
 
 /**
  * Derives the controller type from its serial.
@@ -13,3 +14,8 @@ export const getControllerType = (serial?: string | null): ControllerType => {
   if (serial.includes("MI-")) return "Midi"
   return "Arcaze"
 }
+
+/** Controllers outside the controller list have no status; they are detected */
+export const getConnectionStatus = (
+  controller: Partial<Controller>,
+): ConnectionStatus => controller.ConnectionStatus ?? "Detected"

@@ -2986,11 +2986,11 @@ namespace MobiFlight.Tests
             var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
             var joystick = controllers.Single(c => c.Serial == "JS-1");
             Assert.AreEqual("Alpha Flight Controls", joystick.Name);
-            Assert.IsFalse(joystick.Connected);
+            Assert.AreEqual(ConnectionStatus.Disconnected, joystick.ConnectionStatus);
             Assert.IsTrue(joystick.Enabled);
 
             var midiBoard = controllers.Single(c => c.Serial == "MI-1");
-            Assert.IsFalse(midiBoard.Connected);
+            Assert.AreEqual(ConnectionStatus.Disconnected, midiBoard.ConnectionStatus);
             Assert.IsFalse(midiBoard.Enabled);
         }
 
@@ -3006,7 +3006,7 @@ namespace MobiFlight.Tests
 
             // Assert
             var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
-            Assert.IsEmpty(controllers.Where(c => c.Connected == false));
+            Assert.IsEmpty(controllers.Where(c => c.ConnectionStatus == ConnectionStatus.Disconnected));
         }
 
         [TestMethod]
@@ -3031,13 +3031,13 @@ namespace MobiFlight.Tests
             var compatible = controllers.Single(c => c.Serial == "PORT-COM3");
             Assert.AreEqual("Arduino Mega 2560", compatible.Name);
             Assert.AreEqual("COM3", compatible.Port);
-            Assert.IsTrue(compatible.Connected);
+            Assert.AreEqual(ConnectionStatus.Detected, compatible.ConnectionStatus);
             Assert.IsTrue(compatible.Enabled);
 
             var ignored = controllers.Single(c => c.Serial == "PORT-COM7");
             Assert.AreEqual("Arduino Pro Micro", ignored.Name);
             Assert.AreEqual("COM7", ignored.Port);
-            Assert.IsTrue(ignored.Connected);
+            Assert.AreEqual(ConnectionStatus.Detected, ignored.ConnectionStatus);
             Assert.IsFalse(ignored.Enabled);
         }
 
@@ -3081,7 +3081,7 @@ namespace MobiFlight.Tests
             var ignoredPort = controllers.Single(c => c.Serial == "PORT-COM7");
             Assert.AreEqual("Overhead Panel", ignoredPort.Name);
             Assert.AreEqual("COM7", ignoredPort.Port);
-            Assert.IsFalse(ignoredPort.Connected);
+            Assert.AreEqual(ConnectionStatus.Disconnected, ignoredPort.ConnectionStatus);
             Assert.IsFalse(ignoredPort.Enabled);
         }
 

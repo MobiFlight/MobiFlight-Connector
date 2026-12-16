@@ -31,7 +31,7 @@ namespace MobiFlight.Base
         /// </summary>
         [JsonIgnoreWhenPersistedToFile]
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
-        public bool? Connected { get; set; }
+        public ConnectionStatus? ConnectionStatus { get; set; }
 
         /// <summary>
         /// Whether the user enabled the controller. Only set for the controller list, never persisted.

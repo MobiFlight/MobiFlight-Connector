@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { getControllerType } from "@/lib/controller"
+import { getConnectionStatus, getControllerType } from "@/lib/controller"
 import { useControllerStore } from "@/stores/controllerStore"
 import { DeviceReference } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
@@ -102,21 +102,9 @@ const ControllerDetails = () => {
     )
   }
 
-  const isConnected = controller.Connected !== false
+  const connectionStatus = getConnectionStatus(controller)
   const deviceGroups = groupDevicesByType(controller.Devices ?? [])
-
-  const status = [
-    t(
-      isConnected
-        ? "ControllerManagement.Status.Connected"
-        : "ControllerManagement.Status.Disconnected",
-    ),
-    t(
-      controller.Enabled !== false
-        ? "ControllerManagement.Status.Enabled"
-        : "ControllerManagement.Status.Disabled",
-    ),
-  ].join(" · ")
+  const status = t(`ControllerManagement.Status.${connectionStatus}`)
 
   const controllerType = getControllerType(controller.Serial)
   const metaInfo = [
@@ -178,7 +166,7 @@ const ControllerDetails = () => {
               >
                 {t("ControllerManagement.Details.Devices")}
               </h3>
-              {!isConnected ? (
+              {connectionStatus === "Disconnected" ? (
                 <p className="text-muted-foreground">
                   {t("ControllerManagement.Devices.Disconnected")}
                 </p>

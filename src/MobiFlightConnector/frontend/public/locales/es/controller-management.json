@@ -27,10 +27,8 @@
       "Midi": "Compatibilidad con controladores MIDI"
     },
     "Status": {
-      "Disconnected": "Desconectado",
-      "Disabled": "Desactivado",
-      "Connected": "Conectado",
-      "Enabled": "Activado"
+      "Detected": "Detectado",
+      "Disconnected": "Desconectado"
     },
     "EnableController": "Activar {{name}}",
     "Details": {

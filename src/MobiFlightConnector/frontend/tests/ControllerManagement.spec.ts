@@ -203,7 +203,7 @@ test.describe("Controller Management", () => {
     })
   })
 
-  test("Controller Management - Show disabled and disconnected controllers", async ({
+  test("Controller Management - Show the connection status of every controller", async ({
     controllerManagementPage,
   }) => {
     await controllerManagementPage.gotoPage()
@@ -212,33 +212,32 @@ test.describe("Controller Management", () => {
     const items = controllerManagementPage.getControllerItems()
     await expect(items).toHaveCount(11)
 
-    await test.step("Mark a disabled controller", async () => {
+    await test.step("Detected controllers show their status", async () => {
+      const regular = items.filter({ hasText: "ProtoBoard-v2" })
+      await expect(regular).toContainText("Detected")
+    })
+
+    await test.step("Disabled controllers are still detected", async () => {
       const disabled = items.filter({ hasText: "BU0836 Interface" })
-      await expect(disabled).toContainText("Disabled")
-      await expect(disabled).not.toContainText("Disconnected")
+      await expect(disabled).toContainText("Detected")
+      await expect(disabled).not.toContainText("Disabled")
     })
 
     await test.step("Mark a disconnected controller", async () => {
       const disconnected = items.filter({ hasText: "X-TOUCH MINI" })
       await expect(disconnected).toContainText("Disconnected")
-      await expect(disconnected).not.toContainText("Disabled")
-    })
-
-    await test.step("Connected and enabled controllers have no status", async () => {
-      const regular = items.filter({ hasText: "ProtoBoard-v2" })
-      await expect(regular).not.toContainText("Disabled")
-      await expect(regular).not.toContainText("Disconnected")
+      await expect(disconnected).not.toContainText("Detected")
     })
 
     await test.step("Show serial ports without MobiFlight firmware with their port", async () => {
       const compatible = items.filter({ hasText: "Arduino Mega 2560" })
       await expect(compatible).toContainText("COM3")
       await expect(compatible).toContainText("Compatible controller")
-      await expect(compatible).not.toContainText("Disabled")
+      await expect(compatible).toContainText("Detected")
 
       const ignored = items.filter({ hasText: "Arduino Pro Micro" })
       await expect(ignored).toContainText("COM7")
-      await expect(ignored).toContainText("Disabled")
+      await expect(ignored).toContainText("Detected")
     })
   })
 
@@ -253,16 +252,17 @@ test.describe("Controller Management", () => {
 
     const enableSwitch = (name: string) =>
       page.getByRole("switch", { name: `Enable ${name}`, exact: true })
+    // Commands arrive asynchronously, so poll until the expected one is there
+    const lastCommand = async () =>
+      (await mobiFlightPage.getTrackedCommands())?.pop()
 
     await test.step("Enable a disabled HID controller", async () => {
       await expect(enableSwitch("BU0836 Interface")).not.toBeChecked()
       await enableSwitch("BU0836 Interface").click()
 
-      const lastCommand = (await mobiFlightPage.getTrackedCommands())?.pop()
-      expect(lastCommand?.key).toBe("CommandUpdateControllerSettings")
-      expect(lastCommand?.payload).toEqual({
-        Serial: "JS-disabled-1",
-        Enabled: true,
+      await expect.poll(lastCommand).toEqual({
+        key: "CommandUpdateControllerSettings",
+        payload: { Serial: "JS-disabled-1", Enabled: true },
       })
     })
 
@@ -270,11 +270,12 @@ test.describe("Controller Management", () => {
       await expect(enableSwitch("Alpha Flight Controls Lite")).toBeChecked()
       await enableSwitch("Alpha Flight Controls Lite").click()
 
-      const lastCommand = (await mobiFlightPage.getTrackedCommands())?.pop()
-      expect(lastCommand?.payload).toEqual({
-        Serial: "JS-c0875190-3b89-11ed-8007-444553540000",
-        Enabled: false,
-      })
+      await expect
+        .poll(async () => (await lastCommand())?.payload)
+        .toEqual({
+          Serial: "JS-c0875190-3b89-11ed-8007-444553540000",
+          Enabled: false,
+        })
     })
 
     await test.step("Disconnected MIDI controllers can be disabled too", async () => {
@@ -285,22 +286,24 @@ test.describe("Controller Management", () => {
       await expect(enableSwitch("ProtoBoard-v2")).toBeChecked()
       await enableSwitch("ProtoBoard-v2").click()
 
-      const lastCommand = (await mobiFlightPage.getTrackedCommands())?.pop()
-      expect(lastCommand?.payload).toEqual({
-        Serial: "SN-5FC-1CF",
-        Enabled: false,
-      })
+      await expect
+        .poll(async () => (await lastCommand())?.payload)
+        .toEqual({
+          Serial: "SN-5FC-1CF",
+          Enabled: false,
+        })
     })
 
     await test.step("Enable an ignored port", async () => {
       await expect(enableSwitch("Arduino Pro Micro")).not.toBeChecked()
       await enableSwitch("Arduino Pro Micro").click()
 
-      const lastCommand = (await mobiFlightPage.getTrackedCommands())?.pop()
-      expect(lastCommand?.payload).toEqual({
-        Serial: "PORT-COM7",
-        Enabled: true,
-      })
+      await expect
+        .poll(async () => (await lastCommand())?.payload)
+        .toEqual({
+          Serial: "PORT-COM7",
+          Enabled: true,
+        })
     })
 
     await test.step("Arcaze controllers have no switch yet", async () => {
@@ -367,7 +370,7 @@ test.describe("Controller Management", () => {
       await expect(details.getByRole("definition")).toHaveText([
         "HID controller",
         "JS-87654321",
-        "Connected · Enabled",
+        "Detected",
         "7",
       ])
     })
@@ -424,7 +427,7 @@ test.describe("Controller Management", () => {
     ).toBeVisible()
     await expect(
       controllerManagementPage.getDetailsSection().getByRole("definition"),
-    ).toContainText(["MIDI controller", "Disconnected · Enabled"])
+    ).toContainText(["MIDI controller", "Disconnected"])
     await expect(
       controllerManagementPage
         .getDevicesSection()
@@ -453,7 +456,7 @@ test.describe("Controller Management", () => {
     await expect(details.getByRole("definition")).toHaveText([
       "Compatible controller",
       "COM7",
-      "Connected · Disabled",
+      "Detected",
       "0",
     ])
   })

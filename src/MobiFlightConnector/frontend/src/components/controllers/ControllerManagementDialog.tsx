@@ -14,7 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { getControllerType } from "@/lib/controller"
+import { getConnectionStatus, getControllerType } from "@/lib/controller"
 import { cn } from "@/lib/utils"
 import messageExchange from "@/lib/messageExchange"
 import { useControllerStore } from "@/stores/controllerStore"
@@ -116,7 +116,8 @@ const ControllerManagementDialog = () => {
                       controller={controller}
                       className={cn(
                         "h-12 w-12",
-                        controller.Connected === false && "opacity-60",
+                        getConnectionStatus(controller) === "Disconnected" &&
+                          "opacity-60",
                       )}
                     />
                     {/* The link covers the whole row and the switch sits above it.
@@ -128,16 +129,11 @@ const ControllerManagementDialog = () => {
                     >
                       {controller.Name}
                     </Link>
-                    {controller.Connected === false && (
-                      <Badge variant="outline">
-                        {t("ControllerManagement.Status.Disconnected")}
-                      </Badge>
-                    )}
-                    {controller.Enabled === false && (
-                      <Badge variant="secondary">
-                        {t("ControllerManagement.Status.Disabled")}
-                      </Badge>
-                    )}
+                    <Badge variant="outline">
+                      {t(
+                        `ControllerManagement.Status.${getConnectionStatus(controller)}`,
+                      )}
+                    </Badge>
                     {controller.Port && (
                       <span className="text-muted-foreground text-sm">
                         {controller.Port}

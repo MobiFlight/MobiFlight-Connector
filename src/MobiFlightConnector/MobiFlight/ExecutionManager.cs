@@ -380,14 +380,14 @@ namespace MobiFlight
 
             connectedControllers.ForEach(controller =>
             {
-                controller.Connected = true;
+                controller.ConnectionStatus = ConnectionStatus.Detected;
                 controller.Enabled = true;
             });
 
             // Detected but not in use, e.g. disabled by the user or busy in another application
             var excludedControllers = joystickManager.GetExcludedJoysticks().Select(js => (js.Name, js.Serial))
                 .Concat(midiBoardManager.GetExcludedMidiBoards().Select(mb => (mb.Name, mb.Serial)))
-                .Select(c => new Controller { Name = c.Name, Serial = c.Serial, Connected = true, Enabled = false })
+                .Select(c => new Controller { Name = c.Name, Serial = c.Serial, ConnectionStatus = ConnectionStatus.Detected, Enabled = false })
                 .ToList();
 
             // Serial ports without MobiFlight firmware, including ignored ports (issue #1694)
@@ -403,7 +403,7 @@ namespace MobiFlight
                     Name = entry.Value.Name,
                     Serial = entry.Key,
                     Port = SerialNumber.GetPort(entry.Key),
-                    Connected = false,
+                    ConnectionStatus = ConnectionStatus.Disconnected,
                     Enabled = entry.Value.Enabled
                 });
 
@@ -431,7 +431,7 @@ namespace MobiFlight
                         : m.Board?.Info?.FriendlyName ?? m.Name,
                     Serial = SerialNumber.CreatePortSerial(m.Port),
                     Port = m.Port,
-                    Connected = true,
+                    ConnectionStatus = ConnectionStatus.Detected,
                     Enabled = m.Type != MobiFlightModule.TYPE_IGNORED
                 })
                 .ToList();

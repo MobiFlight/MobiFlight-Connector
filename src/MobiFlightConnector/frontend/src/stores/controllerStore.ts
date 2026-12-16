@@ -1,4 +1,4 @@
-import { getControllerType } from "@/lib/controller"
+import { getConnectionStatus, getControllerType } from "@/lib/controller"
 import { Controller, vJoyDefinition } from "@/types/controller"
 import { create } from "zustand"
 
@@ -12,7 +12,7 @@ interface ControllerState {
 
 // Serial ports without MobiFlight firmware can't be used in configs
 const isUsable = (controller: Controller) =>
-  controller.Connected !== false &&
+  getConnectionStatus(controller) === "Detected" &&
   controller.Enabled !== false &&
   getControllerType(controller.Serial) !== "SerialPort"
 
