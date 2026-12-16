@@ -1740,13 +1740,12 @@ test.describe("Controller device labels are displayed correctly", () => {
   })
 })
 
-test("Confirm `Controller Settings` link is working", async ({
+test("Confirm controller link opens the controller details", async ({
   configListPage,
   page,
 }) => {
   await configListPage.gotoPage()
   await configListPage.mobiFlightPage.initWithTestData()
-  await configListPage.mobiFlightPage.trackCommand("CommandConfigContextMenu")
 
   const firstRow = page.getByRole("row").nth(1)
   const controllerSettingsButton = firstRow.getByRole("link").first()
@@ -1760,9 +1759,10 @@ test("Confirm `Controller Settings` link is working", async ({
   await expect(controllerSettingsButton).toHaveCSS("opacity", "1")
   await controllerSettingsButton.click()
 
-  const postedCommands =
-    await configListPage.mobiFlightPage.getTrackedCommands()
-  expect(postedCommands!.pop().key).toEqual("CommandConfigContextMenu")
+  await expect(page).toHaveURL(/\/controllers\/SN-5FC-1CF$/)
+  await expect(
+    page.getByRole("heading", { name: "ProtoBoard-v2" }),
+  ).toBeVisible()
 })
 
 test("Confirm Raw and Final Value update correctly", async ({
