@@ -256,6 +256,7 @@ namespace MobiFlight
             mobiFlightCache.ModuleConnected += new EventHandler(ModuleCache_ModuleConnected);
             mobiFlightCache.ModuleRemoved += new EventHandler(ModuleCache_ModuleRemoved);
             mobiFlightCache.LookupFinished += new EventHandler(mobiFlightCache_LookupFinished);
+            mobiFlightCache.IgnoredPortDetected += new EventHandler(ModuleCache_IgnoredPortDetected);
 
             scriptRunner = new ScriptRunner(joystickManager, this.simConnectCache);
             OnSimAircraftChanged += scriptRunner.OnSimAircraftChanged;
@@ -1651,6 +1652,12 @@ namespace MobiFlight
                 Stop();
             }
         } //timer_Tick()
+
+        private void ModuleCache_IgnoredPortDetected(object sender, EventArgs e)
+        {
+            // Unlike a connected module, an ignored port doesn't stop the execution, it only shows up in the controller list
+            PublishConnectedDevices();
+        }
 
         void ModuleCache_ModuleRemoved(object sender, EventArgs e)
         {

@@ -78,7 +78,6 @@ namespace MobiFlight.Tests
             Assert.AreEqual("NewName", cachedModule.Name, "The cached module's Name property should be updated by UpdateConnectedModuleName");
         }
 
-        // Testable subclass to expose internal members for testing
         #region Ignored ports
 
         [TestMethod]
@@ -132,8 +131,39 @@ namespace MobiFlight.Tests
             }
         }
 
+        [TestMethod]
+        public void SetPortIgnored_ShouldRaiseIgnoredPortDetected_WhenConnectedPortGetsIgnored()
+        {
+            // Arrange
+            var settings = MobiFlightProperties.Settings.Default;
+            var originalIgnoreComPorts = settings.IgnoreComPorts;
+            var originalIgnoredComPortsList = settings.IgnoredComPortsList;
+            settings.IgnoredComPortsList = "";
+            var cache = new TestableMobiFlightCache();
+            cache.GetAvailableComModules().Add(new MobiFlightModuleInfo { Port = "COM7", Type = "TestBoard", Board = CreateMinimalBoard() });
+            var raised = 0;
+            cache.IgnoredPortDetected += (s, e) => raised++;
+
+            try
+            {
+                // Act
+                cache.SetPortIgnored("COM7", true);
+
+                // Assert
+                Assert.AreEqual(1, raised);
+                var ignoredPort = cache.GetAvailableComModules().Single(m => m.Port == "COM7");
+                Assert.AreEqual(MobiFlightModule.TYPE_IGNORED, ignoredPort.Type);
+            }
+            finally
+            {
+                settings.IgnoreComPorts = originalIgnoreComPorts;
+                settings.IgnoredComPortsList = originalIgnoredComPortsList;
+            }
+        }
+
         #endregion
 
+        // Testable subclass to expose internal members for testing
         private class TestableMobiFlightCache : MobiFlightCache
         {
             public void AddTestModule(string serial, MobiFlightModule module)

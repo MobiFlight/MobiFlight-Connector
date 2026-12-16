@@ -38,6 +38,10 @@ namespace MobiFlight
         /// Gets raised whenever the initial scan for modules is done
         /// </summary>
         public event EventHandler LookupFinished;
+        /// <summary>
+        /// Gets raised whenever a port on the ignore list is detected
+        /// </summary>
+        public event EventHandler IgnoredPortDetected;
 
 #pragma warning disable IDE0044 // Add readonly modifier.
         private volatile List<MobiFlightModuleInfo> AvailableComModules = new List<MobiFlightModuleInfo>();
@@ -220,6 +224,7 @@ namespace MobiFlight
             };
 
             AvailableComModules.Add(ignoredPort);
+            IgnoredPortDetected?.Invoke(ignoredPort, EventArgs.Empty);
         }
 
         private void OnBusyPortDetected(ConnectResult connectResult, PortDetails portDetails)
