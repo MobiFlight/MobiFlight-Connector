@@ -17,7 +17,8 @@ export class ControllerManagementPage {
 
   /**
    * Publishes the test controllers plus one disabled and one disconnected controller,
-   * one compatible board without MobiFlight firmware and one ignored port
+   * one compatible board without MobiFlight firmware, one ignored port,
+   * one port in use by another app and one port that does not respond
    */
   async initWithDisabledAndDisconnectedControllers() {
     const controllers: Partial<Controller>[] = [
@@ -50,6 +51,22 @@ export class ControllerManagementPage {
         Port: "COM7",
         ConnectionStatus: "Detected",
         Enabled: false,
+        Devices: [],
+      },
+      {
+        Name: "Arduino Nano",
+        Serial: "PORT-COM9",
+        Port: "COM9",
+        ConnectionStatus: "Busy",
+        Enabled: true,
+        Devices: [],
+      },
+      {
+        Name: "Arduino Uno",
+        Serial: "PORT-COM11",
+        Port: "COM11",
+        ConnectionStatus: "NotResponding",
+        Enabled: true,
         Devices: [],
       },
     ]

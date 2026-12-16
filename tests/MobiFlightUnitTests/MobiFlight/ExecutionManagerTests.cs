@@ -3010,7 +3010,7 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
-        public void CreatePortControllers_ShouldListCompatibleAndIgnoredPorts_WhenTheyHaveNoMobiFlightFirmware()
+        public void CreatePortControllers_ShouldListCompatibleIgnoredAndBusyPorts_WhenTheyHaveNoMobiFlightFirmware()
         {
             // Arrange
             List<MobiFlightModuleInfo> detectedModules =
@@ -3018,7 +3018,8 @@ namespace MobiFlight.Tests
                 new() { Port = "COM3", Type = "Arduino Mega 2560", Name = "Arduino Mega 2560", Board = CreateBoard("Arduino Mega 2560") },
                 new() { Port = "COM7", Type = MobiFlightModule.TYPE_IGNORED, Name = "Ignored Device at Port COM7", Board = CreateBoard("Arduino Pro Micro") },
                 new() { Port = "COM4", Type = "MobiFlight Mega", Name = "My Board", Serial = "SN-1", Version = "2.5.0" },
-                new() { Port = "COM5", Type = MobiFlightModule.TYPE_BUSYPORT, Name = "Controller in use by other app" },
+                new() { Port = "COM5", Type = MobiFlightModule.TYPE_BUSYPORT, Name = "Controller in use by other app", Board = CreateBoard("Arduino Nano"), ConnectionStatus = ConnectionStatus.Busy },
+                new() { Port = "COM6", Type = MobiFlightModule.TYPE_BUSYPORT, Name = "Controller not responding", Board = CreateBoard("Arduino Uno"), ConnectionStatus = ConnectionStatus.NotResponding },
                 new() { Port = "E:\\", Type = "Raspberry Pi Pico", Name = "Raspberry Pi Pico" },
             ];
 
@@ -3026,7 +3027,7 @@ namespace MobiFlight.Tests
             var controllers = ExecutionManager.CreatePortControllers(detectedModules, new Dictionary<string, ControllerSettingsEntry>());
 
             // Assert
-            Assert.HasCount(2, controllers);
+            Assert.HasCount(4, controllers);
 
             var compatible = controllers.Single(c => c.Serial == "PORT-COM3");
             Assert.AreEqual("Arduino Mega 2560", compatible.Name);
@@ -3039,6 +3040,16 @@ namespace MobiFlight.Tests
             Assert.AreEqual("COM7", ignored.Port);
             Assert.AreEqual(ConnectionStatus.Detected, ignored.ConnectionStatus);
             Assert.IsFalse(ignored.Enabled);
+
+            var busy = controllers.Single(c => c.Serial == "PORT-COM5");
+            Assert.AreEqual("Arduino Nano", busy.Name);
+            Assert.AreEqual(ConnectionStatus.Busy, busy.ConnectionStatus);
+            Assert.IsTrue(busy.Enabled);
+
+            var notResponding = controllers.Single(c => c.Serial == "PORT-COM6");
+            Assert.AreEqual("Arduino Uno", notResponding.Name);
+            Assert.AreEqual(ConnectionStatus.NotResponding, notResponding.ConnectionStatus);
+            Assert.IsTrue(notResponding.Enabled);
         }
 
         [TestMethod]

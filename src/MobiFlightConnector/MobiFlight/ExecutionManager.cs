@@ -256,7 +256,8 @@ namespace MobiFlight
             mobiFlightCache.ModuleConnected += new EventHandler(ModuleCache_ModuleConnected);
             mobiFlightCache.ModuleRemoved += new EventHandler(ModuleCache_ModuleRemoved);
             mobiFlightCache.LookupFinished += new EventHandler(mobiFlightCache_LookupFinished);
-            mobiFlightCache.IgnoredPortDetected += new EventHandler(ModuleCache_IgnoredPortDetected);
+            mobiFlightCache.IgnoredPortDetected += new EventHandler(ModuleCache_IgnoredOrBusyPortDetected);
+            mobiFlightCache.BusyPortDetected += new EventHandler(ModuleCache_IgnoredOrBusyPortDetected);
 
             scriptRunner = new ScriptRunner(joystickManager, this.simConnectCache);
             OnSimAircraftChanged += scriptRunner.OnSimAircraftChanged;
@@ -413,7 +414,7 @@ namespace MobiFlight
         }
 
         /// <summary>
-        /// Creates the controller list entries for compatible boards without MobiFlight firmware and for ignored ports.
+        /// Creates the controller list entries for compatible boards without MobiFlight firmware, for ignored ports and for busy ports.
         /// They have no serial yet, so the port identifies them. An ignored port shows the name of the MobiFlight board
         /// that was disabled there, as long as the same kind of board is connected to it.
         /// </summary>
@@ -421,7 +422,6 @@ namespace MobiFlight
         {
             return detectedModules
                 .Where(m => !m.HasMfFirmware()
-                            && m.Type != MobiFlightModule.TYPE_BUSYPORT
                             // USB drives, e.g. a board in bootloader mode, have no COM port
                             && (m.Port?.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ?? false))
                 .Select(m => new Controller
@@ -431,7 +431,7 @@ namespace MobiFlight
                         : m.Board?.Info?.FriendlyName ?? m.Name,
                     Serial = SerialNumber.CreatePortSerial(m.Port),
                     Port = m.Port,
-                    ConnectionStatus = ConnectionStatus.Detected,
+                    ConnectionStatus = m.ConnectionStatus,
                     Enabled = m.Type != MobiFlightModule.TYPE_IGNORED
                 })
                 .ToList();
@@ -1653,9 +1653,9 @@ namespace MobiFlight
             }
         } //timer_Tick()
 
-        private void ModuleCache_IgnoredPortDetected(object sender, EventArgs e)
+        private void ModuleCache_IgnoredOrBusyPortDetected(object sender, EventArgs e)
         {
-            // Unlike a connected module, an ignored port doesn't stop the execution, it only shows up in the controller list
+            // Unlike a connected module, an ignored or busy port doesn't stop the execution, it only shows up in the controller list
             PublishConnectedDevices();
         }
 

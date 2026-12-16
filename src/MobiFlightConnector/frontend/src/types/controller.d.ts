@@ -30,7 +30,11 @@ export type Controller = {
 }
 
 /** What MobiFlight sees of a controller; whether it is used is stored in Enabled */
-export type ConnectionStatus = "Detected" | "Disconnected"
+export type ConnectionStatus =
+  | "Detected"
+  | "Disconnected"
+  | "Busy"
+  | "NotResponding"
 
 export type ControllerBinding = {
   BoundController: Partial<Controller> | null

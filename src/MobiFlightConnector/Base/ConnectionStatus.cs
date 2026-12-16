@@ -10,6 +10,10 @@ namespace MobiFlight.Base
     public enum ConnectionStatus
     {
         Detected,
-        Disconnected
+        Disconnected,
+        // Another application holds the serial port
+        Busy,
+        // The serial port opened but the controller did not answer
+        NotResponding
     }
 }

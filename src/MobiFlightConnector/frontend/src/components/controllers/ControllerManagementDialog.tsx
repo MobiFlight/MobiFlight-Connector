@@ -1,10 +1,10 @@
 import ControllerManagementFilter, {
   ControllerTypeFilter,
 } from "@/components/controllers/ControllerManagementFilter"
+import ConnectionStatusBadge from "@/components/controllers/ConnectionStatusBadge"
 import ControllerEnabledSwitch from "@/components/controllers/ControllerEnabledSwitch"
 import ControllerSupportSwitches from "@/components/controllers/ControllerSupportSwitches"
 import ControllerIcon from "@/components/project/ControllerIcon"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -129,11 +129,7 @@ const ControllerManagementDialog = () => {
                     >
                       {controller.Name}
                     </Link>
-                    <Badge variant="outline">
-                      {t(
-                        `ControllerManagement.Status.${getConnectionStatus(controller)}`,
-                      )}
-                    </Badge>
+                    <ConnectionStatusBadge controller={controller} />
                     {controller.Port && (
                       <span className="text-muted-foreground text-sm">
                         {controller.Port}

@@ -210,7 +210,7 @@ test.describe("Controller Management", () => {
     await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
 
     const items = controllerManagementPage.getControllerItems()
-    await expect(items).toHaveCount(11)
+    await expect(items).toHaveCount(13)
 
     await test.step("Detected controllers show their status", async () => {
       const regular = items.filter({ hasText: "ProtoBoard-v2" })
@@ -238,6 +238,19 @@ test.describe("Controller Management", () => {
       const ignored = items.filter({ hasText: "Arduino Pro Micro" })
       await expect(ignored).toContainText("COM7")
       await expect(ignored).toContainText("Detected")
+    })
+
+    await test.step("Mark serial ports that MobiFlight can't use right now", async () => {
+      const busy = items.filter({ hasText: "Arduino Nano" })
+      await expect(busy).toContainText("COM9")
+      await expect(busy).toContainText("In use")
+      await expect(
+        busy.getByRole("switch", { name: "Enable Arduino Nano" }),
+      ).toBeChecked()
+
+      const notResponding = items.filter({ hasText: "Arduino Uno" })
+      await expect(notResponding).toContainText("COM11")
+      await expect(notResponding).toContainText("Not responding")
     })
   })
 

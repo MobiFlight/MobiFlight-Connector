@@ -28,7 +28,9 @@
     },
     "Status": {
       "Detected": "Erkannt",
-      "Disconnected": "Nicht verbunden"
+      "Disconnected": "Nicht verbunden",
+      "Busy": "In Verwendung",
+      "NotResponding": "Reagiert nicht"
     },
     "EnableController": "{{name}} aktivieren",
     "Details": {

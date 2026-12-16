@@ -13,6 +13,8 @@ namespace MobiFlight
         public String Config { get; set; }
         public String HardwareId { get; set; }
         public Board Board { get; set; }
+        /// <summary><see cref="ConnectionStatus.Busy"/> or <see cref="ConnectionStatus.NotResponding"/> for a port that can't be used, <see cref="ConnectionStatus.Detected"/> for all other ports.</summary>
+        public ConnectionStatus ConnectionStatus { get; set; }
         public String Version
         {
             get { return _version; }

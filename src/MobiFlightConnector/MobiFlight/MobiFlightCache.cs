@@ -42,6 +42,10 @@ namespace MobiFlight
         /// Gets raised whenever a port on the ignore list is detected
         /// </summary>
         public event EventHandler IgnoredPortDetected;
+        /// <summary>
+        /// Gets raised whenever a port is detected that is in use by another application or does not respond
+        /// </summary>
+        public event EventHandler BusyPortDetected;
 
 #pragma warning disable IDE0044 // Add readonly modifier.
         private volatile List<MobiFlightModuleInfo> AvailableComModules = new List<MobiFlightModuleInfo>();
@@ -231,16 +235,18 @@ namespace MobiFlight
         {
             var label = connectResult == ConnectResult.PortBusy ? "Controller in use by other app" : "Controller not responding";
 
-            AvailableComModules.Add(
-                new MobiFlightModuleInfo()
-                {
-                    Port = portDetails.Name,
-                    Type = MobiFlightModule.TYPE_BUSYPORT,
-                    Name = label,
-                    Board = portDetails.Board,
-                    HardwareId = portDetails.HardwareId
-                }
-            );
+            var busyPort = new MobiFlightModuleInfo()
+            {
+                Port = portDetails.Name,
+                Type = MobiFlightModule.TYPE_BUSYPORT,
+                Name = label,
+                Board = portDetails.Board,
+                HardwareId = portDetails.HardwareId,
+                ConnectionStatus = connectResult == ConnectResult.PortBusy ? ConnectionStatus.Busy : ConnectionStatus.NotResponding
+            };
+
+            AvailableComModules.Add(busyPort);
+            BusyPortDetected?.Invoke(busyPort, EventArgs.Empty);
         }
 
         private void OnMobiFlightBoardDetected(MobiFlightModule module)
