@@ -288,7 +288,12 @@ export class ConfigListPage {
     await editButton.click()
   }
 
-  async getConfigItemRow(row: number) {
+  getConfigItemRow(row: number) {
     return this.mobiFlightPage.page.getByRole("row").nth(row)
+  }
+
+  getClickableConfigListRowCell(rowIndex: number) {
+    const row = this.getConfigItemRow(rowIndex)
+    return row.getByRole("cell").nth(1)
   }
 }
