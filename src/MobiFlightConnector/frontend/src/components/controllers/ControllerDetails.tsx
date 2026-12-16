@@ -10,7 +10,11 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { getConnectionStatus, getControllerType } from "@/lib/controller"
+import {
+  getConnectionStatus,
+  getControllerType,
+  getShiftRegisterPins,
+} from "@/lib/controller"
 import { useControllerStore } from "@/stores/controllerStore"
 import { DeviceReference } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
@@ -34,18 +38,55 @@ const deviceTypeOrder = [
   "CustomDevice",
 ]
 
-const groupDevicesByType = (devices: DeviceReference[]) => {
-  const groups = new Map<string, DeviceReference[]>()
+const sortIndex = (type: string) => {
+  const index = deviceTypeOrder.indexOf(type)
+  return index === -1 ? deviceTypeOrder.length : index
+}
+
+type DeviceSection = {
+  type: string
+  /** Set for the section of one output shift register */
+  shiftRegister?: string
+  devices: DeviceReference[]
+}
+
+/**
+ * Splits devices into one section per type.
+ * The device list keeps an output shift register as one device, because an output config
+ * sends all its pins in one call; here every shift register gets its own section with one output per pin.
+ */
+const toDeviceSections = (devices: DeviceReference[]): DeviceSection[] => {
+  const devicesByType = new Map<string, DeviceReference[]>()
+  const shiftRegisterSections: DeviceSection[] = []
+
   devices.forEach((device) => {
-    groups.set(device.Type, [...(groups.get(device.Type) ?? []), device])
+    const pinCount = device.Capabilities?.Pins
+    if (device.Type === "ShiftRegister" && pinCount) {
+      shiftRegisterSections.push({
+        type: device.Type,
+        shiftRegister: device.Label || device.Name,
+        devices: getShiftRegisterPins(pinCount).map((pin) => ({
+          Name: `${device.Name}:${pin}`,
+          Label: pin,
+          Type: "Output",
+        })),
+      })
+      return
+    }
+    devicesByType.set(device.Type, [
+      ...(devicesByType.get(device.Type) ?? []),
+      device,
+    ])
   })
 
-  const sortIndex = (type: string) => {
-    const index = deviceTypeOrder.indexOf(type)
-    return index === -1 ? deviceTypeOrder.length : index
-  }
-
-  return [...groups.entries()].sort(([a], [b]) => sortIndex(a) - sortIndex(b))
+  const typeSections = [...devicesByType.entries()].map(([type, devices]) => ({
+    type,
+    devices,
+  }))
+  // sort is stable, so shift registers keep the order of the device list
+  return [...typeSections, ...shiftRegisterSections].sort(
+    (a, b) => sortIndex(a.type) - sortIndex(b.type),
+  )
 }
 
 /** The details of the controller in the route, shown next to the controller list */
@@ -103,7 +144,12 @@ const ControllerDetails = () => {
   }
 
   const connectionStatus = getConnectionStatus(controller)
-  const deviceGroups = groupDevicesByType(controller.Devices ?? [])
+  const deviceSections = toDeviceSections(controller.Devices ?? [])
+  // counts what is listed, so every pin of an output shift register counts
+  const deviceCount = deviceSections.reduce(
+    (count, section) => count + section.devices.length,
+    0,
+  )
   const status = t(`ControllerManagement.Status.${connectionStatus}`)
 
   const controllerType = getControllerType(controller.Serial)
@@ -125,7 +171,7 @@ const ControllerDetails = () => {
     { label: t("ControllerManagement.Details.Status"), value: status },
     {
       label: t("ControllerManagement.Details.Devices"),
-      value: (controller.Devices ?? []).length,
+      value: deviceCount,
     },
   ]
 
@@ -170,21 +216,24 @@ const ControllerDetails = () => {
                 <p className="text-muted-foreground">
                   {t("ControllerManagement.Devices.Disconnected")}
                 </p>
-              ) : deviceGroups.length === 0 ? (
+              ) : deviceSections.length === 0 ? (
                 <p className="text-muted-foreground">
                   {t("ControllerManagement.Devices.Empty")}
                 </p>
               ) : (
-                deviceGroups.map(([type, devices]) => {
+                deviceSections.map(({ type, shiftRegister, devices }) => {
                   const typeLabel = t(`Types.${type}`, { defaultValue: type })
+                  const sectionLabel = shiftRegister
+                    ? `${typeLabel} "${shiftRegister}"`
+                    : typeLabel
                   return (
-                    <div key={type} className="flex flex-col gap-2">
+                    <div key={sectionLabel} className="flex flex-col gap-2">
                       <h4 className="text-muted-foreground text-sm font-semibold">
-                        {`${typeLabel} (${devices.length})`}
+                        {`${sectionLabel} (${devices.length})`}
                       </h4>
                       <ul
                         className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2"
-                        aria-label={typeLabel}
+                        aria-label={sectionLabel}
                       >
                         {devices.map((device) => (
                           <li

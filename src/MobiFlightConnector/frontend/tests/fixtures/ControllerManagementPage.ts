@@ -76,6 +76,37 @@ export class ControllerManagementPage {
     })
   }
 
+  /** Publishes one MobiFlight controller with an output and two output shift registers */
+  async initWithOutputShiftRegisterController() {
+    const controllers: Partial<Controller>[] = [
+      {
+        Name: "Annunciator Panel",
+        Serial: "SN-ANNUNCIATOR",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        Devices: [
+          {
+            Name: "Annunciators",
+            Label: "Annunciators",
+            Type: "ShiftRegister",
+            Capabilities: { Pins: 16 },
+          },
+          { Name: "Gear Light", Label: "Gear Light", Type: "Output" },
+          {
+            Name: "Warnings",
+            Label: "Warnings",
+            Type: "ShiftRegister",
+            Capabilities: { Pins: 8 },
+          },
+        ],
+      },
+    ]
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: { Controllers: controllers },
+    })
+  }
+
   getControllerList() {
     return this.mobiFlightPage.page.getByRole("list", { name: "Controllers" })
   }

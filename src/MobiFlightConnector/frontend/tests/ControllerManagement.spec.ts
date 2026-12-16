@@ -428,6 +428,48 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Details list the pins of every output shift register as outputs", async ({
+    controllerManagementPage,
+  }) => {
+    await controllerManagementPage.gotoDetailsPage("SN-ANNUNCIATOR")
+    await controllerManagementPage.initWithOutputShiftRegisterController()
+
+    await test.step("Show one section per shift register, after the outputs", async () => {
+      await expect(
+        controllerManagementPage.getDevicesSection().getByRole("heading", {
+          level: 4,
+        }),
+      ).toHaveText([
+        "Output (1)",
+        'Output Shift Register "Annunciators" (16)',
+        'Output Shift Register "Warnings" (8)',
+      ])
+    })
+
+    await test.step("List the pins with the names the output config uses", async () => {
+      await expect(
+        controllerManagementPage
+          .getDeviceList('Output Shift Register "Warnings"')
+          .getByRole("listitem"),
+      ).toHaveText([
+        "Output 0",
+        "Output 1",
+        "Output 2",
+        "Output 3",
+        "Output 4",
+        "Output 5",
+        "Output 6",
+        "Output 7",
+      ])
+    })
+
+    await test.step("Count every pin as a device", async () => {
+      await expect(
+        controllerManagementPage.getDetailsSection().getByRole("definition"),
+      ).toHaveText(["MobiFlight", "SN-ANNUNCIATOR", "Detected", "25"])
+    })
+  })
+
   test("Controller Management - Details of a disconnected controller show a hint instead of devices", async ({
     controllerManagementPage,
     page,

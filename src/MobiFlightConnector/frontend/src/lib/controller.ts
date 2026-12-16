@@ -19,3 +19,13 @@ export const getControllerType = (serial?: string | null): ControllerType => {
 export const getConnectionStatus = (
   controller: Partial<Controller>,
 ): ConnectionStatus => controller.ConnectionStatus ?? "Detected"
+
+// Output shift register pins are stored with this prefix, e.g. "Output 0|Output 3"
+const SHIFT_REGISTER_PIN_PREFIX = "Output"
+
+/** The pins of an output shift register as they are stored in a config: "Output 0" … "Output {pinCount - 1}" */
+export const getShiftRegisterPins = (pinCount: number) =>
+  Array.from(
+    { length: pinCount },
+    (_, index) => `${SHIFT_REGISTER_PIN_PREFIX} ${index}`,
+  )
