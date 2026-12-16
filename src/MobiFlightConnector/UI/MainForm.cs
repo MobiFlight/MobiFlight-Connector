@@ -336,7 +336,7 @@ namespace MobiFlight.UI
             });
 
             var commandUpdateSettingsHandler = new CommandUpdateSettingsHandler(() => execManager);
-            // OnUiThread: restarting the HID and MIDI managers must run on the UI thread, as the Peripherals tab does.
+            // OnUiThread: restarting the HID and MIDI managers must run on the UI thread.
             MessageExchange.Instance.SubscribeOnUiThread<CommandUpdateSettings>((message) =>
             {
                 commandUpdateSettingsHandler.Handle(message);
@@ -1261,9 +1261,6 @@ namespace MobiFlight.UI
                     break;
                 case "ArcazeTabPage":
                     dlg.tabControl1.SelectedTab = dlg.ArcazeTabPage;
-                    break;
-                case "peripheralsTabPage":
-                    dlg.tabControl1.SelectedTab = dlg.peripheralsTabPage;
                     break;
             }
             if (SelectedBoard != null)

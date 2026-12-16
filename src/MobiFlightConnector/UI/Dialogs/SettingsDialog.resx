@@ -447,60 +447,6 @@
   <data name="&gt;&gt;mobiFlightTabPage.ZOrder" xml:space="preserve">
     <value>1</value>
   </data>
-  <data name="peripheralsPanel.Dock" type="System.Windows.Forms.DockStyle, System.Windows.Forms">
-    <value>Fill</value>
-  </data>
-  <data name="peripheralsPanel.Location" type="System.Drawing.Point, System.Drawing">
-    <value>2, 2</value>
-  </data>
-  <data name="peripheralsPanel.Size" type="System.Drawing.Size, System.Drawing">
-    <value>559, 581</value>
-  </data>
-  <data name="peripheralsPanel.TabIndex" type="System.Int32, mscorlib">
-    <value>0</value>
-  </data>
-  <data name="&gt;&gt;peripheralsPanel.Name" xml:space="preserve">
-    <value>peripheralsPanel</value>
-  </data>
-  <data name="&gt;&gt;peripheralsPanel.Type" xml:space="preserve">
-    <value>MobiFlight.UI.Panels.Settings.PeripheralsPanel, MFConnector, Version=10.0.0.0, Culture=neutral, PublicKeyToken=null</value>
-  </data>
-  <data name="&gt;&gt;peripheralsPanel.Parent" xml:space="preserve">
-    <value>peripheralsTabPage</value>
-  </data>
-  <data name="&gt;&gt;peripheralsPanel.ZOrder" xml:space="preserve">
-    <value>0</value>
-  </data>
-  <data name="peripheralsTabPage.Location" type="System.Drawing.Point, System.Drawing">
-    <value>4, 22</value>
-  </data>
-  <data name="peripheralsTabPage.Margin" type="System.Windows.Forms.Padding, System.Windows.Forms">
-    <value>2, 2, 2, 2</value>
-  </data>
-  <data name="peripheralsTabPage.Padding" type="System.Windows.Forms.Padding, System.Windows.Forms">
-    <value>2, 2, 2, 2</value>
-  </data>
-  <data name="peripheralsTabPage.Size" type="System.Drawing.Size, System.Drawing">
-    <value>563, 585</value>
-  </data>
-  <data name="peripheralsTabPage.TabIndex" type="System.Int32, mscorlib">
-    <value>4</value>
-  </data>
-  <data name="peripheralsTabPage.Text" xml:space="preserve">
-    <value>Peripherals</value>
-  </data>
-  <data name="&gt;&gt;peripheralsTabPage.Name" xml:space="preserve">
-    <value>peripheralsTabPage</value>
-  </data>
-  <data name="&gt;&gt;peripheralsTabPage.Type" xml:space="preserve">
-    <value>System.Windows.Forms.TabPage, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;peripheralsTabPage.Parent" xml:space="preserve">
-    <value>tabControl1</value>
-  </data>
-  <data name="&gt;&gt;peripheralsTabPage.ZOrder" xml:space="preserve">
-    <value>2</value>
-  </data>
   <data name="tabControl1.Dock" type="System.Windows.Forms.DockStyle, System.Windows.Forms">
     <value>Fill</value>
   </data>

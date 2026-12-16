@@ -724,11 +724,6 @@ namespace MobiFlight
                             // we don't have to publish an update at this point.
                             return;
                         }
-                        if (SerialNumber.IsMidiBoardSerial(serial) || SerialNumber.IsJoystickSerial(serial))
-                        {
-                            // at this point we don't need to pass in anything specific
-                            SettingsDialogRequested?.Invoke("peripheralsTabPage", null);
-                        }
                         break;
 
                     default:

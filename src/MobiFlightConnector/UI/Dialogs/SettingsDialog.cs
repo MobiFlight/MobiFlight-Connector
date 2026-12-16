@@ -68,8 +68,6 @@ namespace MobiFlight.UI.Dialogs
             tabControl1.TabPages.Remove(mobiFlightTabPage);
 #endif
 
-
-            peripheralsPanel.Init(execManager.GetJoystickManager(), execManager.GetMidiBoardManager());
             loadSettings();
         }
 
@@ -85,9 +83,6 @@ namespace MobiFlight.UI.Dialogs
            
             // TAB MobiFlight           
             mobiFlightPanel.LoadSettings();
-
-            // TAB Joystick & Midi
-            peripheralsPanel.LoadSettings();
         }
 
         /// <summary>
@@ -102,9 +97,6 @@ namespace MobiFlight.UI.Dialogs
 #endif
             // MobiFlight Tab
             mobiFlightPanel.SaveSettings();
-
-            // TAB Joystick & Midi
-            peripheralsPanel.SaveSettings();
 
             // Save all Settings
             Properties.Settings.Default.Save();
