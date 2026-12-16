@@ -796,7 +796,6 @@ namespace MobiFlight.UI
             if (joysticks.Count == 0)
             {
                 var item = new ToolStripMenuItem(i18n._tr("uiNone"));
-                item.Click += peripheralsToolStripMenuItemClick;
                 joysticksToolStripMenuItem.DropDownItems.Add(item);
 
                 hasConnectedJoysticks = false;
@@ -806,7 +805,6 @@ namespace MobiFlight.UI
                 foreach (var joystick in joysticks)
                 {
                     var item = new ToolStripMenuItem(joystick.Name);
-                    item.Click += peripheralsToolStripMenuItemClick;
                     joysticksToolStripMenuItem.DropDownItems.Add(item);
                 }
 
@@ -828,7 +826,6 @@ namespace MobiFlight.UI
                 {
                     Enabled = true
                 };
-                item.Click += peripheralsToolStripMenuItemClick;
                 MIDIDevicesToolStripMenuItem.DropDownItems.Add(item);
 
                 hasConnectedMidiBoards = false;
@@ -838,7 +835,6 @@ namespace MobiFlight.UI
                 foreach (var device in devices)
                 {
                     var item = new ToolStripMenuItem(device.Name);
-                    item.Click += peripheralsToolStripMenuItemClick;
                     MIDIDevicesToolStripMenuItem.DropDownItems.Add(item);
                 }
 
@@ -1922,11 +1918,6 @@ namespace MobiFlight.UI
             MobiFlightModuleInfo moduleInfo = (sender as ToolStripMenuItem).Tag as MobiFlightModuleInfo;
 
             ShowSettingsDialog("mobiFlightTabPage", moduleInfo, null, null);
-        }
-
-        private void peripheralsToolStripMenuItemClick(object sender, EventArgs e)
-        {
-            ShowSettingsDialog("peripheralsTabPage", null, null, null);
         }
 
         /// <summary>
