@@ -1784,6 +1784,41 @@ test("Confirm Raw and Final Value update correctly", async ({
   await expect(finalValue).toHaveText("8765")
 })
 
+test("Confirm Raw Value of input configs shows the event or the value", async ({
+  configListPage,
+  page,
+}) => {
+  await configListPage.gotoPage()
+  await configListPage.mobiFlightPage.initWithTestData()
+
+  // rows start after the header row; test data items 7-9 are a button, an encoder and an analog input
+  const rawValueOf = (itemIndex: number) =>
+    page
+      .getByRole("row")
+      .nth(itemIndex + 1)
+      .getByTestId("raw-value")
+
+  await test.step("Show the event of a button as a label", async () => {
+    await configListPage.updateConfigItemRawAndFinalValue(7, "PRESS", "0")
+    await expect(rawValueOf(7)).toHaveText("Press")
+
+    await rawValueOf(7).getByText("Press").hover()
+    await expect(
+      configListPage.mobiFlightPage.getTooltipByText("Press"),
+    ).toBeVisible()
+  })
+
+  await test.step("Show the event of an encoder as a label", async () => {
+    await configListPage.updateConfigItemRawAndFinalValue(8, "LEFT_FAST", "1")
+    await expect(rawValueOf(8)).toHaveText("Left fast")
+  })
+
+  await test.step("Show only the value of an analog input", async () => {
+    await configListPage.updateConfigItemRawAndFinalValue(9, "512", "512")
+    await expect(rawValueOf(9)).toHaveText("512")
+  })
+})
+
 test.describe("Responsiveness: Full Screen", () => {
   test.use({ viewport: { width: 1920, height: 1080 } })
   test("Confirm `Columns are visible` in full screen", async ({

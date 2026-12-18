@@ -131,7 +131,10 @@ namespace MobiFlight.Execution
                         continue;
                     }
 
-                    cfg.RawValue = dispatchedLabel;
+                    // An analog input has only one event, so its value alone says what happened
+                    cfg.RawValue = e.InputType == DeviceType.AnalogInput
+                        ? Convert.ToInt32(e.Value).ToString()
+                        : dispatchedLabel;
                     cfg.Value = dispatchedNumericValue.ToString();
                     updatedValues[cfg.GUID] = cfg;
 
