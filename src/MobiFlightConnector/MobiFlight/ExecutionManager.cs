@@ -330,7 +330,7 @@ namespace MobiFlight
             InitializeFrontendSubscriptions();
         }
 
-        public void PublishConnectedDevices()
+        public virtual void PublishConnectedDevices()
         {
             var connectedControllers = new List<Controller>();
 

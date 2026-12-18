@@ -27,6 +27,7 @@ export type CommandMessageKey =
   | "CommandStepperCalibration"
   | "CommandLcdDisplayPreview"
   | "CommandWatchController"
+  | "CommandRemoveController"
 
 export type CommandMessage =
   | CommandConfigContextMenu
@@ -53,6 +54,7 @@ export type CommandMessage =
   | CommandStepperCalibration
   | CommandLcdDisplayPreview
   | CommandWatchController
+  | CommandRemoveController
 
 export interface CommandMessageBase {
   key: CommandMessageKey
@@ -306,5 +308,14 @@ export interface CommandWatchController extends CommandMessageBase {
   key: "CommandWatchController"
   payload: {
     serial: string
+  }
+}
+
+// CommandRemoveController
+// forgets a controller that is not available anymore, with its name and settings
+export interface CommandRemoveController extends CommandMessageBase {
+  key: "CommandRemoveController"
+  payload: {
+    Serial: string
   }
 }

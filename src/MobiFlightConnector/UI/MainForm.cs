@@ -349,6 +349,13 @@ namespace MobiFlight.UI
                 commandUpdateControllerSettingsHandler.Handle(message);
             });
 
+            var commandRemoveControllerHandler = new CommandRemoveControllerHandler(() => execManager);
+            // OnUiThread: like CommandUpdateControllerSettings, it publishes the controller list again.
+            MessageExchange.Instance.SubscribeOnUiThread<CommandRemoveController>((message) =>
+            {
+                commandRemoveControllerHandler.Handle(message);
+            });
+
             // OnUiThread: SetTitle touches Form.Text.
             MessageExchange.Instance.SubscribeOnUiThread<CommandDiscardChanges>((message) =>
             {

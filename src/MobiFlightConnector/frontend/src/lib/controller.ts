@@ -15,6 +15,12 @@ export const getControllerType = (serial?: string | null): ControllerType => {
   return "Arcaze"
 }
 
+/** Arcaze controllers can't be disabled yet (issue #1694) */
+export const canBeDisabled = (serial?: string | null) =>
+  ["MobiFlight", "Joystick", "Midi", "SerialPort"].includes(
+    getControllerType(serial),
+  )
+
 /**
  * The highest value an analog input or axis sends: HID controller axes 0–65535,
  * MobiFlight analog inputs 0–1023, MIDI knobs and faders are scaled to 0–1023 by the backend.

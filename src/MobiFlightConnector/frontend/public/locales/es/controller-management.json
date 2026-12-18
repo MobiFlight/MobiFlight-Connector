@@ -38,10 +38,15 @@
       "Type": "Tipo",
       "Serial": "Número de serie",
       "Port": "Puerto",
+      "Enabled": "Activado",
       "Status": "Estado",
       "Devices": "Dispositivos",
       "NotFound": "Controlador no encontrado",
-      "NotFoundHint": "Este controlador nunca se ha conectado a MobiFlight."
+      "NotFoundHint": "Este controlador nunca se ha conectado a MobiFlight.",
+      "Remove": {
+        "Title": "¿Eliminar este controlador?",
+        "Description": "MobiFlight olvida «{{name}}» y su configuración. Si lo vuelves a conectar, aparecerá como un controlador nuevo."
+      }
     },
     "Devices": {
       "Disconnected": "Conecta el controlador para ver sus dispositivos.",

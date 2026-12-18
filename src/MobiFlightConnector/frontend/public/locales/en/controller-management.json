@@ -38,10 +38,15 @@
       "Type": "Type",
       "Serial": "Serial",
       "Port": "Port",
+      "Enabled": "Enabled",
       "Status": "Status",
       "Devices": "Devices",
       "NotFound": "Controller not found",
-      "NotFoundHint": "This controller has never been connected to MobiFlight."
+      "NotFoundHint": "This controller has never been connected to MobiFlight.",
+      "Remove": {
+        "Title": "Remove this controller?",
+        "Description": "MobiFlight forgets “{{name}}” and its settings. If you connect it again, it shows up as a new controller."
+      }
     },
     "Devices": {
       "Disconnected": "Connect the controller to see its devices.",

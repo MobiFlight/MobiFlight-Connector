@@ -1,14 +1,8 @@
 import { Switch } from "@/components/ui/switch"
-import { getControllerType } from "@/lib/controller"
+import { canBeDisabled } from "@/lib/controller"
 import messageExchange from "@/lib/messageExchange"
 import { Controller } from "@/types/controller"
 import { useTranslation } from "react-i18next"
-
-// Arcaze controllers can't be disabled yet (issue #1694)
-const canBeDisabled = (controller: Controller) =>
-  ["MobiFlight", "Joystick", "Midi", "SerialPort"].includes(
-    getControllerType(controller.Serial),
-  )
 
 type ControllerEnabledSwitchProps = {
   controller: Controller
@@ -19,7 +13,7 @@ const ControllerEnabledSwitch = ({
 }: ControllerEnabledSwitchProps) => {
   const { t } = useTranslation("controller-management")
 
-  if (!canBeDisabled(controller)) return null
+  if (!canBeDisabled(controller.Serial)) return null
 
   const updateControllerEnabled = (enabled: boolean) => {
     messageExchange.publish({

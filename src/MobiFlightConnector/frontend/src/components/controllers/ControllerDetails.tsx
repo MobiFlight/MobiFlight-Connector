@@ -1,3 +1,4 @@
+import ConfirmationDialog from "@/components/ConfirmationDialog"
 import ControllerEnabledSwitch from "@/components/controllers/ControllerEnabledSwitch"
 import DeviceIcon from "@/components/icons/DeviceIcon"
 import TwoStateIcon from "@/components/icons/TwoStateIcon"
@@ -13,6 +14,7 @@ import {
 import { Progress } from "@/components/ui/progress"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
+  canBeDisabled,
   getAnalogInputMaxValue,
   getConnectionStatus,
   getControllerType,
@@ -20,12 +22,20 @@ import {
 } from "@/lib/controller"
 import { createDeviceTestItem, useDeviceTest } from "@/lib/hooks/useDeviceTest"
 import { useInputEvents } from "@/lib/hooks/useInputEvents"
+import messageExchange from "@/lib/messageExchange"
 import { cn } from "@/lib/utils"
 import { useControllerStore } from "@/stores/controllerStore"
+import { CommandRemoveController } from "@/types/commands"
 import { DeviceReference, OutputDeviceType } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
 import { OutputDeviceTypes } from "@/types/typesOptions"
-import { IconFlask, IconPlayerStopFilled, IconX } from "@tabler/icons-react"
+import {
+  IconFlask,
+  IconPlayerStopFilled,
+  IconTrash,
+  IconX,
+} from "@tabler/icons-react"
+import { ReactNode, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router"
 
@@ -110,6 +120,21 @@ const ControllerDetails = () => {
   const { testedDevice, startTest, stopTest } = useDeviceTest(
     controller?.Serial,
   )
+  const [isRemoveDialogOpen, setIsRemoveDialogOpen] = useState(false)
+
+  const closeDetails = () => navigate("/controllers", { replace: true })
+
+  // only a controller that is not connected can be removed,
+  // a connected one would show up again right away
+  const removeController = () => {
+    if (!controller) return
+    messageExchange.publish({
+      key: "CommandRemoveController",
+      payload: { Serial: controller.Serial },
+    } as CommandRemoveController)
+    setIsRemoveDialogOpen(false)
+    closeDetails()
+  }
 
   const header = (
     <CardHeader>
@@ -129,12 +154,7 @@ const ControllerDetails = () => {
           )}
         </div>
         <div className="flex flex-row items-center gap-2">
-          {controller && <ControllerEnabledSwitch controller={controller} />}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate("/controllers", { replace: true })}
-          >
+          <Button variant="ghost" size="icon" onClick={closeDetails}>
             <IconX />
             <span className="sr-only">{t("General.Close")}</span>
           </Button>
@@ -167,7 +187,7 @@ const ControllerDetails = () => {
   const analogInputMaxValue = getAnalogInputMaxValue(controller.Serial)
 
   const controllerType = getControllerType(controller.Serial)
-  const metaInfo = [
+  const metaInfo: { label: string; value: ReactNode }[] = [
     {
       label: t("ControllerManagement.Details.Type"),
       value: t(`ControllerManagement.Type.${controllerType}`),
@@ -182,7 +202,45 @@ const ControllerDetails = () => {
           label: t("ControllerManagement.Details.Serial"),
           value: controller.Serial,
         },
-    { label: t("ControllerManagement.Details.Status"), value: status },
+    ...(canBeDisabled(controller.Serial)
+      ? [
+          {
+            label: t("ControllerManagement.Details.Enabled"),
+            value: <ControllerEnabledSwitch controller={controller} />,
+          },
+        ]
+      : []),
+    {
+      label: t("ControllerManagement.Details.Status"),
+      value: isConnected ? (
+        status
+      ) : (
+        // a controller that is not connected can be removed from the list
+        <span className="flex flex-row items-center gap-3">
+          {status}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setIsRemoveDialogOpen(true)}
+          >
+            <IconTrash />
+            {t("Dialog.General.Remove")}
+          </Button>
+          <ConfirmationDialog
+            open={isRemoveDialogOpen}
+            onOpenChange={setIsRemoveDialogOpen}
+            title={t("ControllerManagement.Details.Remove.Title")}
+            description={t("ControllerManagement.Details.Remove.Description", {
+              name: controller.Name,
+            })}
+            keepEditingLabel={t("Dialog.General.Cancel")}
+            keepEditing={() => setIsRemoveDialogOpen(false)}
+            discardChangesLabel={t("Dialog.General.Remove")}
+            discardChanges={removeController}
+          />
+        </span>
+      ),
+    },
     {
       label: t("ControllerManagement.Details.Devices"),
       value: deviceCount,
@@ -207,7 +265,7 @@ const ControllerDetails = () => {
                 controller={controller}
                 className="h-64 w-64 shrink-0 rounded-lg p-2 [&_img]:object-contain"
               />
-              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+              <dl className="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-2 text-sm">
                 {metaInfo.map(({ label, value }) => (
                   <div key={label} className="contents">
                     <dt className="text-muted-foreground">{label}</dt>

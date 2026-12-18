@@ -2,6 +2,7 @@ import { test, expect } from "./fixtures"
 import {
   CommandConfigContextMenu,
   CommandProjectToolbar,
+  CommandRemoveController,
   CommandWatchController,
 } from "@/types/commands"
 import {
@@ -387,15 +388,20 @@ test.describe("Controller Management", () => {
       await expect(details.getByRole("term")).toHaveText([
         "Type",
         "Serial",
+        "Enabled",
         "Status",
         "Devices",
       ])
       await expect(details.getByRole("definition")).toHaveText([
         "HID controller",
         "JS-87654321",
+        "",
         "Detected",
         "7",
       ])
+      await expect(
+        details.getByRole("switch", { name: "Enable Bravo Throttle Quadrant" }),
+      ).toBeChecked()
     })
 
     await test.step("List the devices grouped by type, inputs first", async () => {
@@ -476,7 +482,7 @@ test.describe("Controller Management", () => {
     await test.step("Count every pin as a device", async () => {
       await expect(
         controllerManagementPage.getDetailsSection().getByRole("definition"),
-      ).toHaveText(["MobiFlight", "SN-ANNUNCIATOR", "Detected", "25"])
+      ).toHaveText(["MobiFlight", "SN-ANNUNCIATOR", "", "Detected", "25"])
     })
   })
 
@@ -854,6 +860,55 @@ test.describe("Controller Management", () => {
     ).toBeVisible()
   })
 
+  test("Controller Management - Details remove a disconnected controller after confirming", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandRemoveController")
+    await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+    const removeButton = page.getByRole("button", {
+      name: "Remove",
+      exact: true,
+    })
+    const dialog = page.getByRole("dialog")
+
+    await test.step("Offer no removal for a connected controller", async () => {
+      await page.getByRole("link", { name: "BU0836 Interface" }).click()
+      await expect(
+        page.getByRole("heading", { name: "BU0836 Interface" }),
+      ).toBeVisible()
+      await expect(removeButton).toHaveCount(0)
+    })
+
+    await test.step("Ask before removing a disconnected controller", async () => {
+      await page.getByRole("link", { name: "X-TOUCH MINI" }).click()
+      await removeButton.click()
+      await expect(dialog).toContainText("Remove this controller?")
+      await expect(dialog).toContainText(
+        "MobiFlight forgets “X-TOUCH MINI” and its settings.",
+      )
+    })
+
+    await test.step("Keep the controller when cancelling", async () => {
+      await dialog.getByRole("button", { name: "Cancel" }).click()
+      await expect(dialog).toHaveCount(0)
+      expect(await mobiFlightPage.getTrackedCommands()).toHaveLength(0)
+    })
+
+    await test.step("Remove the controller and close its details", async () => {
+      await removeButton.click()
+      await dialog.getByRole("button", { name: "Remove", exact: true }).click()
+      await expect(page).toHaveURL(/\/controllers$/)
+      const commands = (await mobiFlightPage.getTrackedCommands()) ?? []
+      expect(commands).toHaveLength(1)
+      expect((commands[0] as CommandRemoveController).payload.Serial).toBe(
+        "MI-disconnected-1",
+      )
+    })
+  })
+
   test("Controller Management - Details of a serial port show its port instead of a serial", async ({
     controllerManagementPage,
     page,
@@ -869,12 +924,14 @@ test.describe("Controller Management", () => {
     await expect(details.getByRole("term")).toHaveText([
       "Type",
       "Port",
+      "Enabled",
       "Status",
       "Devices",
     ])
     await expect(details.getByRole("definition")).toHaveText([
       "Compatible controller",
       "COM7",
+      "",
       "Detected",
       "0",
     ])
