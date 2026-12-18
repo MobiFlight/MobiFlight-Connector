@@ -324,11 +324,15 @@ const ControllerDetails = () => {
                                   </Button>
                                 )}
                               </div>
-                              {inputState && device.Type === "AnalogInput" && (
+                              {device.Type === "AnalogInput" && (
                                 <Progress
+                                  // the backend sends no position before the first move, so it starts in the middle
                                   value={
-                                    (inputState.value / analogInputMaxValue) *
-                                    100
+                                    inputState
+                                      ? (inputState.value /
+                                          analogInputMaxValue) *
+                                        100
+                                      : 50
                                   }
                                   className="h-1.5"
                                   aria-label={label}

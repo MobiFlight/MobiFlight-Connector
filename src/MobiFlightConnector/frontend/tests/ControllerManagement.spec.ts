@@ -580,8 +580,10 @@ test.describe("Controller Management", () => {
     await controllerManagementPage.gotoDetailsPage("SN-RADIO")
     await controllerManagementPage.initWithInputControllers()
 
-    await test.step("Show no bar before the first move", async () => {
-      await expect(page.getByRole("progressbar")).toHaveCount(0)
+    await test.step("Show the middle position before the first move", async () => {
+      await expect(
+        page.getByRole("progressbar", { name: "Volume" }),
+      ).toHaveAttribute("aria-valuenow", "50")
     })
 
     await test.step("Fill the bar of a MobiFlight analog input at 1023", async () => {
