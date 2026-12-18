@@ -106,6 +106,17 @@
     "InputConfigItem": "Input Configuration",
     "InputAction": "Input Action"
   },
+  "InputEvent": {
+    "PRESS": "Press",
+    "RELEASE": "Release",
+    "LONG_RELEASE": "Long release",
+    "HOLD": "Hold",
+    "REPEAT": "Repeat",
+    "LEFT": "Left",
+    "LEFT_FAST": "Left fast",
+    "RIGHT": "Right",
+    "RIGHT_FAST": "Right fast"
+  },
   "Project": {
     "Label": "Project",
     "File.Action": {

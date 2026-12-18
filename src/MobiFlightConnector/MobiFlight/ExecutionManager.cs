@@ -145,6 +145,9 @@ namespace MobiFlight
         private ScriptRunner scriptRunner = null;
         readonly Dictionary<string, double> ScanForInputThreshold = new Dictionary<string, double>();
 
+        /// <summary>The controller whose input events go to the frontend, set by the controller details.</summary>
+        private volatile string watchedControllerSerial = null;
+
         public List<IConfigItem> ConfigItems
         {
             get
@@ -597,6 +600,11 @@ namespace MobiFlight
             MessageExchange.Instance.Subscribe<CommandLcdDisplayPreview>((message) =>
             {
                 PublishLcdDisplayPreview(message.Item as OutputConfigItem);
+            });
+
+            MessageExchange.Instance.Subscribe<CommandWatchController>((message) =>
+            {
+                watchedControllerSerial = string.IsNullOrEmpty(message.Serial) ? null : message.Serial;
             });
 
             MessageExchange.Instance.SubscribeOnUiThread<CommandConfigContextMenu>((message) =>
@@ -2047,6 +2055,19 @@ namespace MobiFlight
             MessageExchange.Instance.Publish(new ConfigValueFullUpdate(ActiveConfigIndex, ConfigItems));
         }
 
+        private static void PublishInputEvent(InputEventArgs e)
+        {
+            var isButtonOrEncoder = e.InputType == DeviceType.Button || e.InputType == DeviceType.Encoder;
+            MessageExchange.Instance.Publish(new InputEvent()
+            {
+                Serial = e.Controller.Serial,
+                DeviceName = e.Device.Name,
+                InputType = e.InputType,
+                Event = isButtonOrEncoder ? e.GetEventActionLabel() : null,
+                Value = e.Value
+            });
+        }
+
         private bool LogIfNotJoystickAxisOrJoystickAxisEnabled(String Serial, DeviceType type)
         {
             return (!Joystick.IsJoystickSerial(Serial) ||
@@ -2065,6 +2086,11 @@ namespace MobiFlight
             if (!isSyntheticEvent && LogIfNotJoystickAxisOrJoystickAxisEnabled(serial, e.Device.Type))
             {
                 Log.Instance.log(msgEventLabel, LogSeverity.Info);
+            }
+
+            if (!isSyntheticEvent && serial == watchedControllerSerial)
+            {
+                PublishInputEvent(e);
             }
 
             foreach (var executor in _inputEventExecutors.Values)

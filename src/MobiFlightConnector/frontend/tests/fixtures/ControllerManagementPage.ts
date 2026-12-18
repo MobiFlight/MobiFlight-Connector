@@ -107,6 +107,64 @@ export class ControllerManagementPage {
     })
   }
 
+  /** Publishes a MobiFlight controller and a HID controller with a button, an encoder and analog inputs */
+  async initWithInputControllers() {
+    const controllers: Partial<Controller>[] = [
+      {
+        Name: "Radio Panel",
+        Serial: "SN-RADIO",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        Devices: [
+          { Name: "Swap", Label: "Swap", Type: "Button" },
+          { Name: "COM1 Freq", Label: "COM1 Freq", Type: "Encoder" },
+          { Name: "Volume", Label: "Volume", Type: "AnalogInput" },
+        ],
+      },
+      {
+        Name: "Yoke",
+        Serial: "JS-YOKE",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        Devices: [
+          { Name: "Swap", Label: "Swap", Type: "Button" },
+          { Name: "Axis X", Label: "Axis X", Type: "AnalogInput" },
+        ],
+      },
+    ]
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: { Controllers: controllers },
+    })
+  }
+
+  /** Publishes an input event as the backend sends it for the watched controller */
+  async publishInputEvent(
+    serial: string,
+    deviceName: string,
+    inputType: string,
+    event: string | null,
+    value: number,
+  ) {
+    await this.mobiFlightPage.publishMessage({
+      key: "InputEvent",
+      payload: {
+        Serial: serial,
+        DeviceName: deviceName,
+        InputType: inputType,
+        Event: event,
+        Value: value,
+      },
+    })
+  }
+
+  /** The tile of one device in the details */
+  getDeviceItem(typeLabel: string, deviceLabel: string) {
+    return this.getDeviceList(typeLabel)
+      .getByRole("listitem")
+      .filter({ hasText: deviceLabel })
+  }
+
   getControllerList() {
     return this.mobiFlightPage.page.getByRole("list", { name: "Controllers" })
   }

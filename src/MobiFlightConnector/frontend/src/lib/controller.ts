@@ -15,6 +15,13 @@ export const getControllerType = (serial?: string | null): ControllerType => {
   return "Arcaze"
 }
 
+/**
+ * The highest value an analog input or axis sends: HID controller axes 0–65535,
+ * MobiFlight analog inputs 0–1023, MIDI knobs and faders are scaled to 0–1023 by the backend.
+ */
+export const getAnalogInputMaxValue = (serial?: string | null) =>
+  getControllerType(serial) === "Joystick" ? 65535 : 1023
+
 /** Controllers outside the controller list have no status; they are detected */
 export const getConnectionStatus = (
   controller: Partial<Controller>,

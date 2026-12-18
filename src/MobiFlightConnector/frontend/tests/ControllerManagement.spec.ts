@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures"
+import { CommandWatchController } from "@/types/commands"
 
 test.describe("Controller Management", () => {
   test("Controller Management - Lists connected controllers sorted by name with their type", async ({
@@ -467,6 +468,148 @@ test.describe("Controller Management", () => {
       await expect(
         controllerManagementPage.getDetailsSection().getByRole("definition"),
       ).toHaveText(["MobiFlight", "SN-ANNUNCIATOR", "Detected", "25"])
+    })
+  })
+
+  test("Controller Management - Details watch the input events of the selected controller", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandWatchController")
+    await controllerManagementPage.initWithInputControllers()
+
+    const lastWatchedSerial = async () =>
+      (
+        (
+          await mobiFlightPage.getTrackedCommands()
+        )?.pop() as CommandWatchController
+      )?.payload.serial
+
+    await test.step("Watch the controller when its details open", async () => {
+      await page.getByRole("link", { name: "Radio Panel" }).click()
+      await expect.poll(lastWatchedSerial).toBe("SN-RADIO")
+    })
+
+    await test.step("Watch the other controller when switching", async () => {
+      await page.getByRole("link", { name: "Yoke" }).click()
+      await expect.poll(lastWatchedSerial).toBe("JS-YOKE")
+    })
+
+    await test.step("Stop watching when the details close", async () => {
+      await page.getByRole("button", { name: "Close" }).click()
+      await expect.poll(lastWatchedSerial).toBe("")
+    })
+  })
+
+  test("Controller Management - Details show the last event of buttons and encoders", async ({
+    controllerManagementPage,
+  }) => {
+    await controllerManagementPage.gotoDetailsPage("SN-RADIO")
+    await controllerManagementPage.initWithInputControllers()
+
+    const button = controllerManagementPage.getDeviceItem("Button", "Swap")
+    const encoder = controllerManagementPage.getDeviceItem(
+      "Encoder",
+      "COM1 Freq",
+    )
+
+    await test.step("Light up a pressed button with its event", async () => {
+      await controllerManagementPage.publishInputEvent(
+        "SN-RADIO",
+        "Swap",
+        "Button",
+        "PRESS",
+        0,
+      )
+      await expect(button).toHaveAttribute("data-active", "true")
+      await expect(button).toContainText("Press")
+    })
+
+    await test.step("Keep the last event after the highlight ends", async () => {
+      await expect(button).not.toHaveAttribute("data-active")
+      await expect(button).toContainText("Press")
+    })
+
+    await test.step("Show the event of a turned encoder", async () => {
+      await controllerManagementPage.publishInputEvent(
+        "SN-RADIO",
+        "COM1 Freq",
+        "Encoder",
+        "LEFT_FAST",
+        1,
+      )
+      await expect(encoder).toContainText("Left fast")
+    })
+
+    await test.step("Ignore events of other controllers", async () => {
+      await controllerManagementPage.publishInputEvent(
+        "JS-YOKE",
+        "Swap",
+        "Button",
+        "RELEASE",
+        1,
+      )
+      await controllerManagementPage.publishInputEvent(
+        "SN-RADIO",
+        "COM1 Freq",
+        "Encoder",
+        "RIGHT",
+        2,
+      )
+      await expect(encoder).toContainText("Right")
+      await expect(button).toContainText("Press")
+      await expect(button).not.toContainText("Release")
+    })
+  })
+
+  test("Controller Management - Details show the position of analog inputs as a bar", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoDetailsPage("SN-RADIO")
+    await controllerManagementPage.initWithInputControllers()
+
+    await test.step("Show no bar before the first move", async () => {
+      await expect(page.getByRole("progressbar")).toHaveCount(0)
+    })
+
+    await test.step("Fill the bar of a MobiFlight analog input at 1023", async () => {
+      await controllerManagementPage.publishInputEvent(
+        "SN-RADIO",
+        "Volume",
+        "AnalogInput",
+        null,
+        1023,
+      )
+      await expect(
+        page.getByRole("progressbar", { name: "Volume" }),
+      ).toHaveAttribute("aria-valuenow", "100")
+    })
+
+    await test.step("Use the full range of a HID controller axis", async () => {
+      await page.getByRole("link", { name: "Yoke" }).click()
+      await expect(page.getByRole("heading", { name: "Yoke" })).toBeVisible()
+      const axis = page.getByRole("progressbar", { name: "Axis X" })
+
+      await controllerManagementPage.publishInputEvent(
+        "JS-YOKE",
+        "Axis X",
+        "AnalogInput",
+        null,
+        65535,
+      )
+      await expect(axis).toHaveAttribute("aria-valuenow", "100")
+
+      await controllerManagementPage.publishInputEvent(
+        "JS-YOKE",
+        "Axis X",
+        "AnalogInput",
+        null,
+        0,
+      )
+      await expect(axis).toHaveAttribute("aria-valuenow", "0")
     })
   })
 

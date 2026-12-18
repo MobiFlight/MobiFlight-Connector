@@ -26,6 +26,7 @@ export type CommandMessageKey =
   | "CommandUndoConfigList"
   | "CommandStepperCalibration"
   | "CommandLcdDisplayPreview"
+  | "CommandWatchController"
 
 export type CommandMessage =
   | CommandConfigContextMenu
@@ -51,6 +52,7 @@ export type CommandMessage =
   | CommandUndoConfigList
   | CommandStepperCalibration
   | CommandLcdDisplayPreview
+  | CommandWatchController
 
 export interface CommandMessageBase {
   key: CommandMessageKey
@@ -294,5 +296,15 @@ export interface CommandLcdDisplayPreview extends CommandMessageBase {
   key: "CommandLcdDisplayPreview"
   payload: {
     item: IConfigItem
+  }
+}
+
+// CommandWatchController
+// is sent by the controller details: the backend sends the input events
+// of this controller as InputEvent messages; an empty serial stops it
+export interface CommandWatchController extends CommandMessageBase {
+  key: "CommandWatchController"
+  payload: {
+    serial: string
   }
 }

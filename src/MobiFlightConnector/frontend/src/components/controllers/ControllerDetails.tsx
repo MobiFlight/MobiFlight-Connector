@@ -9,12 +9,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Progress } from "@/components/ui/progress"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
+  getAnalogInputMaxValue,
   getConnectionStatus,
   getControllerType,
   getShiftRegisterPins,
 } from "@/lib/controller"
+import { useInputEvents } from "@/lib/hooks/useInputEvents"
+import { cn } from "@/lib/utils"
 import { useControllerStore } from "@/stores/controllerStore"
 import { DeviceReference } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
@@ -97,6 +101,9 @@ const ControllerDetails = () => {
   const controller = useControllerStore((state) =>
     state.allControllers.find((c) => c.Serial === serial),
   )
+  const isConnected =
+    !!controller && getConnectionStatus(controller) !== "Disconnected"
+  const inputStates = useInputEvents(controller?.Serial, isConnected)
 
   const header = (
     <CardHeader>
@@ -151,6 +158,7 @@ const ControllerDetails = () => {
     0,
   )
   const status = t(`ControllerManagement.Status.${connectionStatus}`)
+  const analogInputMaxValue = getAnalogInputMaxValue(controller.Serial)
 
   const controllerType = getControllerType(controller.Serial)
   const metaInfo = [
@@ -235,21 +243,49 @@ const ControllerDetails = () => {
                         className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2"
                         aria-label={sectionLabel}
                       >
-                        {devices.map((device) => (
-                          <li
-                            key={device.Name ?? device.Label}
-                            className="border-border bg-card flex flex-row items-center gap-2 rounded-md border px-3 py-2 text-sm"
-                            title={device.Label || device.Name}
-                          >
-                            <DeviceIcon
-                              variant={device.Type as DeviceElementType}
-                              className="h-5 w-5 shrink-0"
-                            />
-                            <span className="truncate">
-                              {device.Label || device.Name}
-                            </span>
-                          </li>
-                        ))}
+                        {devices.map((device) => {
+                          const label = device.Label || device.Name
+                          const inputState = inputStates[device.Name]
+                          return (
+                            <li
+                              key={device.Name ?? device.Label}
+                              className={cn(
+                                "border-border bg-card flex flex-col gap-2 rounded-md border px-3 py-2 text-sm",
+                                // appears at once, fades out quickly
+                                inputState?.active
+                                  ? "border-primary bg-cfginput/30"
+                                  : "hover:bg-accent transition-colors duration-500 ease-out motion-reduce:transition-none",
+                              )}
+                              title={label}
+                              data-active={inputState?.active || undefined}
+                            >
+                              <div className="flex flex-row items-center gap-2">
+                                <DeviceIcon
+                                  variant={device.Type as DeviceElementType}
+                                  className="h-5 w-5 shrink-0"
+                                />
+                                <span className="truncate">{label}</span>
+                                {inputState?.event && (
+                                  <span className="text-muted-foreground ml-auto shrink-0 text-xs">
+                                    {t(`InputEvent.${inputState.event}`, {
+                                      defaultValue: inputState.event,
+                                    })}
+                                  </span>
+                                )}
+                              </div>
+                              {inputState && device.Type === "AnalogInput" && (
+                                <Progress
+                                  value={
+                                    (inputState.value / analogInputMaxValue) *
+                                    100
+                                  }
+                                  className="h-1.5"
+                                  aria-label={label}
+                                />
+                              )}
+                            </li>
+                          )
+                        })}
                       </ul>
                     </div>
                   )
