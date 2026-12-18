@@ -2554,6 +2554,127 @@ namespace MobiFlight.Tests
             Assert.AreSame(profileC, project.ConfigFiles[2]);
         }
 
+        private Project CreateProjectWithThreeProfiles(
+            out ConfigFile profileA,
+            out ConfigFile profileB,
+            out ConfigFile profileC)
+        {
+            profileA = new ConfigFile { Label = "Profile A" };
+            profileB = new ConfigFile { Label = "Profile B" };
+            profileC = new ConfigFile { Label = "Profile C" };
+
+            var project = new Project();
+            project.ConfigFiles.Add(profileA);
+            project.ConfigFiles.Add(profileB);
+            project.ConfigFiles.Add(profileC);
+
+            _executionManager.Project = project;
+            return project;
+        }
+
+        [TestMethod]
+        public void CommandFileContextMenu_ProfileMoveToIndex_MovesProfileAndCanBeUndone()
+        {
+            // Arrange
+            var project = CreateProjectWithThreeProfiles(
+                out var profileA, out var profileB, out var profileC);
+            _executionManager.ActiveConfigIndex = 0;
+
+            // Act: drag Profile A from the first to the last position
+            MessageExchange.Instance.Publish(
+                new CommandFileContextMenu
+                {
+                    Action = CommandFileContextMenuAction.move,
+                    Index = 0,
+                    TargetIndex = 2,
+                    File = profileA
+                }
+            );
+
+            // Assert
+            Assert.AreSame(profileB, project.ConfigFiles[0]);
+            Assert.AreSame(profileC, project.ConfigFiles[1]);
+            Assert.AreSame(profileA, project.ConfigFiles[2]);
+
+            var history = GetPublishedMessages<ConfigListUndoState>().Last();
+            CollectionAssert.AreEqual(
+                new[] { "ProfileMoved" },
+                history.History
+            );
+
+            // Simulate frontend selecting the moved profile.
+            MessageExchange.Instance.Publish(
+                new CommandActiveConfigFile
+                {
+                    index = 2
+                }
+            );
+
+            // Undo restores the original order
+            MessageExchange.Instance.Publish(
+                new CommandUndoConfigList { Steps = 1 }
+            );
+            Assert.AreSame(profileA, project.ConfigFiles[0]);
+            Assert.AreSame(profileB, project.ConfigFiles[1]);
+            Assert.AreSame(profileC, project.ConfigFiles[2]);
+        }
+
+        [TestMethod]
+        public void CommandFileContextMenu_ProfileMoveToIndex_MovesProfileToTheLeft()
+        {
+            // Arrange
+            var project = CreateProjectWithThreeProfiles(
+                out var profileA, out var profileB, out var profileC);
+
+            // Act: drag Profile C from the last to the first position
+            MessageExchange.Instance.Publish(
+                new CommandFileContextMenu
+                {
+                    Action = CommandFileContextMenuAction.move,
+                    Index = 2,
+                    TargetIndex = 0,
+                    File = profileC
+                }
+            );
+
+            // Assert
+            Assert.AreSame(profileC, project.ConfigFiles[0]);
+            Assert.AreSame(profileA, project.ConfigFiles[1]);
+            Assert.AreSame(profileB, project.ConfigFiles[2]);
+        }
+
+        [TestMethod]
+        [DataRow(null, DisplayName = "Missing target index")]
+        [DataRow(1, DisplayName = "Same index")]
+        [DataRow(-1, DisplayName = "Target index below range")]
+        [DataRow(3, DisplayName = "Target index above range")]
+        public void CommandFileContextMenu_ProfileMoveToIndex_IgnoresInvalidTargetIndex(int? targetIndex)
+        {
+            // Arrange
+            var project = CreateProjectWithThreeProfiles(
+                out var profileA, out var profileB, out var profileC);
+
+            // Act
+            MessageExchange.Instance.Publish(
+                new CommandFileContextMenu
+                {
+                    Action = CommandFileContextMenuAction.move,
+                    Index = 1,
+                    TargetIndex = targetIndex,
+                    File = profileB
+                }
+            );
+
+            // Assert: order unchanged, nothing recorded for undo
+            Assert.AreSame(profileA, project.ConfigFiles[0]);
+            Assert.AreSame(profileB, project.ConfigFiles[1]);
+            Assert.AreSame(profileC, project.ConfigFiles[2]);
+            Assert.IsFalse(
+                GetPublishedMessages<ConfigListUndoState>()
+                    .Any(state => state.History?.Contains("ProfileMoved") == true)
+            );
+        }
+
         [TestMethod]
         public void ExecuteTestOn_AppliesActiveModifiersToTestValue()
         {

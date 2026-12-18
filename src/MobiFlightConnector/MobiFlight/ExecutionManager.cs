@@ -777,10 +777,24 @@ namespace MobiFlight
                         return;
                     case CommandFileContextMenuAction.moveLeft:
                     case CommandFileContextMenuAction.moveRight:
-                        // Issue 3205: swap the profile with its neighbour
-                        int targetIndex = message.Action == CommandFileContextMenuAction.moveLeft
-                            ? message.Index - 1
-                            : message.Index + 1;
+                    case CommandFileContextMenuAction.move:
+                        // Issue 3205, "move" is used by tab drag and drop
+                        int targetIndex;
+                        switch (message.Action)
+                        {
+                            case CommandFileContextMenuAction.moveLeft:
+                                targetIndex = message.Index - 1;
+                                break;
+                            case CommandFileContextMenuAction.moveRight:
+                                targetIndex = message.Index + 1;
+                                break;
+                            default:
+                                if (message.TargetIndex == null) return;
+                                targetIndex = message.TargetIndex.Value;
+                                break;
+                        }
+
+                        if (targetIndex == message.Index) return;
 
                         bool isTargetIndexInvalid = targetIndex < 0 || targetIndex >= Project.ConfigFiles.Count;
 
