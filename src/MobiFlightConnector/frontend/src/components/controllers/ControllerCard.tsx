@@ -40,7 +40,7 @@ const ControllerCard = ({
         </div>
       </div>
       <div className="3xl:h-48 relative h-32 w-full overflow-hidden rounded-md">
-        {controller.firmwareUpdate && (
+        {controller.Firmware?.UpdateAvailable && (
           <div className="absolute inset-0 flex items-center justify-center">
             <Button className="shadow-md">Update available!</Button>
           </div>

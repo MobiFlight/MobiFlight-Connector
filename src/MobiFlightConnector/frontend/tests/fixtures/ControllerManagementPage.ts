@@ -84,6 +84,7 @@ export class ControllerManagementPage {
         Serial: "SN-ANNUNCIATOR",
         ConnectionStatus: "Detected",
         Enabled: true,
+        Firmware: { Current: "3.1.4", Latest: "3.1.4", UpdateAvailable: false },
         Devices: [
           {
             Name: "Annunciators",
@@ -146,6 +147,7 @@ export class ControllerManagementPage {
         Serial: "SN-OVERHEAD",
         ConnectionStatus: "Detected",
         Enabled: true,
+        Firmware: { Current: "2.5.1", Latest: "3.1.4", UpdateAvailable: true },
         Devices: [
           { Name: "Beacon", Label: "Beacon", Type: "Output" },
           {

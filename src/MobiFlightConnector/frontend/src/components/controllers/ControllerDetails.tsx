@@ -30,12 +30,13 @@ import { DeviceReference, OutputDeviceType } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
 import { OutputDeviceTypes } from "@/types/typesOptions"
 import {
+  IconCircleCheck,
   IconFlask,
   IconPlayerStopFilled,
   IconTrash,
   IconX,
 } from "@tabler/icons-react"
-import { ReactNode, useState } from "react"
+import { Fragment, ReactNode, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router"
 
@@ -202,11 +203,44 @@ const ControllerDetails = () => {
           label: t("ControllerManagement.Details.Serial"),
           value: controller.Serial,
         },
+    ...(controller.Firmware
+      ? [
+          {
+            label: t("ControllerManagement.Details.Firmware"),
+            value: (
+              <span className="flex flex-row flex-wrap items-center gap-x-2">
+                {controller.Firmware.Current ?? "-"}
+                {controller.Firmware.UpdateAvailable ? (
+                  <span className="text-muted-foreground">
+                    {t("ControllerManagement.Details.FirmwareUpdateAvailable", {
+                      version: controller.Firmware.Latest,
+                    })}
+                  </span>
+                ) : (
+                  <>
+                    <IconCircleCheck
+                      className="size-5 stroke-green-600"
+                      aria-hidden
+                    />
+                    <span className="sr-only">
+                      {t("ControllerManagement.Details.FirmwareUpToDate")}
+                    </span>
+                  </>
+                )}
+              </span>
+            ),
+          },
+        ]
+      : []),
     ...(canBeDisabled(controller.Serial)
       ? [
           {
             label: t("ControllerManagement.Details.Enabled"),
-            value: <ControllerEnabledSwitch controller={controller} />,
+            value: (
+              <span className="flex flex-row items-center">
+                <ControllerEnabledSwitch controller={controller} />
+              </span>
+            ),
           },
         ]
       : []),
@@ -265,12 +299,12 @@ const ControllerDetails = () => {
                 controller={controller}
                 className="h-64 w-64 shrink-0 rounded-lg p-2 [&_img]:object-contain"
               />
-              <dl className="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-2 text-sm">
+              <dl className="grid auto-rows-[minmax(2.25rem,auto)] grid-cols-[auto_1fr] items-center gap-x-6 text-sm">
                 {metaInfo.map(({ label, value }) => (
-                  <div key={label} className="contents">
+                  <Fragment key={label}>
                     <dt className="text-muted-foreground">{label}</dt>
                     <dd className="break-all">{value}</dd>
-                  </div>
+                  </Fragment>
                 ))}
               </dl>
             </section>

@@ -482,7 +482,14 @@ test.describe("Controller Management", () => {
     await test.step("Count every pin as a device", async () => {
       await expect(
         controllerManagementPage.getDetailsSection().getByRole("definition"),
-      ).toHaveText(["MobiFlight", "SN-ANNUNCIATOR", "", "Detected", "25"])
+      ).toHaveText([
+        "MobiFlight",
+        "SN-ANNUNCIATOR",
+        "3.1.4Up to date",
+        "",
+        "Detected",
+        "25",
+      ])
     })
   })
 
@@ -858,6 +865,31 @@ test.describe("Controller Management", () => {
         .getDevicesSection()
         .getByText("Connect the controller to see its devices."),
     ).toBeVisible()
+  })
+
+  test("Controller Management - Details show the firmware of MobiFlight controllers", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithOutputControllers()
+    const details = controllerManagementPage.getDetailsSection()
+
+    await test.step("Show the version and an available update", async () => {
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await expect(details.getByRole("term")).toContainText(["Firmware"])
+      await expect(details.getByRole("definition")).toContainText([
+        "2.5.1Update available: 3.1.4",
+      ])
+    })
+
+    await test.step("Show no firmware for other controller types", async () => {
+      await page.getByRole("link", { name: "Throttle" }).click()
+      await expect(
+        page.getByRole("heading", { name: "Throttle" }),
+      ).toBeVisible()
+      await expect(details.getByRole("term")).not.toContainText(["Firmware"])
+    })
   })
 
   test("Controller Management - Details remove a disconnected controller after confirming", async ({

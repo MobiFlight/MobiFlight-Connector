@@ -25,8 +25,19 @@ export type Controller = {
   Serial: string
   ImageUrl: string | null
   certified: boolean
-  firmwareUpdate?: boolean
+  /** Only set in the controller list, for MobiFlight controllers */
+  Firmware?: ControllerFirmware
   Devices: DeviceReference[]
+}
+
+/** The firmware of a MobiFlight controller */
+export type ControllerFirmware = {
+  /** The version the firmware reports, e.g. "2.5.1" */
+  Current: string | null
+  /** The latest version for this board, from its board definition */
+  Latest: string | null
+  /** Whether MobiFlight can update the firmware to a newer version */
+  UpdateAvailable: boolean
 }
 
 /** What MobiFlight sees of a controller; whether it is used is stored in Enabled */

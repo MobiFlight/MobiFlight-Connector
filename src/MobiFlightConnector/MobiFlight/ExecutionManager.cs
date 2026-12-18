@@ -354,7 +354,8 @@ namespace MobiFlight
                     Name = controller.Name,
                     Serial = controller.Serial,
                     Devices = controller.GetControllerDevices()
-                                        .ToList()
+                                        .ToList(),
+                    Firmware = CreateFirmware(controller.ToMobiFlightModuleInfo())
                 });
             });
 
@@ -414,6 +415,22 @@ namespace MobiFlight
             List<Controller> controllers = [.. connectedControllers, .. excludedControllers, .. disconnectedControllers];
 
             MessageExchange.Instance.Publish(new ConnectedControllers() { Controllers = controllers });
+        }
+
+        /// <summary>
+        /// The firmware of a MobiFlight board for the controller list. An update counts as available in the same cases
+        /// as at startup: MobiFlight can install firmware on the board, and the board's version is lower than the latest.
+        /// </summary>
+        internal static ControllerFirmware CreateFirmware(MobiFlightModuleInfo module)
+        {
+            var latest = module.Board?.Info?.LatestFirmwareVersion;
+            var canInstallFirmware = module.Board?.Info?.CanInstallFirmware ?? false;
+            return new ControllerFirmware
+            {
+                Current = module.Version,
+                Latest = latest,
+                UpdateAvailable = canInstallFirmware && !string.IsNullOrEmpty(latest) && module.FirmwareRequiresUpdate()
+            };
         }
 
         /// <summary>

@@ -3222,6 +3222,30 @@ namespace MobiFlight.Tests
             return new Board { Info = new Info { FriendlyName = friendlyName } };
         }
 
+        [TestMethod]
+        [DataRow("2.5.0", "3.1.4", true, true)]
+        [DataRow("3.1.4", "3.1.4", true, false)]
+        [DataRow("0.0.123", "3.1.4", true, false)]
+        [DataRow("2.5.0", "3.1.4", false, false)]
+        [DataRow("2.5.0", null, true, false)]
+        public void CreateFirmware_ShouldOfferAnUpdate_OnlyWhenTheBoardCanBeUpdatedToANewerVersion(string current, string latest, bool canInstallFirmware, bool expectedUpdateAvailable)
+        {
+            // Arrange
+            var module = new MobiFlightModuleInfo
+            {
+                Version = current,
+                Board = new Board { Info = new Info { LatestFirmwareVersion = latest, CanInstallFirmware = canInstallFirmware } }
+            };
+
+            // Act
+            var firmware = ExecutionManager.CreateFirmware(module);
+
+            // Assert
+            Assert.AreEqual(current, firmware.Current);
+            Assert.AreEqual(latest, firmware.Latest);
+            Assert.AreEqual(expectedUpdateAvailable, firmware.UpdateAvailable);
+        }
+
         #endregion
     }
 }

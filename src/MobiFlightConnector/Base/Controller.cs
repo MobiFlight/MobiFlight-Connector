@@ -47,6 +47,13 @@ namespace MobiFlight.Base
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string Port { get; set; }
 
+        /// <summary>
+        /// The firmware of a MobiFlight controller. Only set for the controller list, never persisted.
+        /// </summary>
+        [JsonIgnoreWhenPersistedToFile]
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public ControllerFirmware Firmware { get; set; }
+
         public Controller() {}
 
         public Controller(Controller other)
