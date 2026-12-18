@@ -24,6 +24,7 @@ export default interface Settings {
   RecentFilesMaxCount: number
   TestTimerInterval: number
   CloudSettingsSyncEnabled?: boolean
+  CloudSettingsLastSyncedHash?: string
   PollInterval?: number
   ProSimHost?: string
   ProSimPort?: number

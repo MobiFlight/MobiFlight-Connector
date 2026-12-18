@@ -28,6 +28,7 @@ namespace MobiFlight.Base
         public int RecentFilesMaxCount { get; set; }
         public int TestTimerInterval { get; set; }
         public bool CloudSettingsSyncEnabled { get; set; }
+        public string CloudSettingsLastSyncedHash { get; set; }
         public int PollInterval { get; set; }
         public string ProSimHost { get; set; }
         public int ProSimPort { get; set; }
@@ -57,6 +58,7 @@ namespace MobiFlight.Base
             LogEnabled = settings.LogEnabled;
             LogJoystickAxis = settings.LogJoystickAxis;
             CloudSettingsSyncEnabled = settings.CloudSettingsSyncEnabled;
+            CloudSettingsLastSyncedHash = settings.CloudSettingsLastSyncedHash;
 
             try
             {
@@ -104,6 +106,11 @@ namespace MobiFlight.Base
             settings.MinimizeOnAutoRun = MinimizeOnAutoRun;
             settings.ModuleSettings = ModuleSettings;
             settings.CloudSettingsSyncEnabled = CloudSettingsSyncEnabled;
+
+            if (CloudSettingsLastSyncedHash != null)
+            {
+                settings.CloudSettingsLastSyncedHash = CloudSettingsLastSyncedHash;
+            }
 
             if (PollInterval > 0)
             {
