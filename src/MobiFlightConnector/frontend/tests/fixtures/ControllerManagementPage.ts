@@ -138,6 +138,91 @@ export class ControllerManagementPage {
     })
   }
 
+  /** Publishes a MobiFlight controller with one device of every output type and a HID controller with an output */
+  async initWithOutputControllers() {
+    const controllers: Partial<Controller>[] = [
+      {
+        Name: "Overhead Panel",
+        Serial: "SN-OVERHEAD",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        Devices: [
+          { Name: "Beacon", Label: "Beacon", Type: "Output" },
+          {
+            Name: "Altitude:1",
+            Label: "Altitude:1",
+            Type: "LedModule",
+            Capabilities: { Digits: 8 },
+          },
+          {
+            Name: "Radio LCD",
+            Label: "Radio LCD",
+            Type: "LcdDisplay",
+            Capabilities: { Rows: 2, Columns: 16 },
+          },
+          { Name: "Flaps", Label: "Flaps", Type: "Servo" },
+          {
+            Name: "Gauge",
+            Label: "Gauge",
+            Type: "Stepper",
+            Capabilities: {
+              Profile: {
+                id: 0,
+                Mode: 0,
+                BacklashCompensation: 0,
+                Deactivate: false,
+                StepsPerRevolution: 2040,
+                Speed: 400,
+                Acceleration: 800,
+              },
+            },
+          },
+          {
+            Name: "Warnings",
+            Label: "Warnings",
+            Type: "ShiftRegister",
+            Capabilities: { Pins: 8 },
+          },
+          {
+            Name: "GNC255",
+            Label: "GNC255",
+            Type: "CustomDevice",
+            Capabilities: {
+              MessageTypes: [
+                { Id: 1, Label: "Set Frequency", Description: "" },
+                { Id: 2, Label: "Set Mode", Description: "" },
+              ],
+            },
+          },
+        ],
+      },
+      {
+        Name: "Throttle",
+        Serial: "JS-THROTTLE",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        Devices: [{ Name: "Gear LED", Label: "Gear LED", Type: "Output" }],
+      },
+    ]
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: { Controllers: controllers },
+    })
+  }
+
+  /** Publishes whether a project runs or is in test mode */
+  async updateExecutionState(isRunning: boolean, isTesting: boolean) {
+    await this.mobiFlightPage.publishMessage({
+      key: "ExecutionState",
+      payload: {
+        IsRunning: isRunning,
+        IsTesting: isTesting,
+        RunAvailable: true,
+        TestAvailable: true,
+      },
+    })
+  }
+
   /** Publishes an input event as the backend sends it for the watched controller */
   async publishInputEvent(
     serial: string,

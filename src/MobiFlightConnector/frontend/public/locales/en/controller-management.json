@@ -45,7 +45,13 @@
     },
     "Devices": {
       "Disconnected": "Connect the controller to see its devices.",
-      "Empty": "This controller has no devices."
+      "Empty": "This controller has no devices.",
+      "Test": {
+        "ProjectStopped": {
+          "Title": "Project stopped",
+          "Description": "We stopped project execution so you can test the device. Hit \"Run\" again when you are ready."
+        }
+      }
     }
   }
 }

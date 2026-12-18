@@ -45,7 +45,13 @@
     },
     "Devices": {
       "Disconnected": "Verbinde den Controller, um seine Geräte zu sehen.",
-      "Empty": "Dieser Controller hat keine Geräte."
+      "Empty": "Dieser Controller hat keine Geräte.",
+      "Test": {
+        "ProjectStopped": {
+          "Title": "Projekt gestoppt",
+          "Description": "Wir haben die Projektausführung gestoppt, damit du das Gerät testen kannst. Klicke wieder auf „Start“, wenn du so weit bist."
+        }
+      }
     }
   }
 }

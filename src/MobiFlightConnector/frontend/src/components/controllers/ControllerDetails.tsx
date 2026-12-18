@@ -1,5 +1,6 @@
 import ControllerEnabledSwitch from "@/components/controllers/ControllerEnabledSwitch"
 import DeviceIcon from "@/components/icons/DeviceIcon"
+import TwoStateIcon from "@/components/icons/TwoStateIcon"
 import ControllerIcon from "@/components/project/ControllerIcon"
 import { Button } from "@/components/ui/button"
 import {
@@ -17,12 +18,14 @@ import {
   getControllerType,
   getShiftRegisterPins,
 } from "@/lib/controller"
+import { createDeviceTestItem, useDeviceTest } from "@/lib/hooks/useDeviceTest"
 import { useInputEvents } from "@/lib/hooks/useInputEvents"
 import { cn } from "@/lib/utils"
 import { useControllerStore } from "@/stores/controllerStore"
-import { DeviceReference } from "@/types/controller"
+import { DeviceReference, OutputDeviceType } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
-import { IconX } from "@tabler/icons-react"
+import { OutputDeviceTypes } from "@/types/typesOptions"
+import { IconFlask, IconPlayerStopFilled, IconX } from "@tabler/icons-react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router"
 
@@ -50,7 +53,7 @@ const sortIndex = (type: string) => {
 type DeviceSection = {
   type: string
   /** Set for the section of one output shift register */
-  shiftRegister?: string
+  shiftRegister?: DeviceReference
   devices: DeviceReference[]
 }
 
@@ -68,7 +71,7 @@ const toDeviceSections = (devices: DeviceReference[]): DeviceSection[] => {
     if (device.Type === "ShiftRegister" && pinCount) {
       shiftRegisterSections.push({
         type: device.Type,
-        shiftRegister: device.Label || device.Name,
+        shiftRegister: device,
         devices: getShiftRegisterPins(pinCount).map((pin) => ({
           Name: `${device.Name}:${pin}`,
           Label: pin,
@@ -104,6 +107,9 @@ const ControllerDetails = () => {
   const isConnected =
     !!controller && getConnectionStatus(controller) !== "Disconnected"
   const inputStates = useInputEvents(controller?.Serial, isConnected)
+  const { testedDevice, startTest, stopTest } = useDeviceTest(
+    controller?.Serial,
+  )
 
   const header = (
     <CardHeader>
@@ -233,7 +239,7 @@ const ControllerDetails = () => {
                 deviceSections.map(({ type, shiftRegister, devices }) => {
                   const typeLabel = t(`Types.${type}`, { defaultValue: type })
                   const sectionLabel = shiftRegister
-                    ? `${typeLabel} "${shiftRegister}"`
+                    ? `${typeLabel} "${shiftRegister.Label || shiftRegister.Name}"`
                     : typeLabel
                   return (
                     <div key={sectionLabel} className="flex flex-col gap-2">
@@ -247,11 +253,15 @@ const ControllerDetails = () => {
                         {devices.map((device) => {
                           const label = device.Label || device.Name
                           const inputState = inputStates[device.Name]
+                          const isOutput = OutputDeviceTypes.includes(
+                            device.Type as OutputDeviceType,
+                          )
+                          const isTested = testedDevice === device.Name
                           return (
                             <li
                               key={device.Name ?? device.Label}
                               className={cn(
-                                "border-border bg-card flex flex-col gap-2 rounded-md border px-3 py-2 text-sm",
+                                "group/device border-border bg-card flex flex-col gap-2 rounded-md border px-3 py-2 text-sm",
                                 // appears at once, fades out quickly
                                 inputState?.active
                                   ? "dark:border-cfginput dark:bg-cfginput/30 dark:ring-cfginput/50 border-teal-500 bg-teal-500/10 ring-3 ring-teal-500/5"
@@ -259,6 +269,7 @@ const ControllerDetails = () => {
                               )}
                               title={label}
                               data-active={inputState?.active || undefined}
+                              data-testing={isTested || undefined}
                             >
                               <div className="flex flex-row items-center gap-2">
                                 <DeviceIcon
@@ -272,6 +283,45 @@ const ControllerDetails = () => {
                                       defaultValue: inputState.event,
                                     })}
                                   </span>
+                                )}
+                                {isOutput && (
+                                  <Button
+                                    variant="outline"
+                                    size="icon"
+                                    // always findable but quiet; a full button on hover, on keyboard focus
+                                    // and on touch screens
+                                    className={cn(
+                                      "group/test -my-1 ml-auto size-7 shrink-0 border-transparent bg-transparent [&_svg]:size-5",
+                                      "group-hover/device:border-input group-hover/device:bg-background",
+                                      "focus-visible:border-input focus-visible:bg-background",
+                                      "[@media(hover:none)]:border-input [@media(hover:none)]:bg-background",
+                                    )}
+                                    onClick={() =>
+                                      isTested
+                                        ? stopTest()
+                                        : startTest(
+                                            device.Name,
+                                            createDeviceTestItem(
+                                              controller,
+                                              device,
+                                              shiftRegister,
+                                            ),
+                                          )
+                                    }
+                                  >
+                                    <TwoStateIcon
+                                      state={isTested}
+                                      primaryIcon={IconFlask}
+                                      secondaryIcon={IconPlayerStopFilled}
+                                      primaryClassName="stroke-muted-foreground group-hover/device:stroke-sky-600 group-focus-visible/test:stroke-sky-600 [@media(hover:none)]:stroke-sky-600"
+                                      secondaryClassName="fill-red-700 stroke-red-700"
+                                    />
+                                    <span className="sr-only">
+                                      {isTested
+                                        ? t("Project.Execution.Test.Stop")
+                                        : t("Project.Execution.Test.Label")}
+                                    </span>
+                                  </Button>
                                 )}
                               </div>
                               {inputState && device.Type === "AnalogInput" && (

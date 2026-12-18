@@ -1,5 +1,14 @@
 import { test, expect } from "./fixtures"
-import { CommandWatchController } from "@/types/commands"
+import {
+  CommandConfigContextMenu,
+  CommandProjectToolbar,
+  CommandWatchController,
+} from "@/types/commands"
+import {
+  CustomDeviceConfig,
+  OutputConfig,
+  ShiftRegisterConfig,
+} from "@/types/config"
 
 test.describe("Controller Management", () => {
   test("Controller Management - Lists connected controllers sorted by name with their type", async ({
@@ -408,7 +417,7 @@ test.describe("Controller Management", () => {
         controllerManagementPage
           .getDeviceList("LCD Display")
           .getByRole("listitem"),
-      ).toHaveText(["AP Display - HDG"])
+      ).toContainText(["AP Display - HDG"])
     })
 
     await test.step("Switch to another controller", async () => {
@@ -452,7 +461,7 @@ test.describe("Controller Management", () => {
         controllerManagementPage
           .getDeviceList('Output Shift Register "Warnings"')
           .getByRole("listitem"),
-      ).toHaveText([
+      ).toContainText([
         "Output 0",
         "Output 1",
         "Output 2",
@@ -610,6 +619,216 @@ test.describe("Controller Management", () => {
         0,
       )
       await expect(axis).toHaveAttribute("aria-valuenow", "0")
+    })
+  })
+
+  test("Controller Management - Details test every output with a test value per device type", async ({
+    controllerManagementPage,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoDetailsPage("SN-OVERHEAD")
+    await mobiFlightPage.trackCommand("CommandConfigContextMenu")
+    await controllerManagementPage.initWithOutputControllers()
+
+    const lastTestCommand = async () =>
+      (
+        (
+          await mobiFlightPage.getTrackedCommands()
+        )?.pop() as CommandConfigContextMenu
+      )?.payload
+
+    const outputs = [
+      { typeLabel: "Output", device: "Beacon", type: "Output", value: 255 },
+      {
+        typeLabel: "7-Segment Display",
+        device: "Altitude:1",
+        type: "LedModule",
+        value: "1234567890",
+      },
+      {
+        typeLabel: "LCD Display",
+        device: "Radio LCD",
+        type: "LcdDisplay",
+        value: "1234567890",
+      },
+      { typeLabel: "Servo", device: "Flaps", type: "Servo", value: 255 },
+      { typeLabel: "Stepper", device: "Gauge", type: "Stepper", value: 500 },
+      {
+        typeLabel: 'Output Shift Register "Warnings"',
+        device: "Output 3",
+        type: "ShiftRegister",
+        value: 1,
+      },
+      {
+        typeLabel: "Custom Device",
+        device: "GNC255",
+        type: "CustomDevice",
+        value: 1,
+      },
+    ]
+
+    for (const { typeLabel, device, type, value } of outputs) {
+      await test.step(`Test the ${type} with its test value`, async () => {
+        await controllerManagementPage
+          .getDeviceItem(typeLabel, device)
+          .getByRole("button", { name: "Test" })
+          .click()
+        const payload = await lastTestCommand()
+        expect(payload.action).toBe("testStart")
+        expect(payload.item.Controller?.Serial).toBe("SN-OVERHEAD")
+        expect(payload.item.Device?.Type).toBe(type)
+        const testValue = payload.item.TestValue
+        expect(
+          typeof value === "string" ? testValue?.String : testValue?.Float64,
+        ).toBe(value)
+      })
+    }
+
+    await test.step("Test the clicked pin of an output shift register", async () => {
+      await controllerManagementPage
+        .getDeviceItem('Output Shift Register "Warnings"', "Output 3")
+        .getByRole("button", { name: "Test" })
+        .click()
+      const device = (await lastTestCommand()).item
+        .Device as ShiftRegisterConfig
+      expect(device.Address).toBe("Warnings")
+      expect(device.Pin).toBe("Output 3")
+    })
+
+    await test.step("Send the first message of a custom device", async () => {
+      await controllerManagementPage
+        .getDeviceItem("Custom Device", "GNC255")
+        .getByRole("button", { name: "Test" })
+        .click()
+      const device = (await lastTestCommand()).item.Device as CustomDeviceConfig
+      expect(device.CustomName).toBe("GNC255")
+      expect(device.MessageType).toBe(1)
+    })
+
+    await test.step("Offer no test for inputs", async () => {
+      await controllerManagementPage.gotoDetailsPage("SN-RADIO")
+      await controllerManagementPage.initWithInputControllers()
+      await expect(
+        controllerManagementPage.getDeviceItem("Button", "Swap"),
+      ).toBeVisible()
+      await expect(
+        controllerManagementPage
+          .getDevicesSection()
+          .getByRole("button", { name: "Test" }),
+      ).toHaveCount(0)
+    })
+  })
+
+  test("Controller Management - Details stop the device test", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandConfigContextMenu")
+    await controllerManagementPage.initWithOutputControllers()
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+
+    const beacon = controllerManagementPage.getDeviceItem("Output", "Beacon")
+    const lastTestCommand = async () =>
+      (
+        (
+          await mobiFlightPage.getTrackedCommands()
+        )?.pop() as CommandConfigContextMenu
+      )?.payload
+    const lastTestAction = async () => {
+      const payload = await lastTestCommand()
+      return `${payload?.action} ${payload?.item.Name}`
+    }
+
+    await test.step("Turn the test button into a stop button while testing", async () => {
+      await beacon.getByRole("button", { name: "Test" }).click()
+      await expect(beacon).toHaveAttribute("data-testing", "true")
+      await beacon.getByRole("button", { name: "Stop" }).click()
+      await expect(beacon).not.toHaveAttribute("data-testing")
+      await expect.poll(lastTestAction).toBe("testStop Beacon")
+    })
+
+    await test.step("Test only one device at a time", async () => {
+      await beacon.getByRole("button", { name: "Test" }).click()
+      await controllerManagementPage
+        .getDeviceItem("Servo", "Flaps")
+        .getByRole("button", { name: "Test" })
+        .click()
+      await expect(beacon).not.toHaveAttribute("data-testing")
+      await expect(
+        controllerManagementPage.getDeviceItem("Servo", "Flaps"),
+      ).toHaveAttribute("data-testing", "true")
+    })
+
+    await test.step("Stop the test when switching to another controller", async () => {
+      await page.getByRole("link", { name: "Throttle" }).click()
+      await expect.poll(lastTestAction).toBe("testStop Flaps")
+    })
+
+    await test.step("Test an output of a HID controller", async () => {
+      await controllerManagementPage
+        .getDeviceItem("Output", "Gear LED")
+        .getByRole("button", { name: "Test" })
+        .click()
+      await expect.poll(lastTestAction).toBe("testStart Gear LED")
+      const payload = await lastTestCommand()
+      expect(payload.item.Controller?.Serial).toBe("JS-THROTTLE")
+      expect((payload.item.Device as OutputConfig).Pin).toBe("Gear LED")
+    })
+
+    await test.step("Stop the test when the details close", async () => {
+      await page.getByRole("button", { name: "Close" }).click()
+      await expect.poll(lastTestAction).toBe("testStop Gear LED")
+    })
+  })
+
+  test("Controller Management - Details stop a running project before a device test", async ({
+    controllerManagementPage,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoDetailsPage("SN-OVERHEAD")
+    await mobiFlightPage.trackCommand("CommandProjectToolbar")
+    await controllerManagementPage.initWithOutputControllers()
+    const testButton = controllerManagementPage
+      .getDeviceItem("Output", "Beacon")
+      .getByRole("button", { name: "Test" })
+    const stopCommands = async () =>
+      ((await mobiFlightPage.getTrackedCommands()) ?? []).filter(
+        (command: CommandProjectToolbar) => command.payload.action === "stop",
+      )
+
+    await test.step("Leave a stopped project alone", async () => {
+      await testButton.click()
+      expect(await stopCommands()).toHaveLength(0)
+      await controllerManagementPage
+        .getDeviceItem("Output", "Beacon")
+        .getByRole("button", { name: "Stop" })
+        .click()
+    })
+
+    await test.step("Stop a running project and tell the user", async () => {
+      await controllerManagementPage.updateExecutionState(true, false)
+      await testButton.click()
+      expect(await stopCommands()).toHaveLength(1)
+      await expect(
+        mobiFlightPage.page.getByText("Project stopped"),
+      ).toBeVisible()
+      await expect(
+        mobiFlightPage.page.getByText(
+          'We stopped project execution so you can test the device. Hit "Run" again when you are ready.',
+        ),
+      ).toBeVisible()
+    })
+
+    await test.step("Stop the test mode of a project as well", async () => {
+      await controllerManagementPage
+        .getDeviceItem("Output", "Beacon")
+        .getByRole("button", { name: "Stop" })
+        .click()
+      await controllerManagementPage.updateExecutionState(false, true)
+      await testButton.click()
+      expect(await stopCommands()).toHaveLength(2)
     })
   })
 

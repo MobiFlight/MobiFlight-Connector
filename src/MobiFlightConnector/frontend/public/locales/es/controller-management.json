@@ -45,7 +45,13 @@
     },
     "Devices": {
       "Disconnected": "Conecta el controlador para ver sus dispositivos.",
-      "Empty": "Este controlador no tiene dispositivos."
+      "Empty": "Este controlador no tiene dispositivos.",
+      "Test": {
+        "ProjectStopped": {
+          "Title": "Proyecto detenido",
+          "Description": "Detuvimos la ejecución del proyecto para que puedas probar el dispositivo. Pulsa «Ejecutar» de nuevo cuando estés listo."
+        }
+      }
     }
   }
 }
