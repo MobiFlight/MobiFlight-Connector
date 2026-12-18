@@ -190,8 +190,9 @@ const ControllerDetails = () => {
     >
       {header}
       <CardContent className="flex min-h-0 grow flex-col">
-        <ScrollArea className="min-h-0 grow">
-          <div className="flex flex-col gap-8 pr-3">
+        {/* 4px extra on both sides, so the ring of a highlighted device is not cut off */}
+        <ScrollArea className="-mx-1 min-h-0 grow">
+          <div className="flex flex-col gap-8 pr-4 pl-1">
             <section
               className="flex flex-row items-start gap-6"
               aria-label={t("ControllerManagement.Details.Label")}
@@ -253,8 +254,8 @@ const ControllerDetails = () => {
                                 "border-border bg-card flex flex-col gap-2 rounded-md border px-3 py-2 text-sm",
                                 // appears at once, fades out quickly
                                 inputState?.active
-                                  ? "border-primary bg-cfginput/30"
-                                  : "hover:bg-accent transition-colors duration-500 ease-out motion-reduce:transition-none",
+                                  ? "dark:border-cfginput dark:bg-cfginput/30 dark:ring-cfginput/50 border-teal-500 bg-teal-500/10 ring-3 ring-teal-500/5"
+                                  : "hover:bg-accent transition duration-500 ease-out motion-reduce:transition-none",
                               )}
                               title={label}
                               data-active={inputState?.active || undefined}
