@@ -1,6 +1,13 @@
 import { ControllerType } from "./config"
 
-export type OutputDeviceType = "Output" | "LedModule" | "LcdDisplay" | "Servo" | "Stepper" | "ShiftRegister" | "CustomDevice"
+export type OutputDeviceType =
+  | "Output"
+  | "LedModule"
+  | "LcdDisplay"
+  | "Servo"
+  | "Stepper"
+  | "ShiftRegister"
+  | "CustomDevice"
 export type InputDeviceType = "Button" | "Encoder" | "AnalogInput"
 
 export type Controller = {
@@ -9,13 +16,25 @@ export type Controller = {
   ProductId: string
   VendorId: string
   Type: ControllerType
-  Connected: boolean
+  /** Only set in the controller list; undefined means detected */
+  ConnectionStatus?: ConnectionStatus
+  /** Only set in the controller list; undefined means enabled */
+  Enabled?: boolean
+  /** Only set in the controller list, for serial ports without MobiFlight firmware */
+  Port?: string
   Serial: string
   ImageUrl: string | null
   certified: boolean
   firmwareUpdate?: boolean
   Devices: DeviceReference[]
 }
+
+/** What MobiFlight sees of a controller; whether it is used is stored in Enabled */
+export type ConnectionStatus =
+  | "Detected"
+  | "Disconnected"
+  | "Busy"
+  | "NotResponding"
 
 export type ControllerBinding = {
   BoundController: Partial<Controller> | null
@@ -57,8 +76,11 @@ export type DeviceReference = {
   Capabilities?: DeviceCapability | null
 }
 
-export type ControllerBindingStatus = "Match" | "AutoBind" | "Missing" | "RequiresManualBind"
-
+export type ControllerBindingStatus =
+  | "Match"
+  | "AutoBind"
+  | "Missing"
+  | "RequiresManualBind"
 
 export type vJoyDefinition = {
   Id: number

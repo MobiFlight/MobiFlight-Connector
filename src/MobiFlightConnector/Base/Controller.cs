@@ -1,4 +1,6 @@
-﻿using MobiFlight.Firmware;
+﻿using MobiFlight.Base.Serialization.Json.Annotations;
+using MobiFlight.Firmware;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -23,6 +25,27 @@ namespace MobiFlight.Base
         /// Gets the available devices of this controller
         /// </summary>
         public List<DeviceReference> Devices { get; set; } = new List<DeviceReference>();
+
+        /// <summary>
+        /// Whether the controller is currently detected. Only set for the controller list, never persisted.
+        /// </summary>
+        [JsonIgnoreWhenPersistedToFile]
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public ConnectionStatus? ConnectionStatus { get; set; }
+
+        /// <summary>
+        /// Whether the user enabled the controller. Only set for the controller list, never persisted.
+        /// </summary>
+        [JsonIgnoreWhenPersistedToFile]
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public bool? Enabled { get; set; }
+
+        /// <summary>
+        /// The serial port of a compatible board without MobiFlight firmware. Only set for the controller list, never persisted.
+        /// </summary>
+        [JsonIgnoreWhenPersistedToFile]
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string Port { get; set; }
 
         public Controller() {}
 

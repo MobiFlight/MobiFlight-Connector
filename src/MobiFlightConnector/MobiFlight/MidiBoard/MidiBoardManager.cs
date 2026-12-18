@@ -1,4 +1,5 @@
 ﻿using M;
+using MobiFlight.Controllers;
 using MobiFlight.UI.Dialogs;
 using Newtonsoft.Json;
 using System;
@@ -28,8 +29,17 @@ namespace MobiFlight
         /// <summary>Produces HOLD/REPEAT/LONG_RELEASE from MIDI boards' raw PRESS/RELEASE events.</summary>
         private readonly SyntheticButtonEventGenerator VirtualButtonEvents = new SyntheticButtonEventGenerator();
 
-        public MidiBoardManager ()
+        private readonly ControllerSettingsStore controllerSettings;
+
+        public MidiBoardManager() : this(ControllerSettingsStore.Default)
         {
+        }
+
+        public MidiBoardManager(ControllerSettingsStore controllerSettings)
+        {
+            ArgumentNullException.ThrowIfNull(controllerSettings);
+            this.controllerSettings = controllerSettings;
+
             MobiFlight.Joysticks.ControllerDefinitionMigrator.MigrateMidiControllers();
             Load();
             ProcessTimer.Interval = 50;
@@ -233,22 +243,28 @@ namespace MobiFlight
                                     
                 MidiBoard mb = new MidiBoard(midiInput, midiOutput, name, def);
 
-                // Check against exclusion list
-                if (settingsExcludedBoards.Contains(mb.Name))
-                {
-                    Log.Instance.log($"Ignore attached Midi Device: {mb.Name}.", LogSeverity.Info);
-                    ExcludedMidiBoards.Add(mb);
-                }
-                else
+                if (!TryExcludeMidiBoard(mb, settingsExcludedBoards))
                 {
                     ConnectBoard(mb);
-                }                
+                }
             }
 
             if (AreMidiBoardsConnected())
             {
                 Connected?.Invoke(this, null);
             }
+        }
+
+        /// <summary>Adds the board to the exclusion list if the user disabled it. Returns true when excluded.</summary>
+        /// <param name="legacyExcludedBoards">Name-based exclusions of older versions, migrated on first sight.</param>
+        internal bool TryExcludeMidiBoard(MidiBoard board, List<string> legacyExcludedBoards)
+        {
+            var isEnabled = controllerSettings.RegisterDetectedController(board.Serial, board.Name, Controllers.ControllerType.Midi, legacyExcludedBoards);
+            if (isEnabled) return false;
+
+            Log.Instance.log($"Ignore attached Midi Device: {board.Name}.", LogSeverity.Info);
+            ExcludedMidiBoards.Add(board);
+            return true;
         }
 
         private void ConnectBoard(MidiBoard board)

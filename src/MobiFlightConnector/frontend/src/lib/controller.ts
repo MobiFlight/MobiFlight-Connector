@@ -1,0 +1,31 @@
+import { ControllerType } from "@/types/config"
+import { ConnectionStatus, Controller } from "@/types/controller"
+
+/**
+ * Derives the controller type from its serial.
+ * Serials without a known prefix belong to Arcaze controllers (see SerialNumber.cs).
+ * "PORT-" identifies a serial port without MobiFlight firmware, e.g. a compatible board or an ignored port.
+ */
+export const getControllerType = (serial?: string | null): ControllerType => {
+  if (!serial) return "Unknown"
+  if (serial.startsWith("PORT-")) return "SerialPort"
+  if (serial.includes("SN-")) return "MobiFlight"
+  if (serial.includes("JS-")) return "Joystick"
+  if (serial.includes("MI-")) return "Midi"
+  return "Arcaze"
+}
+
+/** Controllers outside the controller list have no status; they are detected */
+export const getConnectionStatus = (
+  controller: Partial<Controller>,
+): ConnectionStatus => controller.ConnectionStatus ?? "Detected"
+
+// Output shift register pins are stored with this prefix, e.g. "Output 0|Output 3"
+const SHIFT_REGISTER_PIN_PREFIX = "Output"
+
+/** The pins of an output shift register as they are stored in a config: "Output 0" … "Output {pinCount - 1}" */
+export const getShiftRegisterPins = (pinCount: number) =>
+  Array.from(
+    { length: pinCount },
+    (_, index) => `${SHIFT_REGISTER_PIN_PREFIX} ${index}`,
+  )

@@ -29,6 +29,13 @@
 		<ProjectReference Include="..\..\src\MobiFlightWwFcu\MobiFlightWwFcu.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<!-- Tests that create a MidiBoard need its device types at compile time -->
+		<Reference Include="Midi">
+			<HintPath>..\..\lib\Midi.dll</HintPath>
+		</Reference>
+	</ItemGroup>
+
 	<Target Name="CustomPreBuild" BeforeTargets="Build">
 		<ItemGroup>
 			<MccFiles Include="$(SolutionDir)src\MobiFlightConnector\examples\*.mcc" />

@@ -38,6 +38,14 @@ namespace MobiFlight
         /// Gets raised whenever the initial scan for modules is done
         /// </summary>
         public event EventHandler LookupFinished;
+        /// <summary>
+        /// Gets raised whenever a port on the ignore list is detected
+        /// </summary>
+        public event EventHandler IgnoredPortDetected;
+        /// <summary>
+        /// Gets raised whenever a port is detected that is in use by another application or does not respond
+        /// </summary>
+        public event EventHandler BusyPortDetected;
 
 #pragma warning disable IDE0044 // Add readonly modifier.
         private volatile List<MobiFlightModuleInfo> AvailableComModules = new List<MobiFlightModuleInfo>();
@@ -213,29 +221,32 @@ namespace MobiFlight
             var ignoredPort = new MobiFlightModuleInfo()
             {
                 Port = portDetails.Name,
-                Type = "Ignored",
+                Type = MobiFlightModule.TYPE_IGNORED,
                 Name = $"Ignored Device at Port {portDetails.Name}",
                 Board = portDetails.Board,
                 HardwareId = portDetails.HardwareId
             };
 
             AvailableComModules.Add(ignoredPort);
+            IgnoredPortDetected?.Invoke(ignoredPort, EventArgs.Empty);
         }
 
         private void OnBusyPortDetected(ConnectResult connectResult, PortDetails portDetails)
         {
             var label = connectResult == ConnectResult.PortBusy ? "Controller in use by other app" : "Controller not responding";
 
-            AvailableComModules.Add(
-                new MobiFlightModuleInfo()
-                {
-                    Port = portDetails.Name,
-                    Type = MobiFlightModule.TYPE_BUSYPORT,
-                    Name = label,
-                    Board = portDetails.Board,
-                    HardwareId = portDetails.HardwareId
-                }
-            );
+            var busyPort = new MobiFlightModuleInfo()
+            {
+                Port = portDetails.Name,
+                Type = MobiFlightModule.TYPE_BUSYPORT,
+                Name = label,
+                Board = portDetails.Board,
+                HardwareId = portDetails.HardwareId,
+                ConnectionStatus = connectResult == ConnectResult.PortBusy ? ConnectionStatus.Busy : ConnectionStatus.NotResponding
+            };
+
+            AvailableComModules.Add(busyPort);
+            BusyPortDetected?.Invoke(busyPort, EventArgs.Empty);
         }
 
         private void OnMobiFlightBoardDetected(MobiFlightModule module)
@@ -366,8 +377,8 @@ namespace MobiFlight
 
             AvailableComModules.Sort(
                 (item1, item2) => {
-                    if (item1.Type == "Ignored" && item2.Type != "Ignored") return 1;
-                    if (item1.Type != "Ignored" && item2.Type == "Ignored") return -1;
+                    if (item1.Type == MobiFlightModule.TYPE_IGNORED && item2.Type != MobiFlightModule.TYPE_IGNORED) return 1;
+                    if (item1.Type != MobiFlightModule.TYPE_IGNORED && item2.Type == MobiFlightModule.TYPE_IGNORED) return -1;
                     return item1.Name.CompareTo(item2.Name);
                 });
             return AvailableComModules;
@@ -378,6 +389,44 @@ namespace MobiFlight
             if (!Available())
                 return new List<MobiFlightModule>();
             return Modules.Values;
+        }
+
+        /// <summary>
+        /// Adds a port to or removes it from the ignore list and checks the port again,
+        /// so that the change applies without restarting MobiFlight (issue #1694)
+        /// </summary>
+        public virtual void SetPortIgnored(string port, bool ignored)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(port);
+
+            var settings = Properties.Settings.Default;
+            settings.IgnoredComPortsList = UpdateIgnoredPortsList(settings.IgnoredComPortsList, port, ignored);
+            // Same as the classic MobiFlight settings: the list is active as soon as it has entries
+            settings.IgnoreComPorts = settings.IgnoredComPortsList.Length > 0;
+
+            // A port that is not connected right now is ignored, or not, the next time it is detected
+            var detectedPort = AvailableComModules.Find(m => m.Port == port);
+            if (detectedPort is null) return;
+
+            var portDetails = new PortDetails { Name = port, Board = detectedPort.Board, HardwareId = detectedPort.HardwareId };
+            SerialPortMonitor_PortUnavailable(this, portDetails);
+            SerialPortMonitor_PortAvailable(this, portDetails);
+        }
+
+        /// <summary>
+        /// Returns the comma separated ignore list with the port added or removed, sorted and without empty entries.
+        /// </summary>
+        internal static string UpdateIgnoredPortsList(string ignoredPorts, string port, bool ignored)
+        {
+            var ports = (ignoredPorts ?? "")
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(p => p != port)
+                .ToList();
+
+            if (ignored) ports.Add(port);
+            ports.Sort();
+
+            return string.Join(",", ports);
         }
 
         private List<string> GetIgnoredPorts()

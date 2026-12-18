@@ -1,0 +1,266 @@
+import ControllerEnabledSwitch from "@/components/controllers/ControllerEnabledSwitch"
+import DeviceIcon from "@/components/icons/DeviceIcon"
+import ControllerIcon from "@/components/project/ControllerIcon"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import {
+  getConnectionStatus,
+  getControllerType,
+  getShiftRegisterPins,
+} from "@/lib/controller"
+import { useControllerStore } from "@/stores/controllerStore"
+import { DeviceReference } from "@/types/controller"
+import { DeviceElementType } from "@/types/deviceElements"
+import { IconX } from "@tabler/icons-react"
+import { useTranslation } from "react-i18next"
+import { useNavigate, useParams } from "react-router"
+
+// Inputs first, then outputs; types not listed here are shown last
+const deviceTypeOrder = [
+  "Button",
+  "Encoder",
+  "AnalogInput",
+  "InputShiftRegister",
+  "InputMultiplexer",
+  "Output",
+  "LedModule",
+  "LcdDisplay",
+  "Servo",
+  "Stepper",
+  "ShiftRegister",
+  "CustomDevice",
+]
+
+const sortIndex = (type: string) => {
+  const index = deviceTypeOrder.indexOf(type)
+  return index === -1 ? deviceTypeOrder.length : index
+}
+
+type DeviceSection = {
+  type: string
+  /** Set for the section of one output shift register */
+  shiftRegister?: string
+  devices: DeviceReference[]
+}
+
+/**
+ * Splits devices into one section per type.
+ * The device list keeps an output shift register as one device, because an output config
+ * sends all its pins in one call; here every shift register gets its own section with one output per pin.
+ */
+const toDeviceSections = (devices: DeviceReference[]): DeviceSection[] => {
+  const devicesByType = new Map<string, DeviceReference[]>()
+  const shiftRegisterSections: DeviceSection[] = []
+
+  devices.forEach((device) => {
+    const pinCount = device.Capabilities?.Pins
+    if (device.Type === "ShiftRegister" && pinCount) {
+      shiftRegisterSections.push({
+        type: device.Type,
+        shiftRegister: device.Label || device.Name,
+        devices: getShiftRegisterPins(pinCount).map((pin) => ({
+          Name: `${device.Name}:${pin}`,
+          Label: pin,
+          Type: "Output",
+        })),
+      })
+      return
+    }
+    devicesByType.set(device.Type, [
+      ...(devicesByType.get(device.Type) ?? []),
+      device,
+    ])
+  })
+
+  const typeSections = [...devicesByType.entries()].map(([type, devices]) => ({
+    type,
+    devices,
+  }))
+  // sort is stable, so shift registers keep the order of the device list
+  return [...typeSections, ...shiftRegisterSections].sort(
+    (a, b) => sortIndex(a.type) - sortIndex(b.type),
+  )
+}
+
+/** The details of the controller in the route, shown next to the controller list */
+const ControllerDetails = () => {
+  const { t } = useTranslation("controller-management")
+  const navigate = useNavigate()
+  const { serial } = useParams()
+  const controller = useControllerStore((state) =>
+    state.allControllers.find((c) => c.Serial === serial),
+  )
+
+  const header = (
+    <CardHeader>
+      <div className="flex flex-row items-start justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <CardTitle>
+            <h2>
+              {controller?.Name ?? t("ControllerManagement.Details.NotFound")}
+            </h2>
+          </CardTitle>
+          {controller && (
+            <CardDescription>
+              {t(
+                `ControllerManagement.Type.${getControllerType(controller.Serial)}`,
+              )}
+            </CardDescription>
+          )}
+        </div>
+        <div className="flex flex-row items-center gap-2">
+          {controller && <ControllerEnabledSwitch controller={controller} />}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate("/controllers", { replace: true })}
+          >
+            <IconX />
+            <span className="sr-only">{t("General.Close")}</span>
+          </Button>
+        </div>
+      </div>
+    </CardHeader>
+  )
+
+  if (!controller) {
+    return (
+      <Card className="flex grow flex-col overflow-hidden border-none shadow-none">
+        {header}
+        <CardContent>
+          <p className="text-muted-foreground">
+            {t("ControllerManagement.Details.NotFoundHint")}
+          </p>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  const connectionStatus = getConnectionStatus(controller)
+  const deviceSections = toDeviceSections(controller.Devices ?? [])
+  // counts what is listed, so every pin of an output shift register counts
+  const deviceCount = deviceSections.reduce(
+    (count, section) => count + section.devices.length,
+    0,
+  )
+  const status = t(`ControllerManagement.Status.${connectionStatus}`)
+
+  const controllerType = getControllerType(controller.Serial)
+  const metaInfo = [
+    {
+      label: t("ControllerManagement.Details.Type"),
+      value: t(`ControllerManagement.Type.${controllerType}`),
+    },
+    // Serial ports without MobiFlight firmware have no serial of their own
+    controllerType === "SerialPort"
+      ? {
+          label: t("ControllerManagement.Details.Port"),
+          value: controller.Port,
+        }
+      : {
+          label: t("ControllerManagement.Details.Serial"),
+          value: controller.Serial,
+        },
+    { label: t("ControllerManagement.Details.Status"), value: status },
+    {
+      label: t("ControllerManagement.Details.Devices"),
+      value: deviceCount,
+    },
+  ]
+
+  return (
+    <Card
+      className="flex grow flex-col overflow-hidden border-none shadow-none"
+      data-testid="controller-details"
+    >
+      {header}
+      <CardContent className="flex min-h-0 grow flex-col">
+        <ScrollArea className="min-h-0 grow">
+          <div className="flex flex-col gap-8 pr-3">
+            <section
+              className="flex flex-row items-start gap-6"
+              aria-label={t("ControllerManagement.Details.Label")}
+            >
+              <ControllerIcon
+                controller={controller}
+                className="h-64 w-64 shrink-0 rounded-lg p-2 [&_img]:object-contain"
+              />
+              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+                {metaInfo.map(({ label, value }) => (
+                  <div key={label} className="contents">
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="break-all">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+
+            <section
+              className="flex flex-col gap-4"
+              aria-labelledby="controller-devices-heading"
+            >
+              <h3
+                id="controller-devices-heading"
+                className="text-xl font-semibold"
+              >
+                {t("ControllerManagement.Details.Devices")}
+              </h3>
+              {connectionStatus === "Disconnected" ? (
+                <p className="text-muted-foreground">
+                  {t("ControllerManagement.Devices.Disconnected")}
+                </p>
+              ) : deviceSections.length === 0 ? (
+                <p className="text-muted-foreground">
+                  {t("ControllerManagement.Devices.Empty")}
+                </p>
+              ) : (
+                deviceSections.map(({ type, shiftRegister, devices }) => {
+                  const typeLabel = t(`Types.${type}`, { defaultValue: type })
+                  const sectionLabel = shiftRegister
+                    ? `${typeLabel} "${shiftRegister}"`
+                    : typeLabel
+                  return (
+                    <div key={sectionLabel} className="flex flex-col gap-2">
+                      <h4 className="text-muted-foreground text-sm font-semibold">
+                        {`${sectionLabel} (${devices.length})`}
+                      </h4>
+                      <ul
+                        className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2"
+                        aria-label={sectionLabel}
+                      >
+                        {devices.map((device) => (
+                          <li
+                            key={device.Name ?? device.Label}
+                            className="border-border bg-card flex flex-row items-center gap-2 rounded-md border px-3 py-2 text-sm"
+                            title={device.Label || device.Name}
+                          >
+                            <DeviceIcon
+                              variant={device.Type as DeviceElementType}
+                              className="h-5 w-5 shrink-0"
+                            />
+                            <span className="truncate">
+                              {device.Label || device.Name}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )
+                })
+              )}
+            </section>
+          </div>
+        </ScrollArea>
+      </CardContent>
+    </Card>
+  )
+}
+
+export default ControllerDetails

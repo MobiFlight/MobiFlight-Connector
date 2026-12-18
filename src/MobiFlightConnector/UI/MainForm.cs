@@ -336,9 +336,17 @@ namespace MobiFlight.UI
             });
 
             var commandUpdateSettingsHandler = new CommandUpdateSettingsHandler(() => execManager);
-            MessageExchange.Instance.Subscribe<CommandUpdateSettings>((message) =>
+            // OnUiThread: restarting the HID and MIDI managers must run on the UI thread.
+            MessageExchange.Instance.SubscribeOnUiThread<CommandUpdateSettings>((message) =>
             {
                 commandUpdateSettingsHandler.Handle(message);
+            });
+
+            var commandUpdateControllerSettingsHandler = new CommandUpdateControllerSettingsHandler(() => execManager);
+            // OnUiThread: same manager restarts as for CommandUpdateSettings.
+            MessageExchange.Instance.SubscribeOnUiThread<CommandUpdateControllerSettings>((message) =>
+            {
+                commandUpdateControllerSettingsHandler.Handle(message);
             });
 
             // OnUiThread: SetTitle touches Form.Text.
@@ -788,7 +796,6 @@ namespace MobiFlight.UI
             if (joysticks.Count == 0)
             {
                 var item = new ToolStripMenuItem(i18n._tr("uiNone"));
-                item.Click += peripheralsToolStripMenuItemClick;
                 joysticksToolStripMenuItem.DropDownItems.Add(item);
 
                 hasConnectedJoysticks = false;
@@ -798,7 +805,6 @@ namespace MobiFlight.UI
                 foreach (var joystick in joysticks)
                 {
                     var item = new ToolStripMenuItem(joystick.Name);
-                    item.Click += peripheralsToolStripMenuItemClick;
                     joysticksToolStripMenuItem.DropDownItems.Add(item);
                 }
 
@@ -820,7 +826,6 @@ namespace MobiFlight.UI
                 {
                     Enabled = true
                 };
-                item.Click += peripheralsToolStripMenuItemClick;
                 MIDIDevicesToolStripMenuItem.DropDownItems.Add(item);
 
                 hasConnectedMidiBoards = false;
@@ -830,7 +835,6 @@ namespace MobiFlight.UI
                 foreach (var device in devices)
                 {
                     var item = new ToolStripMenuItem(device.Name);
-                    item.Click += peripheralsToolStripMenuItemClick;
                     MIDIDevicesToolStripMenuItem.DropDownItems.Add(item);
                 }
 
@@ -1257,9 +1261,6 @@ namespace MobiFlight.UI
                     break;
                 case "ArcazeTabPage":
                     dlg.tabControl1.SelectedTab = dlg.ArcazeTabPage;
-                    break;
-                case "peripheralsTabPage":
-                    dlg.tabControl1.SelectedTab = dlg.peripheralsTabPage;
                     break;
             }
             if (SelectedBoard != null)
@@ -1914,11 +1915,6 @@ namespace MobiFlight.UI
             MobiFlightModuleInfo moduleInfo = (sender as ToolStripMenuItem).Tag as MobiFlightModuleInfo;
 
             ShowSettingsDialog("mobiFlightTabPage", moduleInfo, null, null);
-        }
-
-        private void peripheralsToolStripMenuItemClick(object sender, EventArgs e)
-        {
-            ShowSettingsDialog("peripheralsTabPage", null, null, null);
         }
 
         /// <summary>

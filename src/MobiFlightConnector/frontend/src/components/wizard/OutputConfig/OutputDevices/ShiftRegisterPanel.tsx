@@ -8,10 +8,9 @@ import { Separator } from "@/components/ui/separator"
 import OutputDeviceComboBox from "@/components/wizard/OutputConfig/OutputDevices/OutputDeviceComboBox"
 import SectionHeadline from "@/components/wizard/common/SectionHeadline"
 import WizardSection from "@/components/wizard/common/WizardSection"
+import { getShiftRegisterPins } from "@/lib/controller"
 import { useTranslation } from "react-i18next"
 
-// pins are stored with this prefix, e.g. "Output 0|Output 3"
-const PIN_PREFIX = "Output"
 const DEFAULT_PIN_COUNT = 8
 
 export interface ShiftRegisterPanelProps {
@@ -74,13 +73,7 @@ const ShiftRegisterPanel = ({
   // Keep configured pins visible
   // even if they are currently not available on the shift register
   const pins = [
-    ...new Set([
-      ...Array.from(
-        { length: pinCount },
-        (_, index) => `${PIN_PREFIX} ${index}`,
-      ),
-      ...selectedPins,
-    ]),
+    ...new Set([...getShiftRegisterPins(pinCount), ...selectedPins]),
   ]
 
   const togglePin = (pin: string, checked: boolean) => {

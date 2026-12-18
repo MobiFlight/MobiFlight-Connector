@@ -274,7 +274,7 @@ test.describe("Config List Global Undo", () => {
 
     const globalUndoButton = controls.getByTestId("config-list-undo-button")
 
-    const firstRow = await configListPage.getConfigItemRow(1)
+    const firstRow = configListPage.getConfigItemRow(1)
     const toggleSwitch = firstRow.getByRole("switch")
 
     await expect(toggleSwitch).toBeChecked()
@@ -472,7 +472,7 @@ test.describe("Config List Global Undo", () => {
     ).toBeVisible()
 
     await expect(
-      (await configListPage.getConfigItemRow(1)).getByRole("switch"),
+      (configListPage.getConfigItemRow(1)).getByRole("switch"),
     ).not.toBeChecked()
 
     await expect(globalUndoButton).toBeEnabled()
@@ -515,7 +515,7 @@ test.describe("Config List Global Undo", () => {
 
     const globalUndoButton = controls.getByTestId("config-list-undo-button")
 
-    const firstRow = await configListPage.getConfigItemRow(1)
+    const firstRow = configListPage.getConfigItemRow(1)
     const toggleSwitch = firstRow.getByRole("switch")
 
     // Verify the command tracker is actually registered.
@@ -614,7 +614,7 @@ test.describe("Config List Global Undo", () => {
 
     // The Toggle state must remain unchanged.
     await expect(
-      (await configListPage.getConfigItemRow(1)).getByRole("switch"),
+      (configListPage.getConfigItemRow(1)).getByRole("switch"),
     ).not.toBeChecked()
 
     // Verify existing Global History is preserved.

@@ -1,11 +1,13 @@
 import IconArcaze from "@/components/icons/IconArcaze"
 import IconBrandMobiFlightLogo from "@/components/icons/IconBrandMobiFlightLogo"
+import { getControllerType } from "@/lib/controller"
 import { cn } from "@/lib/utils"
 import { Controller, ControllerBindingStatus } from "@/types/controller"
 import {
   IconDeviceGamepad2,
   IconPiano,
   IconQuestionMark,
+  IconUsb,
 } from "@tabler/icons-react"
 import { HtmlHTMLAttributes } from "react"
 import { useTranslation } from "react-i18next"
@@ -59,6 +61,9 @@ const ControllerIcons = {
   arcaze: {
     generic: IconArcaze,
   },
+  serialport: {
+    generic: IconUsb,
+  },
 }
 
 const FindControllerIcon = (controllerType: string, deviceName: string) => {
@@ -91,13 +96,7 @@ const ControllerIcon = ({
 }: HtmlHTMLAttributes<HTMLDivElement> & ControllerIconProps) => {
   const { t } = useTranslation()
 
-  const controllerType = controller.Serial?.includes("SN-")
-    ? "mobiflight"
-    : controller.Serial?.includes("JS-")
-      ? "joystick"
-      : controller.Serial?.includes("MI-")
-        ? "midi"
-        : "arcaze"
+  const controllerType = getControllerType(controller.Serial).toLowerCase()
 
   const usingController = controller.Serial != null && controller.Serial !== ""
   const deviceName = controller.Name
@@ -118,7 +117,7 @@ const ControllerIcon = ({
     <div className="relative">
       <div
         data-testid="controller-icon"
-        title={`${deviceName} - ${titleStatus}`}
+        title={status ? `${deviceName} - ${titleStatus}` : deviceName}
         className={cn(
           `border-card bg-card shadow-foreground/20 flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 shadow-sm dark:shadow-none [&_svg]:h-full [&_svg]:w-full`,
           className,

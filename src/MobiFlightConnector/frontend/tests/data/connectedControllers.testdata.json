@@ -6,7 +6,7 @@
     "ProductId": "",
     "VendorId": "",
     "Type": "MobiFlight",
-    "Connected": true,
+    "ConnectionStatus": "Detected",
     "ImageUrl": null,
     "certified": false,
     "Devices": [
@@ -24,7 +24,7 @@
     "ProductId": "",
     "VendorId": "",
     "Type": "Joystick",
-    "Connected": true,
+    "ConnectionStatus": "Detected",
     "ImageUrl": null,
     "certified": false,
     "Devices": [
@@ -42,7 +42,7 @@
     "ProductId": "",
     "VendorId": "",
     "Type": "Joystick",
-    "Connected": true,
+    "ConnectionStatus": "Detected",
     "ImageUrl": null,
     "certified": false,
     "Devices": [
@@ -94,7 +94,7 @@
     "ProductId": "",
     "VendorId": "",
     "Type": "Midi",
-    "Connected": true,
+    "ConnectionStatus": "Detected",
     "ImageUrl": null,
     "certified": false,
     "Devices": [
@@ -112,7 +112,7 @@
     "ProductId": "",
     "VendorId": "",
     "Type": "Joystick",
-    "Connected": true,
+    "ConnectionStatus": "Detected",
     "ImageUrl": null,
     "certified": false,
     "Devices": [
@@ -130,7 +130,7 @@
     "ProductId": "",
     "VendorId": "",
     "Type": "Joystick",
-    "Connected": true,
+    "ConnectionStatus": "Detected",
     "ImageUrl": null,
     "certified": false,
     "Devices": [
@@ -148,7 +148,7 @@
     "ProductId": "",
     "VendorId": "",
     "Type": "Joystick",
-    "Connected": true,
+    "ConnectionStatus": "Detected",
     "ImageUrl": null,
     "certified": false,
     "Devices": [

@@ -2,6 +2,7 @@
 using Moq;
 using System.Collections.Generic;
 using System.Linq;
+using MobiFlightProperties = MobiFlight.Properties;
 
 namespace MobiFlight.Tests
 {
@@ -76,6 +77,91 @@ namespace MobiFlight.Tests
             // The cached module should now have the new name
             Assert.AreEqual("NewName", cachedModule.Name, "The cached module's Name property should be updated by UpdateConnectedModuleName");
         }
+
+        #region Ignored ports
+
+        [TestMethod]
+        [DataRow(null, "COM7", true, "COM7")]
+        [DataRow("COM3,COM9", "COM7", true, "COM3,COM7,COM9")]
+        [DataRow("COM3,COM7", "COM7", true, "COM3,COM7")]
+        [DataRow("COM3,COM7", "COM7", false, "COM3")]
+        [DataRow(" COM3, COM7 ,", "COM7", false, "COM3")]
+        [DataRow("COM3", "COM7", false, "COM3")]
+        [DataRow("COM7", "COM7", false, "")]
+        public void UpdateIgnoredPortsList_ShouldAddOrRemoveThePortOnce_WhenIgnoredChanges(string ignoredPorts, string port, bool ignored, string expected)
+        {
+            // Act
+            var result = MobiFlightCache.UpdateIgnoredPortsList(ignoredPorts, port, ignored);
+
+            // Assert
+            Assert.AreEqual(expected, result);
+        }
+
+        [TestMethod]
+        public void SetPortIgnored_ShouldActivateTheIgnoreListOnlyWhileItHasPorts_WhenPortIsNotConnected()
+        {
+            // Arrange
+            var settings = MobiFlightProperties.Settings.Default;
+            var originalIgnoreComPorts = settings.IgnoreComPorts;
+            var originalIgnoredComPortsList = settings.IgnoredComPortsList;
+            settings.IgnoreComPorts = false;
+            settings.IgnoredComPortsList = "";
+            var cache = new MobiFlightCache();
+
+            try
+            {
+                // Act
+                cache.SetPortIgnored("COM7", true);
+
+                // Assert
+                Assert.AreEqual("COM7", settings.IgnoredComPortsList);
+                Assert.IsTrue(settings.IgnoreComPorts);
+
+                // Act
+                cache.SetPortIgnored("COM7", false);
+
+                // Assert
+                Assert.AreEqual("", settings.IgnoredComPortsList);
+                Assert.IsFalse(settings.IgnoreComPorts);
+            }
+            finally
+            {
+                settings.IgnoreComPorts = originalIgnoreComPorts;
+                settings.IgnoredComPortsList = originalIgnoredComPortsList;
+            }
+        }
+
+        [TestMethod]
+        public void SetPortIgnored_ShouldRaiseIgnoredPortDetected_WhenConnectedPortGetsIgnored()
+        {
+            // Arrange
+            var settings = MobiFlightProperties.Settings.Default;
+            var originalIgnoreComPorts = settings.IgnoreComPorts;
+            var originalIgnoredComPortsList = settings.IgnoredComPortsList;
+            settings.IgnoredComPortsList = "";
+            var cache = new TestableMobiFlightCache();
+            cache.GetAvailableComModules().Add(new MobiFlightModuleInfo { Port = "COM7", Type = "TestBoard", Board = CreateMinimalBoard() });
+            var raised = 0;
+            cache.IgnoredPortDetected += (s, e) => raised++;
+
+            try
+            {
+                // Act
+                cache.SetPortIgnored("COM7", true);
+
+                // Assert
+                Assert.AreEqual(1, raised);
+                var ignoredPort = cache.GetAvailableComModules().Single(m => m.Port == "COM7");
+                Assert.AreEqual(MobiFlightModule.TYPE_IGNORED, ignoredPort.Type);
+            }
+            finally
+            {
+                settings.IgnoreComPorts = originalIgnoreComPorts;
+                settings.IgnoredComPortsList = originalIgnoredComPortsList;
+            }
+        }
+
+        #endregion
 
         // Testable subclass to expose internal members for testing
         private class TestableMobiFlightCache : MobiFlightCache

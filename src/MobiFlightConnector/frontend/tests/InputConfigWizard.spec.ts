@@ -174,7 +174,7 @@ test.describe("General Input Config Wizard Tests", () => {
   }) => {
     await configListPage.gotoPage()
     await configListPage.mobiFlightPage.initWithTestData("inputaction")
-    const firstRow = await configListPage.getConfigItemRow(1)
+    const firstRow = configListPage.getConfigItemRow(1)
 
     await expect(page.getByTestId("configwizard-dialog")).not.toBeVisible()
     await firstRow.dblclick()
@@ -187,7 +187,7 @@ test.describe("General Input Config Wizard Tests", () => {
   }) => {
     await configListPage.gotoPage()
     await configListPage.mobiFlightPage.initWithTestData("inputaction")
-    const firstRow = await configListPage.getConfigItemRow(1)
+    const firstRow = configListPage.getConfigItemRow(1)
 
     await expect(page.getByTestId("configwizard-dialog")).not.toBeVisible()
 
@@ -679,7 +679,7 @@ test.describe("Input Config Wizard - Edit name", () => {
     await configListPage.gotoPage()
     await configListPage.mobiFlightPage.initWithTestData("inputaction")
 
-    const originalRow = await configListPage.getConfigItemRow(1)
+    const originalRow = configListPage.getConfigItemRow(1)
     await originalRow.getByRole("button", { name: "Open menu" }).first().click()
 
     const contextMenu = page.getByTestId("config-item-context-menu")

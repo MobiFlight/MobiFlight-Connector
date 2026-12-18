@@ -11,7 +11,12 @@ applyTo: '**/*.cs'
 - Prefer modern syntax in new and touched code: collection expressions (`[]`, `[.. a, .. b]`), switch expressions, pattern matching, primary constructors, records for immutable data.
 - Do not rewrite untouched code just to modernize its syntax.
 - Nullable reference types are enabled only in some projects (e.g. Moza, WwFcu); follow each project's `.csproj` setting.
-- Follow the naming and formatting of the surrounding file (PascalCase, `_camelCase` private fields, `I` interface prefix, K&R braces, 4 spaces).
+- Follow the formatting of the surrounding file (K&R braces, 4 spaces).
+- Naming follows the .NET Framework Design Guidelines (https://learn.microsoft.com/dotnet/standard/design-guidelines/naming-guidelines), not the `_camelCase` field rule of the C# coding conventions:
+  - PascalCase for namespaces, types, methods, properties, events, constants and enum values; interfaces start with `I`.
+  - camelCase for parameters, locals and private fields, without any prefix (no `_`, `m_`, `s_`, no Hungarian notation); use `this.` when a constructor parameter has the same name.
+  - No abbreviations; two-letter acronyms stay uppercase (`IOStream`), longer ones are PascalCase (`HtmlButton`); write `Id`, `Ok`.
+  - Fix the Visual Studio naming hints (IDE1006) in code you touch.
 
 ## General Instructions
 - Make only high confidence suggestions when reviewing code changes.

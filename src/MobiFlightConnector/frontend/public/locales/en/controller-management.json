@@ -1,0 +1,51 @@
+{
+  "ControllerManagement": {
+    "Description": "Manage all controllers connected to MobiFlight.",
+    "OpenClassicSettings": "Open classic controller settings",
+    "List": {
+      "Label": "Controllers",
+      "Empty": "No controllers connected.",
+      "NoMatch": "No controllers match your filter."
+    },
+    "Type": {
+      "MobiFlight": "MobiFlight",
+      "Joystick": "HID controller",
+      "Midi": "MIDI controller",
+      "Arcaze": "Arcaze",
+      "SerialPort": "Compatible controller",
+      "Unknown": "Unknown"
+    },
+    "Filter": {
+      "SearchPlaceholder": "Search controllers...",
+      "MobiFlight": "MobiFlight",
+      "Joystick": "HID",
+      "Midi": "MIDI",
+      "Arcaze": "Arcaze"
+    },
+    "Support": {
+      "Joystick": "HID controller support",
+      "Midi": "MIDI controller support"
+    },
+    "Status": {
+      "Detected": "Detected",
+      "Disconnected": "Disconnected",
+      "Busy": "In use",
+      "NotResponding": "Not responding"
+    },
+    "EnableController": "Enable {{name}}",
+    "Details": {
+      "Label": "Details",
+      "Type": "Type",
+      "Serial": "Serial",
+      "Port": "Port",
+      "Status": "Status",
+      "Devices": "Devices",
+      "NotFound": "Controller not found",
+      "NotFoundHint": "This controller has never been connected to MobiFlight."
+    },
+    "Devices": {
+      "Disconnected": "Connect the controller to see its devices.",
+      "Empty": "This controller has no devices."
+    }
+  }
+}

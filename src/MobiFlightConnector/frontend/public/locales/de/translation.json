@@ -31,6 +31,9 @@
       "Selected": "{{items}} ausgewählt",
       "Clear": "Filter zurücksetzen",
       "NoResultsFound": "Keine Ergebnisse gefunden."
+    },
+    "Filter": {
+      "All": "Alle"
     }
   },
   "MainMenu": {
@@ -94,6 +97,7 @@
     "ShiftRegister": "Ausgabe-Schieberegister",
     "CustomDevice": "Custom Device",
     "InputShiftRegister": "Eingabe-Schieberegister",
+    "InputMultiplexer": "Eingabe-Multiplexer",
     "Button": "Schalter",
     "Encoder": "Enkoder",
     "AnalogInput": "Analoger Eingang",
