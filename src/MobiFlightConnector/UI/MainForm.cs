@@ -711,7 +711,6 @@ namespace MobiFlight.UI
             execManager.StartJoystickManager();
             execManager.StartMidiBoardManager();
 
-            execManager.SettingsDialogRequested += ExecManager_SettingsDialogRequested;
         }
 
         private void ExecManager_OnProjectChanged(object sender, Project e)
@@ -749,29 +748,6 @@ namespace MobiFlight.UI
             SetProjectFilePathInTitle();
             UpdateAutoLoadMenu();
             UpdateAllConnectionIcons();
-        }
-
-        private void ExecManager_SettingsDialogRequested(object sender, EventArgs e)
-        {
-            // Show a modal dialog after the current event handler is completed, to avoid potential reentrancy caused by running a nested message loop in the WebView2 event handler.
-            System.Threading.SynchronizationContext.Current.Post((_) =>
-            {
-
-                if (sender is MobiFlightModuleInfo)
-                {
-                    ShowSettingsDialog("mobiFlightTabPage", sender as MobiFlightModuleInfo, null, null);
-                    return;
-                }
-
-                if (sender is string)
-                {
-                    ShowSettingsDialog(sender as string, null, null, null);
-                    return;
-                }
-
-                // open the settings dialog without pre-selecting anything.
-                ShowSettingsDialog(null, null, null, null);
-            }, null);
         }
 
         private void RefreshConnectedDevicesIcon()
@@ -985,16 +961,6 @@ namespace MobiFlight.UI
             UpdateFsuipcStatusIcon();
             UpdateProSimStatusIcon();
             UpdateSeparatorInStatusMenu();
-        }
-
-        private void ConfigPanel_SettingsDialogRequested(object sender, EventArgs e)
-        {
-            MobiFlightModule module = (sender as MobiFlightModule);
-            MobiFlightModuleInfo moduleInfo = null;
-
-            if (module != null) moduleInfo = module.ToMobiFlightModuleInfo();
-
-            ShowSettingsDialog("mobiFlightTabPage", moduleInfo, null, null);
         }
 
         private void OnConfigItemHasChanged(object sender, EventArgs e)

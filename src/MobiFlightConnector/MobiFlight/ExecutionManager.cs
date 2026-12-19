@@ -60,7 +60,6 @@ namespace MobiFlight
         public event EventHandler OnJoystickConnectedFinished;
         public event EventHandler OnMidiBoardConnectedFinished;
 
-        public event EventHandler SettingsDialogRequested;
         public event EventHandler<Project> OnProjectChanged;
 
 
@@ -748,27 +747,6 @@ namespace MobiFlight
                         }
 
                         return;
-
-                    case CommandConfigContextMenuAction.settings:
-                        cfg = ConfigItems.Find(i => i.GUID == message.Item.GUID);
-                        if (cfg == null) return;
-
-                        var serial = cfg.Controller.Serial;
-
-                        if (SerialNumber.IsMobiFlightSerial(serial))
-                        {
-                            var module = mobiFlightCache.GetModuleBySerial(serial)?.ToMobiFlightModuleInfo();
-                            if (module == null)
-                            {
-                                // the device is currently not connected.
-                                SettingsDialogRequested?.Invoke("mobiFlightTabPage", null);
-                                return;
-                            }
-                            SettingsDialogRequested?.Invoke(module, null);
-                            // we don't have to publish an update at this point.
-                            return;
-                        }
-                        break;
 
                     default:
                         return;

@@ -66,7 +66,7 @@ export interface CommandMessageBase {
 export interface CommandConfigContextMenu extends CommandMessageBase {
   key: "CommandConfigContextMenu"
   payload: {
-    action: "delete" | "duplicate" | "test" | "settings" | "testStart" | "testStop"
+    action: "delete" | "duplicate" | "test" | "testStart" | "testStop"
     item: IConfigItem
   }
 }
