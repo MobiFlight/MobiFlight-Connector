@@ -69,16 +69,19 @@ UC1–UC8 are part of the controller management. UC9–UC12 are separate topics,
 ### New
 
 1. **Notification**: "New controller found on COM5". Same at startup and while running. It doesn't block, and nothing is flashed yet. → P1.1, P1.2
-2. "Show controller" opens the **controller details** of that port: "No MobiFlight firmware yet", the **detected board type** if MobiFlight knows it, and an "Install firmware" button. → P1.6
-3. "Install firmware" always opens the **firmware picker** with the categories **MobiFlight firmware / Partner products / Community products**, every option with a **picture**. If only one firmware fits, it's preselected. → P1.4
-   - Board unclear: **"Which board is this?"** comes first on the same page, with pictures ("Does it look like this, or like this?") and a "Not sure" option. → P1.3, M1.1
-4. **Install** (bottom right). The footer first says what gets installed ("Install MobiFlight 2.5.1 on the Arduino Mega 2560 at COM5"), then shows progress ("step 2 of 3: writing"), then the result. No window on top. → P1.5
-   - Failure: the reason in the footer; Install becomes "Try again".
-5. Done: back to the **controller details**.
-   - Partner or community controller: its device configuration **loads by itself** (UC2). → P1.7
-   - Stock firmware: "Next: Edit device configuration" (UC3). → P1.6
+2. "Show controller" opens the **controller details**: the **detected board type** if MobiFlight knows it, an "Install firmware" button, and the Enabled switch for a board that isn't meant for MobiFlight. → P1.6
+3. "Install firmware" opens the **install drawer**. It asks everything before anything is flashed:
+   - **Which board**, with pictures ("Does it look like this, or like this?") and "Not sure". Only when MobiFlight isn't sure. → P1.3, M1.1
+   - **Which firmware**: MobiFlight firmware / Partner products / Community products, every option with a picture. If only one fits, it's preselected. → P1.4
+   - **Which device configuration**, only when the product ships several (UC2).
+   - What gets installed ("MobiFlight 2.5.1 on the Arduino Mega 2560 at COM5") and **Install**.
+4. Install closes the drawer and starts **one job** for this controller. Its steps run one after the other; a step runs only if the one before succeeded. While it runs, the controller's row shows only picture, name and type, plus a progress bar and the current step ("Step 1 of 2 · installing the firmware"); the details show the same progress. Nothing blocks; other controllers can be installed meanwhile. → P1.5
+   - Failure: the row and the details name the failed step, with "Try again". Nothing is rolled back.
+5. Done:
+   - Still on the details: MobiFlight firmware without a configuration switches to **"Edit device configuration"** (UC3). → P1.6 With a configuration, the details stay, with the devices ready to test. → P1.7
+   - Somewhere else: a notification ("Arduino Mega 2560 is set up and ready to use") leads to the same place.
 
-Related: D38–D41, D43. P1.8: see UC12.
+Related: D38–D41, D43, D74–D76. P1.8: see UC12.
 
 ---
 
@@ -115,13 +118,14 @@ Related: D38–D41, D43. P1.8: see UC12.
 
 ### New
 
-1. **Firmware picker**, Partner products or Community products: the products with their own pictures. Pick yours, Install. → P2.1
-2. Progress and result in the footer.
-3. The device configuration **loads automatically** as soon as the firmware is on and the controller is identified as that product. → P2.2, P2.4
+1. **Install drawer** (UC1), Partner products or Community products: the products with their own pictures. Pick yours. → P2.1
+2. One bundled configuration: no question. Several (e.g. board versions, or the captain and first officer side of a panel): the drawer asks which one, by name and description. → P2.2, P2.3
+3. **Install**: one job installs the firmware, then the configuration; the configuration step runs only if the firmware step succeeded. Progress on the row and in the details; no confirm or result windows. → P2.4
+   - The configuration step failed: the firmware stays installed, with "Try again".
 4. **Controller details**: the devices are there. Inputs light up when used; outputs have **Test**. → P2.5, M2.1
 5. **Controller settings** shows Website / Docs / Support.
 
-Related: D43, D26, D27.
+Related: D43, D74, D76, D26, D27.
 
 ---
 
@@ -179,7 +183,9 @@ Related: D43, D26, D27.
 
 ### New
 
-1. **Controller details** → **"Edit device configuration"** opens the **edit page**. If editing isn't possible, the page says why and offers the fix: outdated firmware → Update firmware; disconnected; in use by another application; disabled.
+1. **Controller details** → **"Edit device configuration"**, a button at the right of the Devices heading, slides to the **edit view**. Its back arrow returns to the details.
+   - Outdated firmware: the edit view opens for looking things up. Everything that changes the configuration is greyed out, and a note offers "Update firmware" (D77).
+   - Firmware with a built-in device configuration: there's no "Edit device configuration" button (D72).
 2. Toolbar **"Add device ▾"** opens a type menu grouped into inputs, outputs and custom devices. Types that don't fit are **greyed out with the reason** as a second line (limit reached, not enough free pins, no I2C, no firmware support). → P3.1, P3.2
 3. The new device appears in the list, **selected**, with its form on the right, marked "Needs pins". → P3.3
 4. **Pins**: the pin picker lists all pins. Used pins show **the device they're wired to**; picking one shows the conflict, so two pins can be swapped. Pins that can't work for the type aren't offered. I2C devices reserve their I2C pins. → P3.4, P3.6
@@ -256,13 +262,13 @@ Related: D29, D30.
 ### New
 
 1. **Notification**: "Firmware update for 3 controllers – MobiFlight 2.5.1 is available." → P5.1
-2. "Review updates" opens the **update mode** of the controller list: outdated controllers preselected, each with **"2.5.0 → 2.5.1"**. Untick any. The footer: "3 of 4 selected" on the left; Cancel and **"Update 3 controllers"** on the right. → P5.2, M5.1
-3. Progress **per row**, totals in the footer ("1 of 3 updated"). Pro Micros one after another, the rest at the same time. → P5.3, P5.4
-4. Result per row. "Try again" retries only the failed ones; Close goes back to the list. → P5.5
-5. The device configuration stays on the controllers.
-6. The edit page of an outdated controller says why editing isn't possible and offers "Update firmware".
+2. "Show controllers" opens the controller list. Each outdated row has **"Update firmware"** and shows its version; the toolbar has **"Update all (3)"**. → P5.2, M5.1
+3. One click starts it: an update keeps the device configuration, so there's no confirmation. Each controller gets its own job, with a progress bar on its row. Pro Micros wait for each other; the rest run at the same time. → P5.3, P5.4
+4. Result per row. A failed row has "Try again" for that controller only. → P5.5
+5. Later: the menu part of "Update all" offers "What's new in 2.5.1", with the release notes grouped by target version and credit for contributors.
+6. The edit view of an outdated controller works for looking things up; changes need the update first (D77).
 
-Related: D41, D42.
+Related: D41, D42, D74, D76, D77.
 
 ---
 
@@ -290,8 +296,12 @@ Related: D41, D42.
 
 ### New
 
-1. **Controller list**: the row says what's wrong, in words: in use by another application, not responding, outdated firmware, no MobiFlight firmware, same serial twice, disabled. → P6.1, P6.2
-2. **Controller details**: the fix is next to the problem: Update firmware, Install firmware, Regenerate serial (on one of the duplicates), the Enabled switch. VID/PID are shown for troubleshooting (D56). → P6.3, M6.2
+1. **Controller list**: the status chip shows that something is wrong (in use, not responding, disconnected). Outdated or missing firmware shows its button right in the row. → P6.1
+2. **Controller details**: what it is and how to fix it.
+   - "In use": "Another application is using the port. Close that application, then reconnect the controller."
+   - Update firmware, Install firmware, the Enabled switch.
+   - VID/PID are shown for troubleshooting (D56). → P6.3, M6.2
+   - Two controllers with the same serial (P6.2) and a fix for "Not responding" are postponed (D64).
 3. **Device list**: test the outputs, use the inputs and watch them light up. → P6.4, M6.1
    - Hardware responds: the problem is in the project (configs, presets).
    - Hardware doesn't respond: check pins and wiring in "Edit device configuration".
@@ -327,12 +337,12 @@ Related: D45, D26–D28, D56, D60–D64, D70.
 ### New
 
 1. **Edit page**, header: **"Save to file…"**. The file includes devices, pins, **pin notes** and the controller name. The footer confirms "Saved to …"; MobiFlight remembers the file. → M7.1
-2. On a new board: UC1, then "Edit device configuration".
-3. Header: **"Open file…"** offers **your known configs** (search, "Browse for a file…"). A file made for another board type shows a warning in the list. → P7.1, M7.2
+2. On a new board: UC1 with MobiFlight firmware. When the job is done, the edit view opens by itself.
+3. Header: **"Open file…"** opens a **drawer** with **your known configs** (search, "Browse for a file…"). A file made for another board type shows a warning in the list. → P7.1, M7.2
 4. **Open** replaces devices and name as **one undo step**; nothing is uploaded yet. → P7.2 (partly)
 5. **Apply** uploads. The project binds to the new controller by name on its next load.
 
-Related: D31–D33. A copy of the device configuration inside the project (#1233) is a separate topic.
+Related: D31–D33, D74. A copy of the device configuration inside the project (#1233) is a separate topic.
 
 ---
 

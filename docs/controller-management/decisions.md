@@ -218,17 +218,51 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 - Scope: microcontroller-based, MobiFlight-compatible controllers (stock, partner, community). HID controllers are out: there's no firmware mechanism for them.
 - PO: "it is a pop-up screen and people tend to click without reading … I have seen people brick, not really brick because it was always recoverable, but that they update a controller and then say, oh, that was actually not intended."
 - 2026-12-17.
+- **Changed 2026-12-19:** updates need no confirmation. "Update" and "Update all" are deliberate clicks, not prompts, and an update is safe: the firmware has always read older device configurations. The release notes are reachable next to the update action (e.g. the menu part of a split button, "What's new"), never as a dialog in between. Installs are still confirmed in the drawer (D74).
+  - PO: "I don't think that update all needs a confirmation dialog, because I believe that it is an extra button. It is a deliberate action" and "I either want to go with the latest or I don't want to go with the latest. Period."
+  - PO on the release notes: "You want to show the release notes before you update so that people, if they are on the fence, […] get excited and they update. And on the other hand, I like the simplicity of just hitting that one button and say, go for it".
 
 **D42 Update several controllers at once.** All outdated ones preselected, any can be unticked, version change per controller, progress and result per controller. Parallel where possible; Pro Micros one after another (#1149). The device configuration stays on the controller.
 - 2026-12-17/18.
+- **Changed 2026-12-19:** update one controller with its own Update button, or all outdated ones with "Update all". There's no selection and no "Install all"; each update runs as a job (D74).
+  - PO: "update all or one by one. I think that's great to get started."
 
 **D43 Ready-made configs load automatically** once the firmware is installed and the controller is identified as a specific partner or community product. The user doesn't pick it.
 - PO, rejecting a "review first, then Apply" proposal: "i think that's a step back. The user should not even have to select the default config."
 - 2026-12-18.
+- **Changed 2026-12-19:** with several bundled configurations (e.g. the versions of the prototyping board, or the captain and first officer side of a panel), the user picks one (D74).
 
 **D44 The avrdude path is no longer a user setting**; the copy bundled with MobiFlight is used.
 - PO: "the path doesn't have to be configurable. so we can drop it from the settings."
 - 2026-12-15.
+
+**D74 Installing firmware: ask everything first, then one job runs the steps.**
+- A drawer gathers every choice before anything is flashed: which board (only if MobiFlight isn't sure), which firmware, which device configuration, and a confirmation of what gets installed. One bundled configuration needs no question; with several, the user picks one; MobiFlight firmware has none.
+- Confirming closes the drawer and starts one job for that controller. The job runs its steps one after the other; a step runs only if the step before it succeeded. Progress and result show on the controller's row and in its details.
+- The steps are reusable: install = firmware + device configuration; update = firmware; Apply in the edit view = device configuration. Boards whose configuration is built into the firmware (D72) skip the configuration step.
+- Each confirmation starts its own job, so several controllers can be installed one after another without waiting, and without an "Install all". Pro Micros wait for each other (#1149). "Update all" starts one job per outdated controller.
+- Picking a ready-made configuration in the edit view (bundled, your known configs or a file, D32) happens in a drawer too.
+- PO: "I like the reusability of the steps. That when you upload like firmware installation and device configuration upload are two different things. Yes, they can go together, but they can also go individually." and "If we need something from you, like you have to help us take a choice, we ask you. If there's only one option, we don't have to ask you."
+- PO: "We gather all the input configuration settings and whatnot, and then once everything is provided by the user […] we have one job, and the job has different steps, and they run one after the other, and only if […] the predecessor […] actually was successful."
+- 2026-12-19.
+
+**D75 "New controller found" opens the details of that controller.** The user then chooses: "Install firmware" opens the install drawer (D74), or the Enabled switch disables it, for a board that's not meant for MobiFlight.
+- PO: "it will open the controller management view, opens the detail view, and then it's gonna be showing something like install firmware […] because we want to leave the user the choice to say, ignore this one."
+- 2026-12-19.
+
+**D76 A firmware job runs as a whole, shows its progress, and ends where the user can continue.**
+- It can't be stopped once confirmed. If a step fails, the steps after it don't run; nothing is rolled back, and the result says which step failed, with "Try again".
+- A progress bar shows the steps on the controller's row and in its details, like the progress bar in MobiFlight legacy.
+- While a job runs, the controller's row shows only its picture, name and type, plus a progress bar and the current step in words. Nothing in the row can be changed until the job ends. Clicking the row still opens the details, which show the same progress.
+- When it's done, and the user is still on that controller's details: MobiFlight switches to where they continue: "Edit device configuration" for MobiFlight firmware without a configuration, otherwise it stays in the details.
+- When it's done, and the user is elsewhere: a notification ("Overhead panel is set up and ready to use") leads to that same place.
+- PO: "if the user is on that page and we have a hook and then we receive the notification that we're now finished 100%, all steps have run through, then we can also automatically switch to the right view."
+- 2026-12-19.
+
+**D77 With outdated firmware, the device configuration can be viewed but not changed.** "Edit device configuration" still opens, so the user can look up devices and pins, e.g. while troubleshooting. Everything that changes the configuration is greyed out, with a tooltip that says why: Add device, Remove, Move up and Move down, dragging to reorder, Open file, the device forms and Apply. A note says why, with an "Update firmware" button that starts the update job. When the job is done, editing works again.
+- Greyed out rather than hidden, so users see what they can do once the firmware is updated.
+- PO: "restrict the user from any modifications … you can inspect, e.g. for trouble shooting and finding the right pin number, but no editing at all which makes it simpler and doesn't require us to update while maintaining the changes of the draft." and "all buttons to add, remove or modify position etc are not available"
+- 2026-12-19.
 
 ## Troubleshooting
 
@@ -253,11 +287,16 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 - PO: "One thing for example that i dont like: The inconsistency about where we put buttons to add a new device, where we are applying or discarding changes."
 - 2026-12-18.
 
+**D73 "Edit device configuration" is a navigation button, aligned to the right in the heading of the Devices section in the details.** It leads to the edit view's own route, so the view can be linked to and the leave confirmation applies when navigating away. Moving between views slides forward and back; "reduce motion" turns that off.
+- PO: "it is a navigatrional button, so we want a route for it." and "i would love to have these page transitons where you basically swipe from one screen/view to the next, and back."
+- 2026-12-19.
+
 ## Controller list and details
 
 **D53 The controller details slide in from the right, so the controller list stays visible.**
 - PO: "the view should be implemented as route with a slot and we should slide in a container from the right so that the controller list is always visible."
 - 2026-12-15.
+- **Changed 2026-12-19:** this applies to viewing. "Edit device configuration" opens its own view at full width (D73); the back arrow returns to the details. Condensing the layout comes later.
 
 **D54 Serials, not names. Remember every controller ever seen. One Enabled concept for all controllers; an ignored COM port is simply a disabled MobiFlight controller.**
 - PO: "We definitely want to switch everything over to serials. Serials are staying stable." and "Only controllers that have been seen once can be displayed as disconnected."
