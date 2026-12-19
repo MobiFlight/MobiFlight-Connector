@@ -264,6 +264,10 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 - PO: "restrict the user from any modifications … you can inspect, e.g. for trouble shooting and finding the right pin number, but no editing at all which makes it simpler and doesn't require us to update while maintaining the changes of the draft." and "all buttons to add, remove or modify position etc are not available"
 - 2026-12-19.
 
+**D78 Each flash method is its own implementation in MobiFlight, and the board definition picks it.** Today there are two: avrdude (Arduino boards) and copying the firmware onto the board's USB drive (Pico). A new flash tool, e.g. from a partner, is added as code and goes through the usual review. The board definition only says which method a board uses, with which settings. There is no generic "run this program with these arguments" in the board definition: board definitions also come from community bundles, and those must not be able to run programs on the user's PC.
+- PO: "let's keep it specific... so that even makes more sense and is more secure because it goes through a manual review process"
+- 2026-12-19.
+
 ## Troubleshooting
 
 **D45 Problems are said in words, with the fix next to them**: in use by another application, outdated firmware → Update, no firmware → Install, disabled → Enabled switch, **two controllers with the same serial** → both shown, "Regenerate serial" on one. In MobiFlight legacy, the second one is silently left out and only logged.
