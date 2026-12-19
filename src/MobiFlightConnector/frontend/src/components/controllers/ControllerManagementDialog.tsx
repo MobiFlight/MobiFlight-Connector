@@ -5,6 +5,7 @@ import ConnectionStatusBadge from "@/components/controllers/ConnectionStatusBadg
 import ControllerEnabledSwitch from "@/components/controllers/ControllerEnabledSwitch"
 import ControllerSupportSwitches from "@/components/controllers/ControllerSupportSwitches"
 import FirmwareJobProgress from "@/components/controllers/FirmwareJobProgress"
+import UpdateAllFirmwareButton from "@/components/controllers/UpdateAllFirmwareButton"
 import FirmwareActionIcon from "@/components/icons/FirmwareActionIcon"
 import ControllerIcon from "@/components/project/ControllerIcon"
 import { Badge } from "@/components/ui/badge"
@@ -86,14 +87,17 @@ const ControllerManagementDialog = () => {
             </div>
           </div>
         </CardHeader>
-        <CardContent className="flex min-h-0 grow flex-col">
-          <ControllerManagementFilter
-            availableTypes={availableTypes}
-            activeType={activeType}
-            onTypeChange={setActiveType}
-            searchText={searchText}
-            onSearchTextChange={setSearchText}
-          />
+        <CardContent className="flex min-h-0 grow flex-col pr-3">
+          <div className="flex flex-row items-start justify-between gap-2 pr-3">
+            <ControllerManagementFilter
+              availableTypes={availableTypes}
+              activeType={activeType}
+              onTypeChange={setActiveType}
+              searchText={searchText}
+              onSearchTextChange={setSearchText}
+            />
+            <UpdateAllFirmwareButton controllers={controllers} />
+          </div>
           {controllers.length === 0 ? (
             <p className="text-muted-foreground">
               {t("ControllerManagement.List.Empty")}

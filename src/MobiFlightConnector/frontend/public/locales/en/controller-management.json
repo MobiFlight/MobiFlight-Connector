@@ -5,7 +5,9 @@
     "List": {
       "Label": "Controllers",
       "Empty": "No controllers connected.",
-      "NoMatch": "No controllers match your filter."
+      "NoMatch": "No controllers match your filter.",
+      "UpdateAll": "Update all ({{count}})",
+      "Updating": "Updating…"
     },
     "Type": {
       "MobiFlight": "MobiFlight",

@@ -5,7 +5,9 @@
     "List": {
       "Label": "Controladores",
       "Empty": "No hay controladores conectados.",
-      "NoMatch": "Ningún controlador coincide con tu filtro."
+      "NoMatch": "Ningún controlador coincide con tu filtro.",
+      "UpdateAll": "Actualizar todos ({{count}})",
+      "Updating": "Actualizando…"
     },
     "Type": {
       "MobiFlight": "MobiFlight",

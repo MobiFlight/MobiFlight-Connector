@@ -10,6 +10,7 @@ import {
   OutputConfig,
   ShiftRegisterConfig,
 } from "@/types/config"
+import { FirmwareJob } from "@/types/controller"
 
 test.describe("Controller Management", () => {
   test("Controller Management - Lists connected controllers sorted by name with their type", async ({
@@ -1004,6 +1005,59 @@ test.describe("Controller Management", () => {
           item(name).getByRole("button", { name: "Install firmware" }),
         ).toHaveCount(0)
       }
+    })
+  })
+
+  test("Controller Management - Update all starts a firmware update for every outdated controller", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandControllerAction")
+    const running: FirmwareJob = {
+      Step: "UpdateFirmware",
+      StepNumber: 1,
+      StepCount: 1,
+      Failed: false,
+    }
+
+    await test.step("Update the outdated controllers, retry failed ones, skip running ones", async () => {
+      await controllerManagementPage.initWithOutdatedControllers({
+        "SN-RADIO": { ...running, Failed: true },
+        "SN-GLARE": running,
+      })
+      await page.getByRole("button", { name: "Update all (2)" }).click()
+      const commands = await mobiFlightPage.getTrackedCommands()
+      const updatedSerials = commands
+        ?.filter(
+          (command) =>
+            command.key === "CommandControllerAction" &&
+            command.payload.action === "updateFirmware",
+        )
+        .map((command) => command.payload.serial)
+      expect(updatedSerials).toEqual(["SN-OVERHEAD", "SN-RADIO"])
+    })
+
+    await test.step("Show that the updates run when nothing is left to start", async () => {
+      await controllerManagementPage.initWithOutdatedControllers({
+        "SN-OVERHEAD": running,
+        "SN-RADIO": running,
+        "SN-GLARE": running,
+      })
+      await expect(
+        page.getByRole("button", { name: "Updating…" }),
+      ).toBeDisabled()
+    })
+
+    await test.step("Offer no update all when every firmware is up to date", async () => {
+      await controllerManagementPage.initWithOutputShiftRegisterController()
+      await expect(
+        page.getByRole("listitem").filter({ hasText: "Annunciator Panel" }),
+      ).toBeVisible()
+      await expect(
+        page.getByRole("button", { name: /Update all|Updating/ }),
+      ).toHaveCount(0)
     })
   })
 

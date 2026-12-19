@@ -220,6 +220,41 @@ export class ControllerManagementPage {
     })
   }
 
+  /**
+   * Publishes three MobiFlight controllers with outdated firmware, one that is up to date and a HID controller.
+   * The outdated ones get the given firmware jobs.
+   */
+  async initWithOutdatedControllers(
+    firmwareJobs: Record<string, FirmwareJob> = {},
+  ) {
+    const outdated = {
+      Current: "2.5.1",
+      Latest: "3.1.4",
+      UpdateAvailable: true,
+    }
+    const controllers: Partial<Controller>[] = [
+      { Name: "Overhead Panel", Serial: "SN-OVERHEAD", Firmware: outdated },
+      { Name: "Radio Panel", Serial: "SN-RADIO", Firmware: outdated },
+      { Name: "Glareshield", Serial: "SN-GLARE", Firmware: outdated },
+      {
+        Name: "Annunciator Panel",
+        Serial: "SN-ANNUNCIATOR",
+        Firmware: { Current: "3.1.4", Latest: "3.1.4", UpdateAvailable: false },
+      },
+      { Name: "Throttle", Serial: "JS-THROTTLE" },
+    ].map((controller) => ({
+      ...controller,
+      ConnectionStatus: "Detected",
+      Enabled: true,
+      Devices: [],
+      FirmwareJob: firmwareJobs[controller.Serial],
+    }))
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: { Controllers: controllers },
+    })
+  }
+
   /** Publishes whether a project runs or is in test mode */
   async updateExecutionState(isRunning: boolean, isTesting: boolean) {
     await this.mobiFlightPage.publishMessage({
