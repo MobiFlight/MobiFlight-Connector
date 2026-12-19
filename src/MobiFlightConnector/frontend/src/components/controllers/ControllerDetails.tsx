@@ -1,6 +1,7 @@
 import ConfirmationDialog from "@/components/ConfirmationDialog"
 import ConnectionStatusBadge from "@/components/controllers/ConnectionStatusBadge"
 import ControllerEnabledSwitch from "@/components/controllers/ControllerEnabledSwitch"
+import FirmwareJobProgress from "@/components/controllers/FirmwareJobProgress"
 import DeviceIcon from "@/components/icons/DeviceIcon"
 import FirmwareActionIcon from "@/components/icons/FirmwareActionIcon"
 import TwoStateIcon from "@/components/icons/TwoStateIcon"
@@ -24,6 +25,7 @@ import {
   getFirmwareAction,
   getShiftRegisterPins,
   openClassicControllerSettings,
+  updateFirmware,
 } from "@/lib/controller"
 import { createDeviceTestItem, useDeviceTest } from "@/lib/hooks/useDeviceTest"
 import { useInputEvents } from "@/lib/hooks/useInputEvents"
@@ -187,6 +189,9 @@ const ControllerDetails = () => {
   const analogInputMaxValue = getAnalogInputMaxValue(controller.Serial)
 
   const controllerType = getControllerType(controller.Serial)
+  const { FirmwareJob: job } = controller
+  const runningJob = job && !job.Failed ? job : undefined
+  const failedJob = job?.Failed ? job : undefined
   const metaInfo: { label: string; value: ReactNode }[] = [
     {
       label: t("ControllerManagement.Details.Type"),
@@ -221,7 +226,29 @@ const ControllerDetails = () => {
             value: (
               <span className="flex flex-row flex-wrap items-center gap-x-2 leading-9">
                 {controller.Firmware.Current ?? "-"}
-                {controller.Firmware.UpdateAvailable ? (
+                {runningJob ? (
+                  <FirmwareJobProgress
+                    job={runningJob}
+                    label={controller.Name}
+                    className="ml-1 w-72"
+                  />
+                ) : failedJob ? (
+                  <>
+                    <span className="text-destructive">
+                      {t(
+                        `ControllerManagement.FirmwareJob.Steps.${failedJob.Step}.Failed`,
+                      )}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="ml-1"
+                      onClick={() => updateFirmware(controller.Serial)}
+                    >
+                      {t("ControllerManagement.FirmwareJob.TryAgain")}
+                    </Button>
+                  </>
+                ) : controller.Firmware.UpdateAvailable ? (
                   <>
                     <span className="text-muted-foreground">
                       {t(
@@ -233,9 +260,7 @@ const ControllerDetails = () => {
                       variant="secondary"
                       size="sm"
                       className="ml-1"
-                      onClick={() =>
-                        openClassicControllerSettings(controller.Serial)
-                      }
+                      onClick={() => updateFirmware(controller.Serial)}
                     >
                       <FirmwareActionIcon action="Update" />
                       {t("ControllerManagement.Details.UpdateFirmware")}

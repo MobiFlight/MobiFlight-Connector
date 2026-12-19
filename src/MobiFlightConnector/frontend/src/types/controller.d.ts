@@ -29,6 +29,8 @@ export type Controller = {
   certified: boolean
   /** For MobiFlight controllers */
   Firmware?: ControllerFirmware
+  /** The firmware job that runs or failed on this controller */
+  FirmwareJob?: FirmwareJob
   Devices: DeviceReference[]
 }
 
@@ -41,6 +43,18 @@ export type ControllerFirmware = {
   /** Whether MobiFlight can update the firmware to a newer version */
   UpdateAvailable: boolean
 }
+
+/** A firmware job runs its steps one after the other; a failed job stays until the user tries again */
+export type FirmwareJob = {
+  /** The step that runs or failed */
+  Step: FirmwareJobStep
+  /** The number of that step, starting at 1 */
+  StepNumber: number
+  StepCount: number
+  Failed: boolean
+}
+
+export type FirmwareJobStep = "UpdateFirmware"
 
 /** What MobiFlight sees of a controller; whether it is used is stored in Enabled */
 export type ConnectionStatus =

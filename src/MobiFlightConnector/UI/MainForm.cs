@@ -349,6 +349,14 @@ namespace MobiFlight.UI
                 commandUpdateControllerSettingsHandler.Handle(message);
             });
 
+            var commandUpdateFirmwareHandler = new CommandUpdateFirmwareHandler(() => execManager);
+            // OnUiThread: after flashing, the board is connected again on the UI thread, like in the classic settings.
+            // async void is fine here: HandleAsync logs its own errors.
+            MessageExchange.Instance.SubscribeOnUiThread<CommandUpdateFirmware>(async (message) =>
+            {
+                await commandUpdateFirmwareHandler.HandleAsync(message);
+            });
+
             var commandRemoveControllerHandler = new CommandRemoveControllerHandler(() => execManager);
             // OnUiThread: like CommandUpdateControllerSettings, it publishes the controller list again.
             MessageExchange.Instance.SubscribeOnUiThread<CommandRemoveController>((message) =>

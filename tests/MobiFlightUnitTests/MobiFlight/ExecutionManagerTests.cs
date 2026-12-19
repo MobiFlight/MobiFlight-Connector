@@ -3131,6 +3131,28 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public async Task PublishConnectedDevices_ShouldShowTheFirmwareJob_WhenAJobFailedForTheController()
+        {
+            // Arrange
+            var json = "{}";
+            var store = new ControllerSettingsStore(() => json, updated => json = updated);
+            store.RegisterDetectedController("SN-1", "Overhead Panel", ControllerType.MobiFlight, []);
+            store.RegisterDetectedController("SN-2", "Radio Panel", ControllerType.MobiFlight, []);
+            _executionManager.ControllerSettings = store;
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+            await _executionManager.FirmwareJobs.RunAsync("SN-1", [new FirmwareJobStep("UpdateFirmware", () => Task.FromResult(false))]);
+
+            // Act
+            _executionManager.PublishConnectedDevices();
+
+            // Assert
+            var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
+            var expected = new FirmwareJob { Step = "UpdateFirmware", StepNumber = 1, StepCount = 1, Failed = true };
+            Assert.AreEqual(expected, controllers.Single(c => c.Serial == "SN-1").FirmwareJob);
+            Assert.IsNull(controllers.Single(c => c.Serial == "SN-2").FirmwareJob);
+        }
+
+        [TestMethod]
         public void CreatePortControllers_ShouldListCompatibleIgnoredAndBusyPorts_WhenTheyHaveNoMobiFlightFirmware()
         {
             // Arrange

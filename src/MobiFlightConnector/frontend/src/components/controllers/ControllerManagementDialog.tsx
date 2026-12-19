@@ -4,6 +4,7 @@ import ControllerManagementFilter, {
 import ConnectionStatusBadge from "@/components/controllers/ConnectionStatusBadge"
 import ControllerEnabledSwitch from "@/components/controllers/ControllerEnabledSwitch"
 import ControllerSupportSwitches from "@/components/controllers/ControllerSupportSwitches"
+import FirmwareJobProgress from "@/components/controllers/FirmwareJobProgress"
 import FirmwareActionIcon from "@/components/icons/FirmwareActionIcon"
 import ControllerIcon from "@/components/project/ControllerIcon"
 import { Badge } from "@/components/ui/badge"
@@ -21,6 +22,7 @@ import {
   getControllerType,
   getFirmwareAction,
   openClassicControllerSettings,
+  updateFirmware,
 } from "@/lib/controller"
 import { cn } from "@/lib/utils"
 import { useControllerStore } from "@/stores/controllerStore"
@@ -112,9 +114,14 @@ const ControllerManagementDialog = () => {
                     firmwareAction === "Update"
                       ? t("ControllerManagement.Details.UpdateFirmware")
                       : t("ControllerManagement.Details.InstallFirmware")
+                  const { FirmwareJob: job } = controller
+                  // While a job runs, the row shows only picture, name and type, and nothing in it can be changed
+                  const runningJob = job && !job.Failed ? job : undefined
+                  const failedJob = job?.Failed ? job : undefined
                   return (
                     <li
                       key={controller.Serial}
+                      aria-busy={runningJob ? "true" : undefined}
                       aria-current={
                         controller.Serial === selectedSerial
                           ? "true"
@@ -141,35 +148,69 @@ const ControllerManagementDialog = () => {
                           {controller.Name}
                         </Link>
                         <div className="flex flex-row flex-wrap items-center gap-2">
-                          <ConnectionStatusBadge controller={controller} />
+                          {!runningJob && (
+                            <ConnectionStatusBadge controller={controller} />
+                          )}
                           <Badge variant="secondary">
                             {t(
                               `ControllerManagement.Type.${getControllerType(controller.Serial)}`,
                             )}
                           </Badge>
-                          {controller.Port && (
+                          {controller.Port && !runningJob && (
                             <span className="text-muted-foreground text-sm">
                               {controller.Port}
                             </span>
                           )}
                         </div>
+                        {failedJob && (
+                          <span className="text-destructive text-sm">
+                            {t(
+                              `ControllerManagement.FirmwareJob.Steps.${failedJob.Step}.Failed`,
+                            )}
+                          </span>
+                        )}
                       </div>
-                      {firmwareAction && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="relative"
-                          onClick={() =>
-                            openClassicControllerSettings(controller.Serial)
-                          }
-                        >
-                          <FirmwareActionIcon action={firmwareAction} />
-                          {firmwareActionLabel}
-                        </Button>
+                      {runningJob ? (
+                        <FirmwareJobProgress
+                          job={runningJob}
+                          label={controller.Name}
+                          className="w-72 shrink-0"
+                        />
+                      ) : (
+                        <>
+                          {failedJob ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="relative"
+                              onClick={() => updateFirmware(controller.Serial)}
+                            >
+                              {t("ControllerManagement.FirmwareJob.TryAgain")}
+                            </Button>
+                          ) : (
+                            firmwareAction && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="relative"
+                                onClick={() =>
+                                  firmwareAction === "Update"
+                                    ? updateFirmware(controller.Serial)
+                                    : openClassicControllerSettings(
+                                        controller.Serial,
+                                      )
+                                }
+                              >
+                                <FirmwareActionIcon action={firmwareAction} />
+                                {firmwareActionLabel}
+                              </Button>
+                            )
+                          )}
+                          <div className="relative flex w-10 justify-end">
+                            <ControllerEnabledSwitch controller={controller} />
+                          </div>
+                        </>
                       )}
-                      <div className="relative flex w-10 justify-end">
-                        <ControllerEnabledSwitch controller={controller} />
-                      </div>
                     </li>
                   )
                 })}

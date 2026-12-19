@@ -55,6 +55,13 @@ namespace MobiFlight.Base
         public ControllerFirmware Firmware { get; set; }
 
         /// <summary>
+        /// The firmware job that runs or failed on this controller. Only set for the controller list, never persisted.
+        /// </summary>
+        [JsonIgnoreWhenPersistedToFile]
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public FirmwareJob FirmwareJob { get; set; }
+
+        /// <summary>
         /// The USB vendor id as hex, e.g. "2341". Only set for the controller list, never persisted.
         /// </summary>
         [JsonIgnoreWhenPersistedToFile]

@@ -64,6 +64,16 @@
           "Description": "Wir haben die Projektausführung gestoppt, damit du das Gerät testen kannst. Klicke wieder auf „Start“, wenn du so weit bist."
         }
       }
+    },
+    "FirmwareJob": {
+      "Progress": "Schritt {{number}} von {{count}} · {{step}}",
+      "TryAgain": "Erneut versuchen",
+      "Steps": {
+        "UpdateFirmware": {
+          "Running": "Firmware wird aktualisiert",
+          "Failed": "Die Firmware konnte nicht aktualisiert werden."
+        }
+      }
     }
   }
 }

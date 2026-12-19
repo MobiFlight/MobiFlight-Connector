@@ -139,6 +139,11 @@ namespace MobiFlight
         /// Source of controllers seen before; replaceable in unit tests.
         /// </summary>
         internal ControllerSettingsStore ControllerSettings { get; set; } = ControllerSettingsStore.Default;
+
+        /// <summary>
+        /// The firmware jobs that run or failed, shown in the controller list (issue #1694); replaceable in unit tests.
+        /// </summary>
+        internal FirmwareJobRunner FirmwareJobs { get; set; }
         private readonly ConcurrentDictionary<ConfigFile, InputEventExecutor> _inputEventExecutors = new ConcurrentDictionary<ConfigFile, InputEventExecutor>();
         readonly InputActionExecutionCache inputActionExecutionCache = new InputActionExecutionCache();
         private ScriptRunner scriptRunner = null;
@@ -217,6 +222,7 @@ namespace MobiFlight
             _project.ProjectChanged += Project_ProjectChanged;
 
             _configListUndoManager = new ConfigListUndoManager(this);
+            FirmwareJobs = new FirmwareJobRunner(PublishConnectedDevices, OnFirmwareJobsRunningChanged);
 
             this.xplaneCache = xplaneCache;
             this.simConnectCache = simConnectCache;
@@ -417,8 +423,38 @@ namespace MobiFlight
                 });
 
             List<Controller> controllers = [.. connectedControllers, .. excludedControllers, .. disconnectedControllers];
+            controllers.ForEach(controller => controller.FirmwareJob = FirmwareJobs.GetJob(controller.Serial));
 
             MessageExchange.Instance.Publish(new ConnectedControllers() { Controllers = controllers });
+        }
+
+        /// <summary>
+        /// Updates the firmware of a MobiFlight board to the latest version of its board definition, as a firmware job (issue #1694)
+        /// </summary>
+        public virtual async Task UpdateFirmwareAsync(string serial)
+        {
+            var module = mobiFlightCache.GetModuleBySerial(serial);
+            if (module is null)
+            {
+                Log.Instance.log($"Cannot update the firmware of unknown controller {serial}.", LogSeverity.Error);
+                return;
+            }
+
+            await FirmwareJobs.RunAsync(serial, [FirmwareUpdateStep.Create(module, mobiFlightCache)]);
+        }
+
+        // Like the classic controller settings: flashing resets the board and its port, which the port scan and auto connect must not pick up
+        private void OnFirmwareJobsRunningChanged(bool running)
+        {
+            if (running)
+            {
+                AutoConnectStop();
+                mobiFlightCache.PauseModuleScan();
+                return;
+            }
+
+            mobiFlightCache.ResumeModuleScan();
+            AutoConnectStart();
         }
 
         /// <summary>

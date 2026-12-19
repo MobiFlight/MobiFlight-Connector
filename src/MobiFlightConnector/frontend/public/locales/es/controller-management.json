@@ -64,6 +64,16 @@
           "Description": "Detuvimos la ejecución del proyecto para que puedas probar el dispositivo. Pulsa «Ejecutar» de nuevo cuando estés listo."
         }
       }
+    },
+    "FirmwareJob": {
+      "Progress": "Paso {{number}} de {{count}} · {{step}}",
+      "TryAgain": "Intentar de nuevo",
+      "Steps": {
+        "UpdateFirmware": {
+          "Running": "actualizando el firmware",
+          "Failed": "No se pudo actualizar el firmware."
+        }
+      }
     }
   }
 }

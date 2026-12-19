@@ -64,6 +64,16 @@
           "Description": "We stopped project execution so you can test the device. Hit \"Run\" again when you are ready."
         }
       }
+    },
+    "FirmwareJob": {
+      "Progress": "Step {{number}} of {{count}} · {{step}}",
+      "TryAgain": "Try again",
+      "Steps": {
+        "UpdateFirmware": {
+          "Running": "updating the firmware",
+          "Failed": "Updating the firmware failed."
+        }
+      }
     }
   }
 }

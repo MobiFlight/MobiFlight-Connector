@@ -1,4 +1,4 @@
-import { Controller } from "@/types/controller"
+import { Controller, FirmwareJob } from "@/types/controller"
 import { MobiFlightPage } from "./MobiFlightPage"
 import connectedControllers from "../data/connectedControllers.testdata.json" with { type: "json" }
 
@@ -139,8 +139,11 @@ export class ControllerManagementPage {
     })
   }
 
-  /** Publishes a MobiFlight controller with one device of every output type and a HID controller with an output */
-  async initWithOutputControllers() {
+  /**
+   * Publishes a MobiFlight controller with one device of every output type and a HID controller with an output.
+   * The MobiFlight controller has outdated firmware and, if given, a firmware job.
+   */
+  async initWithOutputControllers(firmwareJob?: FirmwareJob) {
     const controllers: Partial<Controller>[] = [
       {
         Name: "Overhead Panel",
@@ -148,6 +151,7 @@ export class ControllerManagementPage {
         ConnectionStatus: "Detected",
         Enabled: true,
         Firmware: { Current: "2.5.1", Latest: "3.1.4", UpdateAvailable: true },
+        FirmwareJob: firmwareJob,
         VendorId: "2341",
         ProductId: "0042",
         Devices: [

@@ -1,0 +1,186 @@
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using MobiFlight;
+using MobiFlight.Base;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace MobiFlightUnitTests.MobiFlight
+{
+    [TestClass]
+    public class FirmwareJobRunnerTests
+    {
+        private List<string> calls;
+        private List<FirmwareJob> publishedJobs;
+        private List<bool> runningChanges;
+        private FirmwareJobRunner runner;
+
+        [TestInitialize]
+        public void Setup()
+        {
+            calls = [];
+            publishedJobs = [];
+            runningChanges = [];
+            runner = new FirmwareJobRunner(
+                () => publishedJobs.Add(runner.GetJob("SN-1")),
+                running => runningChanges.Add(running));
+        }
+
+        private FirmwareJobStep CreateStep(string name, bool result)
+        {
+            return new FirmwareJobStep(name, () =>
+            {
+                calls.Add(name);
+                return Task.FromResult(result);
+            });
+        }
+
+        #region Steps
+
+        [TestMethod]
+        public async Task RunAsync_ShouldRunAllStepsInOrder_WhenEveryStepSucceeds()
+        {
+            // Arrange
+            var steps = new[] { CreateStep("InstallFirmware", true), CreateStep("UploadDeviceConfiguration", true) };
+
+            // Act
+            var result = await runner.RunAsync("SN-1", steps);
+
+            // Assert
+            Assert.IsTrue(result);
+            CollectionAssert.AreEqual(new[] { "InstallFirmware", "UploadDeviceConfiguration" }, calls);
+        }
+
+        [TestMethod]
+        public async Task RunAsync_ShouldSkipTheNextSteps_WhenAStepFails()
+        {
+            // Arrange
+            var steps = new[] { CreateStep("InstallFirmware", false), CreateStep("UploadDeviceConfiguration", true) };
+
+            // Act
+            var result = await runner.RunAsync("SN-1", steps);
+
+            // Assert
+            Assert.IsFalse(result);
+            CollectionAssert.AreEqual(new[] { "InstallFirmware" }, calls);
+        }
+
+        [TestMethod]
+        public async Task RunAsync_ShouldFail_WhenAStepThrows()
+        {
+            // Arrange
+            var steps = new[] { new FirmwareJobStep("UpdateFirmware", () => throw new InvalidOperationException("avrdude crashed")) };
+
+            // Act
+            var result = await runner.RunAsync("SN-1", steps);
+
+            // Assert
+            Assert.IsFalse(result);
+            Assert.IsTrue(runner.GetJob("SN-1").Failed);
+        }
+
+        #endregion
+
+        #region Job state
+
+        [TestMethod]
+        public async Task RunAsync_ShouldPublishEveryStepAndRemoveTheJob_WhenTheJobSucceeds()
+        {
+            // Arrange
+            var steps = new[] { CreateStep("InstallFirmware", true), CreateStep("UploadDeviceConfiguration", true) };
+
+            // Act
+            await runner.RunAsync("SN-1", steps);
+
+            // Assert
+            Assert.HasCount(3, publishedJobs);
+            Assert.AreEqual(new FirmwareJob { Step = "InstallFirmware", StepNumber = 1, StepCount = 2 }, publishedJobs[0]);
+            Assert.AreEqual(new FirmwareJob { Step = "UploadDeviceConfiguration", StepNumber = 2, StepCount = 2 }, publishedJobs[1]);
+            Assert.IsNull(publishedJobs[2]);
+            Assert.IsNull(runner.GetJob("SN-1"));
+        }
+
+        [TestMethod]
+        public async Task RunAsync_ShouldKeepTheFailedStep_WhenAStepFails()
+        {
+            // Arrange
+            var steps = new[] { CreateStep("InstallFirmware", true), CreateStep("UploadDeviceConfiguration", false) };
+
+            // Act
+            await runner.RunAsync("SN-1", steps);
+
+            // Assert
+            var expected = new FirmwareJob { Step = "UploadDeviceConfiguration", StepNumber = 2, StepCount = 2, Failed = true };
+            Assert.AreEqual(expected, runner.GetJob("SN-1"));
+            Assert.AreEqual(expected, publishedJobs[^1]);
+        }
+
+        [TestMethod]
+        public async Task RunAsync_ShouldReplaceTheJob_WhenTheFailedJobIsTriedAgain()
+        {
+            // Arrange
+            await runner.RunAsync("SN-1", [CreateStep("UpdateFirmware", false)]);
+
+            // Act
+            var result = await runner.RunAsync("SN-1", [CreateStep("UpdateFirmware", true)]);
+
+            // Assert
+            Assert.IsTrue(result);
+            Assert.IsNull(runner.GetJob("SN-1"));
+        }
+
+        [TestMethod]
+        public async Task RunAsync_ShouldSkipTheNewJob_WhenAJobRunsForTheSameController()
+        {
+            // Arrange
+            var firstStep = new TaskCompletionSource<bool>();
+            var firstJob = runner.RunAsync("SN-1", [new FirmwareJobStep("UpdateFirmware", () => firstStep.Task)]);
+
+            // Act
+            var result = await runner.RunAsync("SN-1", [CreateStep("UpdateFirmware", true)]);
+            firstStep.SetResult(true);
+            await firstJob;
+
+            // Assert
+            Assert.IsFalse(result);
+            Assert.IsEmpty(calls);
+        }
+
+        [TestMethod]
+        public void GetJob_ShouldReturnNull_WhenNoJobRanForTheController()
+        {
+            // Act
+            var job = runner.GetJob("SN-UNKNOWN");
+
+            // Assert
+            Assert.IsNull(job);
+        }
+
+        #endregion
+
+        #region Running jobs
+
+        [TestMethod]
+        public async Task RunAsync_ShouldReportRunningOnlyForTheFirstAndLastJob_WhenJobsOverlap()
+        {
+            // Arrange
+            var firstStep = new TaskCompletionSource<bool>();
+            var secondStep = new TaskCompletionSource<bool>();
+
+            // Act
+            var firstJob = runner.RunAsync("SN-1", [new FirmwareJobStep("UpdateFirmware", () => firstStep.Task)]);
+            var secondJob = runner.RunAsync("SN-2", [new FirmwareJobStep("UpdateFirmware", () => secondStep.Task)]);
+            firstStep.SetResult(true);
+            await firstJob;
+            var changesWhileSecondRuns = runningChanges.ToArray();
+            secondStep.SetResult(false);
+            await secondJob;
+
+            // Assert
+            CollectionAssert.AreEqual(new[] { true }, changesWhileSecondRuns);
+            CollectionAssert.AreEqual(new[] { true, false }, runningChanges);
+        }
+
+        #endregion
+    }
+}

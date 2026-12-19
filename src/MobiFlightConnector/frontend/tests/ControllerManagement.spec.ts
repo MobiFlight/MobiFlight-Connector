@@ -879,13 +879,14 @@ test.describe("Controller Management", () => {
     })
   })
 
-  test("Controller Management - Details open the classic settings to update or install the firmware", async ({
+  test("Controller Management - Details update the firmware and open the classic settings to install it", async ({
     controllerManagementPage,
     page,
   }) => {
     const { mobiFlightPage } = controllerManagementPage
     await controllerManagementPage.gotoPage()
     await mobiFlightPage.trackCommand("CommandMainMenu")
+    await mobiFlightPage.trackCommand("CommandUpdateFirmware")
     const details = controllerManagementPage.getDetailsSection()
     // the classic controller settings open with the controller selected
     const lastSerial = async () => {
@@ -894,12 +895,18 @@ test.describe("Controller Management", () => {
         ? command.payload.options?.serial
         : undefined
     }
+    const lastUpdatedSerial = async () => {
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      return command?.key === "CommandUpdateFirmware"
+        ? command.payload.Serial
+        : undefined
+    }
 
     await test.step("Update the firmware of a MobiFlight controller", async () => {
       await controllerManagementPage.initWithOutputControllers()
       await page.getByRole("link", { name: "Overhead Panel" }).click()
       await details.getByRole("button", { name: "Update firmware" }).click()
-      await expect.poll(lastSerial).toBe("SN-OVERHEAD")
+      await expect.poll(lastUpdatedSerial).toBe("SN-OVERHEAD")
     })
 
     await test.step("Install the firmware on a compatible board", async () => {
@@ -951,6 +958,7 @@ test.describe("Controller Management", () => {
     const { mobiFlightPage } = controllerManagementPage
     await controllerManagementPage.gotoPage()
     await mobiFlightPage.trackCommand("CommandMainMenu")
+    await mobiFlightPage.trackCommand("CommandUpdateFirmware")
     const item = (name: string) =>
       controllerManagementPage.getControllerItems().filter({ hasText: name })
     // the classic controller settings open with the controller selected
@@ -960,6 +968,12 @@ test.describe("Controller Management", () => {
         ? command.payload.options?.serial
         : undefined
     }
+    const lastUpdatedSerial = async () => {
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      return command?.key === "CommandUpdateFirmware"
+        ? command.payload.Serial
+        : undefined
+    }
 
     await test.step("Update the firmware of a MobiFlight controller", async () => {
       await controllerManagementPage.initWithOutputControllers()
@@ -967,7 +981,7 @@ test.describe("Controller Management", () => {
         name: "Update firmware",
       })
       await button.click()
-      await expect.poll(lastSerial).toBe("SN-OVERHEAD")
+      await expect.poll(lastUpdatedSerial).toBe("SN-OVERHEAD")
       await expect(
         item("Throttle").getByRole("button", { name: "Update firmware" }),
       ).toHaveCount(0)
@@ -988,6 +1002,99 @@ test.describe("Controller Management", () => {
           item(name).getByRole("button", { name: "Install firmware" }),
         ).toHaveCount(0)
       }
+    })
+  })
+
+  test("Controller Management - List shows the progress and failure of a firmware job", async ({
+    controllerManagementPage,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandUpdateFirmware")
+    const item = controllerManagementPage
+      .getControllerItems()
+      .filter({ hasText: "Overhead Panel" })
+
+    await test.step("Show only name, type and progress while the job runs", async () => {
+      await controllerManagementPage.initWithOutputControllers({
+        Step: "UpdateFirmware",
+        StepNumber: 1,
+        StepCount: 1,
+        Failed: false,
+      })
+      await expect(item).toHaveAttribute("aria-busy", "true")
+      await expect(
+        item.getByRole("progressbar", { name: "Overhead Panel" }),
+      ).toHaveAttribute("aria-valuetext", "Step 1 of 1 · updating the firmware")
+      await expect(item).toContainText("Step 1 of 1 · updating the firmware")
+      await expect(item).toContainText("MobiFlight")
+      await expect(item).not.toContainText("Detected")
+      await expect(item.getByRole("button")).toHaveCount(0)
+      await expect(item.getByRole("switch")).toHaveCount(0)
+    })
+
+    await test.step("Name the failed step and try again", async () => {
+      await controllerManagementPage.initWithOutputControllers({
+        Step: "UpdateFirmware",
+        StepNumber: 1,
+        StepCount: 1,
+        Failed: true,
+      })
+      await expect(item).not.toHaveAttribute("aria-busy")
+      await expect(item).toContainText("Updating the firmware failed.")
+      await expect(item.getByRole("progressbar")).toHaveCount(0)
+      await expect(
+        item.getByRole("switch", { name: "Enable Overhead Panel" }),
+      ).toBeVisible()
+      await expect(
+        item.getByRole("button", { name: "Update firmware" }),
+      ).toHaveCount(0)
+      await item.getByRole("button", { name: "Try again" }).click()
+      const commands = await mobiFlightPage.getTrackedCommands()
+      const command = commands?.pop()
+      expect(command?.key).toBe("CommandUpdateFirmware")
+      expect(command?.payload).toEqual({ Serial: "SN-OVERHEAD" })
+    })
+  })
+
+  test("Controller Management - Details show the progress and failure of a firmware job", async ({
+    controllerManagementPage,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoDetailsPage("SN-OVERHEAD")
+    await mobiFlightPage.trackCommand("CommandUpdateFirmware")
+    const details = controllerManagementPage.getDetailsSection()
+
+    await test.step("Show the progress instead of the update button", async () => {
+      await controllerManagementPage.initWithOutputControllers({
+        Step: "UpdateFirmware",
+        StepNumber: 1,
+        StepCount: 1,
+        Failed: false,
+      })
+      await expect(
+        details.getByRole("progressbar", { name: "Overhead Panel" }),
+      ).toHaveAttribute("aria-valuetext", "Step 1 of 1 · updating the firmware")
+      await expect(
+        details.getByRole("button", { name: "Update firmware" }),
+      ).toHaveCount(0)
+    })
+
+    await test.step("Name the failed step and try again", async () => {
+      await controllerManagementPage.initWithOutputControllers({
+        Step: "UpdateFirmware",
+        StepNumber: 1,
+        StepCount: 1,
+        Failed: true,
+      })
+      await expect(details.getByRole("definition")).toContainText([
+        "2.5.1Updating the firmware failed.Try again",
+      ])
+      await details.getByRole("button", { name: "Try again" }).click()
+      const commands = await mobiFlightPage.getTrackedCommands()
+      const command = commands?.pop()
+      expect(command?.key).toBe("CommandUpdateFirmware")
+      expect(command?.payload).toEqual({ Serial: "SN-OVERHEAD" })
     })
   })
 
