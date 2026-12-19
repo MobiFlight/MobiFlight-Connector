@@ -6,7 +6,7 @@ type FirmwareActionIconProps = {
   className?: string
 }
 
-/** The same icon wherever a firmware action is offered, e.g. the status indicator in the list and the button in the details */
+/** The same icon wherever a firmware action is offered, e.g. the button in the list and the button in the details */
 const FirmwareActionIcon = ({ action, className }: FirmwareActionIconProps) => {
   const Icon = action === "Update" ? IconCircleArrowUp : IconCircleArrowDown
   return <Icon className={className} aria-hidden />
