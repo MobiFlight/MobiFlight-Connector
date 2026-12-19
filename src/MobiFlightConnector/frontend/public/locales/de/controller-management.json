@@ -38,14 +38,32 @@
       "Type": "Typ",
       "Serial": "Seriennummer",
       "Port": "Port",
+      "Firmware": "Firmware",
+      "FirmwareUpdateAvailable": "Update verfügbar: {{version}}",
+      "FirmwareUpToDate": "Aktuell",
+      "UpdateFirmware": "Firmware aktualisieren",
+      "InstallFirmware": "Firmware installieren",
+      "VidPid": "VID / PID",
+      "Enabled": "Aktiviert",
       "Status": "Status",
+      "BusyHint": "Eine andere Anwendung verwendet den Port. Schließe diese Anwendung und verbinde den Controller dann erneut.",
       "Devices": "Geräte",
       "NotFound": "Controller nicht gefunden",
-      "NotFoundHint": "Dieser Controller war noch nie mit MobiFlight verbunden."
+      "NotFoundHint": "Dieser Controller war noch nie mit MobiFlight verbunden.",
+      "Remove": {
+        "Title": "Diesen Controller entfernen?",
+        "Description": "MobiFlight vergisst „{{name}}“ und seine Einstellungen. Wenn du ihn wieder verbindest, erscheint er als neuer Controller."
+      }
     },
     "Devices": {
       "Disconnected": "Verbinde den Controller, um seine Geräte zu sehen.",
-      "Empty": "Dieser Controller hat keine Geräte."
+      "Empty": "Dieser Controller hat keine Geräte.",
+      "Test": {
+        "ProjectStopped": {
+          "Title": "Projekt gestoppt",
+          "Description": "Wir haben die Projektausführung gestoppt, damit du das Gerät testen kannst. Klicke wieder auf „Start“, wenn du so weit bist."
+        }
+      }
     }
   }
 }

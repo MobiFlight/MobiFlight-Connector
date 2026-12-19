@@ -16,14 +16,13 @@ const ModifierSummary = ({
   maxDisplayCount,
 }: ModifierSummaryProps) => {
   const { t } = useTranslation("wizard")
-  const rawValueClean = rawValue?.replace("CHANGE =>", "") ?? ""
   const showMoreCount = modifiers.length > maxDisplayCount
 
   return (
     <div className="flex flex-row items-end justify-between gap-2">
       <div className="flex flex-col items-center gap-2">
         <div className="text-sm font-medium">{t("ConfigList.Header.RawValue")}</div>
-        <Badge variant="secondary">{rawValueClean}</Badge>
+        <Badge variant="secondary">{rawValue ?? ""}</Badge>
       </div>
 
       <div className="mt-1 h-3 grow border-t border-dashed border-gray-800"></div>

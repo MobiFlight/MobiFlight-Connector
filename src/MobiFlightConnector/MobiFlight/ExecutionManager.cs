@@ -60,7 +60,6 @@ namespace MobiFlight
         public event EventHandler OnJoystickConnectedFinished;
         public event EventHandler OnMidiBoardConnectedFinished;
 
-        public event EventHandler SettingsDialogRequested;
         public event EventHandler<Project> OnProjectChanged;
 
 
@@ -144,6 +143,9 @@ namespace MobiFlight
         readonly InputActionExecutionCache inputActionExecutionCache = new InputActionExecutionCache();
         private ScriptRunner scriptRunner = null;
         readonly Dictionary<string, double> ScanForInputThreshold = new Dictionary<string, double>();
+
+        /// <summary>The controller whose input events go to the frontend, set by the controller details.</summary>
+        private volatile string watchedControllerSerial = null;
 
         public List<IConfigItem> ConfigItems
         {
@@ -327,7 +329,7 @@ namespace MobiFlight
             InitializeFrontendSubscriptions();
         }
 
-        public void PublishConnectedDevices()
+        public virtual void PublishConnectedDevices()
         {
             var connectedControllers = new List<Controller>();
 
@@ -346,12 +348,16 @@ namespace MobiFlight
 
             mobiFlightCache.GetModules().ToList().ForEach(controller =>
             {
+                var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(controller.HardwareId);
                 connectedControllers.Add(new Controller()
                 {
                     Name = controller.Name,
                     Serial = controller.Serial,
                     Devices = controller.GetControllerDevices()
-                                        .ToList()
+                                        .ToList(),
+                    Firmware = CreateFirmware(controller.ToMobiFlightModuleInfo()),
+                    VendorId = vendorId,
+                    ProductId = productId
                 });
             });
 
@@ -363,7 +369,9 @@ namespace MobiFlight
                     Serial = controller.Serial,
                     Devices = controller.GetConnectedInputDevices()
                                         .Union(controller.GetAvailableOutputDevices())
-                                        .ToList()
+                                        .ToList(),
+                    VendorId = ToUsbIdHex(controller.UsbVendorId),
+                    ProductId = ToUsbIdHex(controller.UsbProductId)
                 });
             });
 
@@ -386,9 +394,9 @@ namespace MobiFlight
             });
 
             // Detected but not in use, e.g. disabled by the user or busy in another application
-            var excludedControllers = joystickManager.GetExcludedJoysticks().Select(js => (js.Name, js.Serial))
-                .Concat(midiBoardManager.GetExcludedMidiBoards().Select(mb => (mb.Name, mb.Serial)))
-                .Select(c => new Controller { Name = c.Name, Serial = c.Serial, ConnectionStatus = ConnectionStatus.Detected, Enabled = false })
+            var excludedControllers = joystickManager.GetExcludedJoysticks().Select(js => (js.Name, js.Serial, VendorId: ToUsbIdHex(js.UsbVendorId), ProductId: ToUsbIdHex(js.UsbProductId)))
+                .Concat(midiBoardManager.GetExcludedMidiBoards().Select(mb => (mb.Name, mb.Serial, VendorId: (string)null, ProductId: (string)null)))
+                .Select(c => new Controller { Name = c.Name, Serial = c.Serial, VendorId = c.VendorId, ProductId = c.ProductId, ConnectionStatus = ConnectionStatus.Detected, Enabled = false })
                 .ToList();
 
             // Serial ports without MobiFlight firmware, including ignored ports (issue #1694)
@@ -414,6 +422,30 @@ namespace MobiFlight
         }
 
         /// <summary>
+        /// The firmware of a MobiFlight board for the controller list. An update counts as available in the same cases
+        /// as at startup: MobiFlight can install firmware on the board, and the board's version is lower than the latest.
+        /// </summary>
+        internal static ControllerFirmware CreateFirmware(MobiFlightModuleInfo module)
+        {
+            var latest = module.Board?.Info?.LatestFirmwareVersion;
+            var canInstallFirmware = module.Board?.Info?.CanInstallFirmware ?? false;
+            return new ControllerFirmware
+            {
+                Current = module.Version,
+                Latest = latest,
+                UpdateAvailable = canInstallFirmware && !string.IsNullOrEmpty(latest) && module.FirmwareRequiresUpdate()
+            };
+        }
+
+        /// <summary>
+        /// The USB vendor or product id of an HID controller as hex, like the serial port monitor reports it, e.g. "2341". Null if unknown.
+        /// </summary>
+        internal static string ToUsbIdHex(int id)
+        {
+            return id > 0 ? id.ToString("X4") : null;
+        }
+
+        /// <summary>
         /// Creates the controller list entries for compatible boards without MobiFlight firmware, for ignored ports and for busy ports.
         /// They have no serial yet, so the port identifies them. An ignored port shows the name of the MobiFlight board
         /// that was disabled there, as long as the same kind of board is connected to it.
@@ -424,15 +456,21 @@ namespace MobiFlight
                 .Where(m => !m.HasMfFirmware()
                             // USB drives, e.g. a board in bootloader mode, have no COM port
                             && (m.Port?.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ?? false))
-                .Select(m => new Controller
+                .Select(m =>
                 {
-                    Name = IsLastSeenBoard(knownControllers, m)
-                        ? knownControllers[SerialNumber.CreatePortSerial(m.Port)].Name
-                        : m.Board?.Info?.FriendlyName ?? m.Name,
-                    Serial = SerialNumber.CreatePortSerial(m.Port),
-                    Port = m.Port,
-                    ConnectionStatus = m.ConnectionStatus,
-                    Enabled = m.Type != MobiFlightModule.TYPE_IGNORED
+                    var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(m.HardwareId);
+                    return new Controller
+                    {
+                        Name = IsLastSeenBoard(knownControllers, m)
+                            ? knownControllers[SerialNumber.CreatePortSerial(m.Port)].Name
+                            : m.Board?.Info?.FriendlyName ?? m.Name,
+                        Serial = SerialNumber.CreatePortSerial(m.Port),
+                        Port = m.Port,
+                        ConnectionStatus = m.ConnectionStatus,
+                        Enabled = m.Type != MobiFlightModule.TYPE_IGNORED,
+                        VendorId = vendorId,
+                        ProductId = productId
+                    };
                 })
                 .ToList();
         }
@@ -599,6 +637,11 @@ namespace MobiFlight
                 PublishLcdDisplayPreview(message.Item as OutputConfigItem);
             });
 
+            MessageExchange.Instance.Subscribe<CommandWatchController>((message) =>
+            {
+                watchedControllerSerial = string.IsNullOrEmpty(message.Serial) ? null : message.Serial;
+            });
+
             MessageExchange.Instance.SubscribeOnUiThread<CommandConfigContextMenu>((message) =>
             {
                 IConfigItem cfg;
@@ -704,27 +747,6 @@ namespace MobiFlight
                         }
 
                         return;
-
-                    case CommandConfigContextMenuAction.settings:
-                        cfg = ConfigItems.Find(i => i.GUID == message.Item.GUID);
-                        if (cfg == null) return;
-
-                        var serial = cfg.Controller.Serial;
-
-                        if (SerialNumber.IsMobiFlightSerial(serial))
-                        {
-                            var module = mobiFlightCache.GetModuleBySerial(serial)?.ToMobiFlightModuleInfo();
-                            if (module == null)
-                            {
-                                // the device is currently not connected.
-                                SettingsDialogRequested?.Invoke("mobiFlightTabPage", null);
-                                return;
-                            }
-                            SettingsDialogRequested?.Invoke(module, null);
-                            // we don't have to publish an update at this point.
-                            return;
-                        }
-                        break;
 
                     default:
                         return;
@@ -2047,6 +2069,19 @@ namespace MobiFlight
             MessageExchange.Instance.Publish(new ConfigValueFullUpdate(ActiveConfigIndex, ConfigItems));
         }
 
+        private static void PublishInputEvent(InputEventArgs e)
+        {
+            var isButtonOrEncoder = e.InputType == DeviceType.Button || e.InputType == DeviceType.Encoder;
+            MessageExchange.Instance.Publish(new InputEvent()
+            {
+                Serial = e.Controller.Serial,
+                DeviceName = e.Device.Name,
+                InputType = e.InputType,
+                Event = isButtonOrEncoder ? e.GetEventActionLabel() : null,
+                Value = e.Value
+            });
+        }
+
         private bool LogIfNotJoystickAxisOrJoystickAxisEnabled(String Serial, DeviceType type)
         {
             return (!Joystick.IsJoystickSerial(Serial) ||
@@ -2065,6 +2100,11 @@ namespace MobiFlight
             if (!isSyntheticEvent && LogIfNotJoystickAxisOrJoystickAxisEnabled(serial, e.Device.Type))
             {
                 Log.Instance.log(msgEventLabel, LogSeverity.Info);
+            }
+
+            if (!isSyntheticEvent && serial == watchedControllerSerial)
+            {
+                PublishInputEvent(e);
             }
 
             foreach (var executor in _inputEventExecutors.Values)

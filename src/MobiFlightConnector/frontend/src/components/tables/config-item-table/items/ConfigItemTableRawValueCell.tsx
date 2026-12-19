@@ -25,15 +25,17 @@ function ConfigItemTableRawValueCell({
 
   const { t } = useTranslation()
   const label = runtimeState?.RawValue ?? item.RawValue
+  // buttons and encoders send their event, e.g. PRESS; analog inputs only their value
+  const inputEventLabel = t(`InputEvent.${label}`, { defaultValue: label })
 
   return (
     <div className="text-md" data-testid="raw-value">
       {!isEmpty(label) && !Source ? (
         item.Type == "InputConfigItem" ? (
-          <ToolTip content={label}>
+          <ToolTip content={inputEventLabel}>
             <div className="flex flex-row justify-center">
               <Badge variant="secondary" className="truncate">
-                {label?.replace("CHANGE =>", "")}
+                {inputEventLabel}
               </Badge>
             </div>
           </ToolTip>

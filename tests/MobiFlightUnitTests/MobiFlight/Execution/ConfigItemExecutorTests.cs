@@ -264,23 +264,6 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
-        public void ExecuteTestOn_ShouldExecuteDisplay_WhenDeviceTypeIsStepper_WithTestValueFromConfig()
-        {
-            // Arrange
-            var cfg = new OutputConfigItem
-            {
-                Controller = SerialNumber.CreateController("Test / SN-123"),
-                Device = new OutputConfig.Stepper { TestValue = 100 }
-            };
-
-            // Act
-            executor.ExecuteTestOn(cfg);
-
-            // Assert
-            mockMobiFlightCache.Verify(m => m.SetStepper(It.IsAny<string>(), It.IsAny<string>(), "100", It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<short>(), It.IsAny<short>()), Times.Once);
-        }
-
-        [TestMethod]
         public void ExecuteTestOff_ShouldExecuteDisplay_WhenDeviceTypeIsStepper()
         {
             // Arrange
@@ -302,24 +285,7 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
-        public void ExecuteTestOn_ShouldExecuteDisplay_WhenDeviceTypeIsServo_WithDefaultValue()
-        {
-            // Arrange
-            var cfg = new OutputConfigItem
-            {
-                Controller = SerialNumber.CreateController("Test / SN-123"),
-                Device = new OutputConfig.Servo { Min = "0", Address = "1", Max = "180", MaxRotationPercent = "100", Name = "TestServo" },
-            };
-
-            // Act
-            executor.ExecuteTestOn(cfg);
-
-            // Assert
-            mockMobiFlightCache.Verify(m => m.SetServo(It.IsAny<string>(), It.IsAny<string>(), "180", 0, It.IsAny<int>(), It.IsAny<byte>()), Times.Once);
-        }
-
-        [TestMethod]
-        public void ExecuteTestOn_ShouldExecuteDisplay_WhenDeviceTypeIsServo_WithExplicitValue()
+        public void Execute_ShouldSendValueToServo()
         {
             var testValue = new ConnectorValue() { type = FSUIPCOffsetType.Integer, Float64 = 100 };
             // Arrange
@@ -329,8 +295,11 @@ namespace MobiFlight.Tests
                 Device = new OutputConfig.Servo { Min = "0", Address = "1", Max = "180", MaxRotationPercent = "100", Name = "TestServo" },
             };
 
+            // the test value is the simplest way to hand Execute a value, without a sim connection
+            cfg.TestValue = testValue;
+
             // Act
-            executor.ExecuteTestOn(cfg, testValue);
+            executor.Execute(cfg, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
 
             // Assert
             mockMobiFlightCache.Verify(m => m.SetServo(It.IsAny<string>(), It.IsAny<string>(), "100", 0, It.IsAny<int>(), It.IsAny<byte>()), Times.Once);
@@ -350,22 +319,7 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
-        public void ExecuteTestOn_ShouldExecuteDisplay_WhenDeviceTypeIsCustomDevice_WithDefaultValue()
-        {
-            // Arrange
-            var rawSerial = "Test / SN-123";
-            var serial = SerialNumber.ExtractSerial(rawSerial);
-            var name = "TestCustomDevice";
-            var msgType = 1;
-            var cfg = new OutputConfigItem { Controller = SerialNumber.CreateController(rawSerial), Device = new OutputConfig.CustomDevice { CustomName = name, MessageType = msgType } };
-            // Act
-            executor.ExecuteTestOn(cfg);
-            // Assert
-            mockMobiFlightCache.Verify(m => m.Set(serial, It.IsAny<OutputConfig.CustomDevice>(), "1"), Times.Once);
-        }
-
-        [TestMethod]
-        public void ExecuteTestOn_ShouldExecuteDisplay_WhenDeviceTypeIsCustomDevice_WithExplicitValue()
+        public void Execute_ShouldSendValueToCustomDevice()
         {
             // Arrange
             var testValue = new ConnectorValue() { type = FSUIPCOffsetType.Integer, Float64 = 100 };
@@ -374,8 +328,11 @@ namespace MobiFlight.Tests
             var name = "TestCustomDevice";
             var msgType = 1;
             var cfg = new OutputConfigItem { Controller = SerialNumber.CreateController(rawSerial), Device = new OutputConfig.CustomDevice { CustomName = name, MessageType = msgType } };
+            // the test value is the simplest way to hand Execute a value, without a sim connection
+            cfg.TestValue = testValue;
+
             // Act
-            executor.ExecuteTestOn(cfg, testValue);
+            executor.Execute(cfg, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
             // Assert
             mockMobiFlightCache.Verify(m => m.Set(serial, It.IsAny<OutputConfig.CustomDevice>(), "100"), Times.Once);
         }
@@ -410,7 +367,7 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
-        public void ExecuteTestOn_ShouldSetEveryPin_WhenJoystickOutputHasMultiplePins()
+        public void Execute_ShouldSetEveryPin_WhenJoystickOutputHasMultiplePins()
         {
             // Arrange
             var joystick = new Mock<Joystick>(null, new JoystickDefinition() { InstanceName = "Joystick X" });
@@ -421,8 +378,11 @@ namespace MobiFlight.Tests
                 Device = new OutputConfig.Output { Pin = "LED A|LED B" }
             };
 
+            // the test value is the simplest way to hand Execute a value, without a sim connection
+            cfg.TestValue = new ConnectorValue { type = FSUIPCOffsetType.Float, Float64 = 1 };
+
             // Act
-            executor.ExecuteTestOn(cfg, new ConnectorValue { type = FSUIPCOffsetType.Float, Float64 = 1 });
+            executor.Execute(cfg, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
 
             // Assert
             joystick.Protected().Verify("OnSetOutputDeviceState", Times.Once(), "LED A", (byte)1);
@@ -431,7 +391,7 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
-        public void ExecuteTestOn_ShouldSetEveryPin_WhenMobiFlightOutputHasMultiplePins()
+        public void Execute_ShouldSetEveryPin_WhenMobiFlightOutputHasMultiplePins()
         {
             // Arrange
             var rawSerial = "Test / SN-123";
@@ -442,8 +402,11 @@ namespace MobiFlight.Tests
                 Device = new OutputConfig.Output { Pin = "LED A|LED B", PwmMode = false, Brightness = 255 }
             };
 
+            // the test value is the simplest way to hand Execute a value, without a sim connection
+            cfg.TestValue = new ConnectorValue { type = FSUIPCOffsetType.Float, Float64 = 1 };
+
             // Act
-            executor.ExecuteTestOn(cfg, new ConnectorValue { type = FSUIPCOffsetType.Float, Float64 = 1 });
+            executor.Execute(cfg, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
 
             // Assert
             mockMobiFlightCache.Verify(m => m.SetValue(serial, "LED A", "255"), Times.Once);
@@ -452,7 +415,7 @@ namespace MobiFlight.Tests
 
 #if ARCAZE
         [TestMethod]
-        public void ExecuteTestOn_ShouldSetEveryPin_WhenArcazeOutputHasMultiplePins()
+        public void Execute_ShouldSetEveryPin_WhenArcazeOutputHasMultiplePins()
         {
             // Arrange
             var cfg = new OutputConfigItem
@@ -461,8 +424,11 @@ namespace MobiFlight.Tests
                 Device = new OutputConfig.Output { Pin = "A01|C05", Brightness = 255 }
             };
 
+            // the test value is the simplest way to hand Execute a value, without a sim connection
+            cfg.TestValue = new ConnectorValue { type = FSUIPCOffsetType.Float, Float64 = 1 };
+
             // Act
-            executor.ExecuteTestOn(cfg, new ConnectorValue { type = FSUIPCOffsetType.Float, Float64 = 1 });
+            executor.Execute(cfg, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
 
             // Assert
             mockArcazeCache.Verify(m => m.setValue("0123456789AB", "A01", "255"), Times.Once);
@@ -471,7 +437,7 @@ namespace MobiFlight.Tests
 #endif
 
         [TestMethod]
-        public void ExecuteTestOn_ShouldSetEveryPin_WhenMidiBoardOutputHasMultiplePins()
+        public void Execute_ShouldSetEveryPin_WhenMidiBoardOutputHasMultiplePins()
         {
             // Arrange
             var midiBoard = new Mock<MidiBoard>(null, null, "MIDI Controller", new MidiBoardDefinition() { InstanceName = "MIDI Controller" });
@@ -482,8 +448,11 @@ namespace MobiFlight.Tests
                 Device = new OutputConfig.Output { Pin = "Note 1|Note 2" }
             };
 
+            // the test value is the simplest way to hand Execute a value, without a sim connection
+            cfg.TestValue = new ConnectorValue { type = FSUIPCOffsetType.Float, Float64 = 1 };
+
             // Act
-            executor.ExecuteTestOn(cfg, new ConnectorValue { type = FSUIPCOffsetType.Float, Float64 = 1 });
+            executor.Execute(cfg, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
 
             // Assert
             midiBoard.Verify(m => m.SetOutputDeviceState("Note 1", 1), Times.Once());
@@ -491,23 +460,7 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
-        public void ExecuteTestOn_ShouldExecuteDisplay_WhenDeviceTypeIsLcdDisplayDeprecatedType_WithDefaultvalue()
-        {
-            // Arrange
-            var rawSerial = "Test / SN-123";
-            var serial = SerialNumber.ExtractSerial(rawSerial);
-            var name = "TestOutput";
-            var address = "0x27";
-            var expectedTestLine = "1234567890";
-            var cfg = new OutputConfigItem { Controller = SerialNumber.CreateController("Test / SN-123"), Device = new OutputConfig.LcdDisplay { Name = name, Address = address } };
-            // Act
-            executor.ExecuteTestOn(cfg);
-            // Assert
-            mockMobiFlightCache.Verify(m => m.SetLcdDisplay(serial, It.IsAny<OutputConfig.LcdDisplay>(), expectedTestLine, It.IsAny<List<ConfigRefValue>>()), Times.Once);
-        }
-
-        [TestMethod]
-        public void ExecuteTestOn_ShouldExecuteDisplay_WhenDeviceTypeIsLcdDisplayDeprecatedType_WithExplicitValue()
+        public void Execute_ShouldSendValueToLcdDisplay_WhenDeviceTypeIsDeprecated()
         {
             // Arrange
             var rawSerial = "Test / SN-123";
@@ -516,8 +469,11 @@ namespace MobiFlight.Tests
             var address = "0x27";
             var cfg = new OutputConfigItem { Controller = SerialNumber.CreateController("Test / SN-123"), Device = new OutputConfig.LcdDisplay { Name = name, Address = address } };
             var testValue = new ConnectorValue() { type = FSUIPCOffsetType.String, String = "Test" };
+            // the test value is the simplest way to hand Execute a value, without a sim connection
+            cfg.TestValue = testValue;
+
             // Act
-            executor.ExecuteTestOn(cfg, testValue);
+            executor.Execute(cfg, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
             // Assert
             mockMobiFlightCache.Verify(m => m.SetLcdDisplay(serial, It.IsAny<OutputConfig.LcdDisplay>(), testValue.String, It.IsAny<List<ConfigRefValue>>()), Times.Once);
         }
@@ -553,28 +509,6 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
-        public void ExecuteTestOn_ShouldExecuteDisplay_WhenDeviceTypeIsLedModule()
-        {
-            // Arrange
-            var rawSerial = "Test / SN-123";
-            var serial = SerialNumber.ExtractSerial(rawSerial);
-            var address = "1";
-            var onValue = "1234567890";
-
-            var cfg = new OutputConfigItem
-            {
-                Controller = SerialNumber.CreateController(rawSerial),
-                Device = new OutputConfig.LedModule { DisplayLedAddress = address }
-            };
-
-            // Act
-            executor.ExecuteTestOn(cfg);
-
-            // Assert
-            mockMobiFlightCache.Verify(m => m.SetDisplay(serial, address, It.IsAny<byte>(), It.IsAny<List<string>>(), It.IsAny<List<string>>(), onValue, It.IsAny<bool>()), Times.Once);
-        }
-
-        [TestMethod]
         public void ExecuteTestOff_ShouldExecuteDisplay_WhenDeviceTypeIsLedModule()
         {
             // Arrange
@@ -596,7 +530,7 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
-        public void ExecuteTestOn_ShouldExecuteDisplay_WhenOutputAndValueNot0AndNotPwm()
+        public void Execute_ShouldSendOnValue_WhenOutputIsNotPwmAndValueIsNot0()
         {
             // Arrange
             var cfg = new OutputConfigItem
@@ -609,15 +543,18 @@ namespace MobiFlight.Tests
                 }
             };
 
+            // the test value is the simplest way to hand Execute a value, without a sim connection
+            cfg.TestValue = new ConnectorValue() { type = FSUIPCOffsetType.Float, Float64 = 0.15f };
+
             // Act
-            executor.ExecuteTestOn(cfg, new ConnectorValue() { type = FSUIPCOffsetType.Float, Float64 = 0.15f });
+            executor.Execute(cfg, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
 
             // Assert
             mockMobiFlightCache.Verify(m => m.SetValue("SN-123", "1", "255"), Times.Once);
         }
 
         [TestMethod]
-        public void ExecuteTestOn_ShouldExecuteDisplay_WhenOutputAndValueNot0AndPwm()
+        public void Execute_ShouldSendValue_WhenOutputIsPwm()
         {
             // Arrange
             var cfg = new OutputConfigItem
@@ -630,15 +567,18 @@ namespace MobiFlight.Tests
                 }
             };
 
+            // the test value is the simplest way to hand Execute a value, without a sim connection
+            cfg.TestValue = new ConnectorValue() { type = FSUIPCOffsetType.Float, Float64 = 0.15 };
+
             // Act
-            executor.ExecuteTestOn(cfg, new ConnectorValue() { type = FSUIPCOffsetType.Float, Float64 = 0.15 });
+            executor.Execute(cfg, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
 
             // Assert
             mockMobiFlightCache.Verify(m => m.SetValue("SN-123", "1", "0.15"), Times.Once);
         }
 
         [TestMethod]
-        public void ExecuteTestOn_ShouldExecuteDisplay_WhenShiftRegisterAndValueNot0AndNotPwm()
+        public void Execute_ShouldSendOnValue_WhenShiftRegisterIsNotPwmAndValueIsNot0()
         {
             // Arrange
             var cfg = new OutputConfigItem
@@ -652,15 +592,18 @@ namespace MobiFlight.Tests
                 }
             };
 
+            // the test value is the simplest way to hand Execute a value, without a sim connection
+            cfg.TestValue = new ConnectorValue() { type = FSUIPCOffsetType.Float, Float64 = 0.15f };
+
             // Act
-            executor.ExecuteTestOn(cfg, new ConnectorValue() { type = FSUIPCOffsetType.Float, Float64 = 0.15f });
+            executor.Execute(cfg, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
 
             // Assert
             mockMobiFlightCache.Verify(m => m.SetShiftRegisterOutput("SN-123", "Shifter01", "1", "255"), Times.Once);
         }
 
         [TestMethod]
-        public void ExecuteTestOn_ShouldExecuteDisplay_WhenShiftRegisterAndValueNot0AndPwm()
+        public void Execute_ShouldSendValue_WhenShiftRegisterIsPwm()
         {
             // Arrange
             var cfg = new OutputConfigItem
@@ -674,8 +617,11 @@ namespace MobiFlight.Tests
                 }
             };
 
+            // the test value is the simplest way to hand Execute a value, without a sim connection
+            cfg.TestValue = new ConnectorValue() { type = FSUIPCOffsetType.Float, Float64 = 0.15 };
+
             // Act
-            executor.ExecuteTestOn(cfg, new ConnectorValue() { type = FSUIPCOffsetType.Float, Float64 = 0.15 });
+            executor.Execute(cfg, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
 
             // Assert
             mockMobiFlightCache.Verify(m => m.SetShiftRegisterOutput("SN-123", "Shifter01", "1", "0.15"), Times.Once);

@@ -26,6 +26,8 @@ export type CommandMessageKey =
   | "CommandUndoConfigList"
   | "CommandStepperCalibration"
   | "CommandLcdDisplayPreview"
+  | "CommandWatchController"
+  | "CommandRemoveController"
 
 export type CommandMessage =
   | CommandConfigContextMenu
@@ -51,6 +53,8 @@ export type CommandMessage =
   | CommandUndoConfigList
   | CommandStepperCalibration
   | CommandLcdDisplayPreview
+  | CommandWatchController
+  | CommandRemoveController
 
 export interface CommandMessageBase {
   key: CommandMessageKey
@@ -62,7 +66,7 @@ export interface CommandMessageBase {
 export interface CommandConfigContextMenu extends CommandMessageBase {
   key: "CommandConfigContextMenu"
   payload: {
-    action: "delete" | "duplicate" | "test" | "settings" | "testStart" | "testStop"
+    action: "delete" | "duplicate" | "test" | "testStart" | "testStop"
     item: IConfigItem
   }
 }
@@ -184,6 +188,8 @@ export type CommandMainMenuPayload = {
   options?: {
     project?: ProjectInfo
     filePath?: string
+    /** The controller to select in the classic controller settings ("extras.serials") */
+    serial?: string
   }
 }
 
@@ -294,5 +300,24 @@ export interface CommandLcdDisplayPreview extends CommandMessageBase {
   key: "CommandLcdDisplayPreview"
   payload: {
     item: IConfigItem
+  }
+}
+
+// CommandWatchController
+// is sent by the controller details: the backend sends the input events
+// of this controller as InputEvent messages; an empty serial stops it
+export interface CommandWatchController extends CommandMessageBase {
+  key: "CommandWatchController"
+  payload: {
+    serial: string
+  }
+}
+
+// CommandRemoveController
+// forgets a controller that is not available anymore, with its name and settings
+export interface CommandRemoveController extends CommandMessageBase {
+  key: "CommandRemoveController"
+  payload: {
+    Serial: string
   }
 }

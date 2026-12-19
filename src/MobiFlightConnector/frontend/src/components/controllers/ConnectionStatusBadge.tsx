@@ -16,7 +16,7 @@ const ConnectionStatusBadge = ({ controller }: ConnectionStatusBadgeProps) => {
     connectionStatus === "Busy" || connectionStatus === "NotResponding"
 
   return (
-    <Badge variant="outline" className="gap-1">
+    <Badge variant="secondary" className="gap-1">
       {hasWarning && (
         <IconAlertTriangle className="size-3.5 text-amber-500" aria-hidden />
       )}

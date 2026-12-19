@@ -745,9 +745,9 @@ namespace MobiFlight.Execution.Tests
             var result = _executor.Execute(inputEventArgs, isStarted: true);
 
             Assert.HasCount(2, result);
-            Assert.AreEqual("CHANGE => 123", (result.Values.ElementAt(0) as InputConfigItem).RawValue, "Raw value should should hold original raw value.");
+            Assert.AreEqual("123", (result.Values.ElementAt(0) as InputConfigItem).RawValue, "Raw value should should hold original raw value.");
             Assert.AreEqual("246", (result.Values.ElementAt(0) as InputConfigItem).Value, "Modifier should be applied to final value.");
-            Assert.AreEqual("CHANGE => 123", (result.Values.ElementAt(1) as InputConfigItem).RawValue, "Raw value should should hold original raw value.");
+            Assert.AreEqual("123", (result.Values.ElementAt(1) as InputConfigItem).RawValue, "Raw value should should hold original raw value.");
             Assert.AreEqual("123", (result.Values.ElementAt(1) as InputConfigItem).Value, "No modifier should be applied to final value.");
         }
 

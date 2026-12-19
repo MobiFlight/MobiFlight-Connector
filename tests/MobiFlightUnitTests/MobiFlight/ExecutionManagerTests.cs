@@ -3136,7 +3136,7 @@ namespace MobiFlight.Tests
             // Arrange
             List<MobiFlightModuleInfo> detectedModules =
             [
-                new() { Port = "COM3", Type = "Arduino Mega 2560", Name = "Arduino Mega 2560", Board = CreateBoard("Arduino Mega 2560") },
+                new() { Port = "COM3", Type = "Arduino Mega 2560", Name = "Arduino Mega 2560", Board = CreateBoard("Arduino Mega 2560"), HardwareId = @"USB\VID_2341&PID_0042\7533131313335190D0C1" },
                 new() { Port = "COM7", Type = MobiFlightModule.TYPE_IGNORED, Name = "Ignored Device at Port COM7", Board = CreateBoard("Arduino Pro Micro") },
                 new() { Port = "COM4", Type = "MobiFlight Mega", Name = "My Board", Serial = "SN-1", Version = "2.5.0" },
                 new() { Port = "COM5", Type = MobiFlightModule.TYPE_BUSYPORT, Name = "Controller in use by other app", Board = CreateBoard("Arduino Nano"), ConnectionStatus = ConnectionStatus.Busy },
@@ -3155,12 +3155,16 @@ namespace MobiFlight.Tests
             Assert.AreEqual("COM3", compatible.Port);
             Assert.AreEqual(ConnectionStatus.Detected, compatible.ConnectionStatus);
             Assert.IsTrue(compatible.Enabled);
+            Assert.AreEqual("2341", compatible.VendorId);
+            Assert.AreEqual("0042", compatible.ProductId);
 
             var ignored = controllers.Single(c => c.Serial == "PORT-COM7");
             Assert.AreEqual("Arduino Pro Micro", ignored.Name);
             Assert.AreEqual("COM7", ignored.Port);
             Assert.AreEqual(ConnectionStatus.Detected, ignored.ConnectionStatus);
             Assert.IsFalse(ignored.Enabled);
+            Assert.IsNull(ignored.VendorId);
+            Assert.IsNull(ignored.ProductId);
 
             var busy = controllers.Single(c => c.Serial == "PORT-COM5");
             Assert.AreEqual("Arduino Nano", busy.Name);
@@ -3171,6 +3175,15 @@ namespace MobiFlight.Tests
             Assert.AreEqual("Arduino Uno", notResponding.Name);
             Assert.AreEqual(ConnectionStatus.NotResponding, notResponding.ConnectionStatus);
             Assert.IsTrue(notResponding.Enabled);
+        }
+
+        [TestMethod]
+        [DataRow(0x2341, "2341")]
+        [DataRow(0x42, "0042")]
+        [DataRow(0, null)]
+        public void ToUsbIdHex_ShouldFormatTheIdLikeTheSerialPortMonitor(int id, string expected)
+        {
+            Assert.AreEqual(expected, ExecutionManager.ToUsbIdHex(id));
         }
 
         [TestMethod]
@@ -3220,6 +3233,30 @@ namespace MobiFlight.Tests
         private static Board CreateBoard(string friendlyName)
         {
             return new Board { Info = new Info { FriendlyName = friendlyName } };
+        }
+
+        [TestMethod]
+        [DataRow("2.5.0", "3.1.4", true, true)]
+        [DataRow("3.1.4", "3.1.4", true, false)]
+        [DataRow("0.0.123", "3.1.4", true, false)]
+        [DataRow("2.5.0", "3.1.4", false, false)]
+        [DataRow("2.5.0", null, true, false)]
+        public void CreateFirmware_ShouldOfferAnUpdate_OnlyWhenTheBoardCanBeUpdatedToANewerVersion(string current, string latest, bool canInstallFirmware, bool expectedUpdateAvailable)
+        {
+            // Arrange
+            var module = new MobiFlightModuleInfo
+            {
+                Version = current,
+                Board = new Board { Info = new Info { LatestFirmwareVersion = latest, CanInstallFirmware = canInstallFirmware } }
+            };
+
+            // Act
+            var firmware = ExecutionManager.CreateFirmware(module);
+
+            // Assert
+            Assert.AreEqual(current, firmware.Current);
+            Assert.AreEqual(latest, firmware.Latest);
+            Assert.AreEqual(expectedUpdateAvailable, firmware.UpdateAvailable);
         }
 
         #endregion

@@ -106,6 +106,17 @@
     "InputConfigItem": "Eingabe-Konfiguration",
     "InputAction": "Input Action"
   },
+  "InputEvent": {
+    "PRESS": "Drücken",
+    "RELEASE": "Loslassen",
+    "LONG_RELEASE": "Langes Loslassen",
+    "HOLD": "Halten",
+    "REPEAT": "Wiederholen",
+    "LEFT": "Links",
+    "LEFT_FAST": "Schnell links",
+    "RIGHT": "Rechts",
+    "RIGHT_FAST": "Schnell rechts"
+  },
   "Project": {
     "Label": "Projekt",
     "File.Action": {
@@ -426,6 +437,7 @@
     "General": {
       "GoBack": "Zurück",
       "Cancel": "Abbrechen",
+      "Remove": "Entfernen",
       "Close": "Schließen",
       "Save": "Speichern",
       "Done": "Fertig",
