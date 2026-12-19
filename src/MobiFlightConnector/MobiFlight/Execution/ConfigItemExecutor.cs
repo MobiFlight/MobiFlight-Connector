@@ -203,43 +203,6 @@ namespace MobiFlight.Execution
             }
         }
 
-        public void ExecuteTestOn(OutputConfigItem cfg, ConnectorValue value = null)
-        {
-            if (cfg?.Device?.Type == null) return;
-
-            switch (cfg.Device)
-            {
-                case OutputConfig.Stepper stepper:
-                    ExecuteDisplay(value?.ToString() ?? stepper.TestValue.ToString(), cfg);
-                    break;
-
-                case OutputConfig.Servo servo:
-                    ExecuteDisplay(value?.ToString() ?? servo.Max, cfg);
-                    break;
-
-                case LedModule:
-                case LcdDisplay:
-                    ExecuteDisplay(value?.ToString() ?? "1234567890", cfg);
-                    break;
-
-                case ShiftRegister:
-                    ExecuteDisplay(value?.ToString() ?? "1", cfg);
-                    break;
-
-                case OutputConfig.CustomDevice:
-                    ExecuteDisplay(value?.ToString() ?? "1", cfg);
-                    break;
-
-                default:
-                    ExecuteDisplay(value?.ToString() ?? "255", cfg);
-                    break;
-            }
-
-            cfg.Status[ConfigItemStatusType.Test] = "TEST_EXECUTION";
-            // value-only update, cfg may be an unsaved draft of the listed item
-            MessageExchange.Instance.Publish(new ConfigValueRawAndFinalUpdate(new ConfigValueOnlyItem(cfg)));
-        }
-
         public void ExecuteTestOff(OutputConfigItem cfg)
         {
             if (cfg?.Device?.Type == null) return;
