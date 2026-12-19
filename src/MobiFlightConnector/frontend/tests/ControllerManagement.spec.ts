@@ -933,6 +933,31 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Details explain how to free a port that is in use", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+    const details = controllerManagementPage.getDetailsSection()
+    const hint = "Another application is using"
+
+    await test.step("Explain the fix for a port in use", async () => {
+      await page.getByRole("link", { name: "Arduino Nano" }).click()
+      await expect(details.getByRole("definition")).toContainText([
+        "Another application is using the port. Close that application, then reconnect the controller.",
+      ])
+    })
+
+    await test.step("Show no hint for a controller that is not responding", async () => {
+      await page.getByRole("link", { name: "Arduino Uno" }).click()
+      await expect(
+        page.getByRole("heading", { name: "Arduino Uno" }),
+      ).toBeVisible()
+      await expect(details).not.toContainText(hint)
+    })
+  })
+
   test("Controller Management - List offers to update or install the firmware", async ({
     controllerManagementPage,
   }) => {

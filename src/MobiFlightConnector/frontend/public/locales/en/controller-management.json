@@ -46,6 +46,7 @@
       "VidPid": "VID / PID",
       "Enabled": "Enabled",
       "Status": "Status",
+      "BusyHint": "Another application is using the port. Close that application, then reconnect the controller.",
       "Devices": "Devices",
       "NotFound": "Controller not found",
       "NotFoundHint": "This controller has never been connected to MobiFlight.",

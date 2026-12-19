@@ -1,9 +1,11 @@
 import ConfirmationDialog from "@/components/ConfirmationDialog"
+import ConnectionStatusBadge from "@/components/controllers/ConnectionStatusBadge"
 import ControllerEnabledSwitch from "@/components/controllers/ControllerEnabledSwitch"
 import DeviceIcon from "@/components/icons/DeviceIcon"
 import FirmwareActionIcon from "@/components/icons/FirmwareActionIcon"
 import TwoStateIcon from "@/components/icons/TwoStateIcon"
 import ControllerIcon from "@/components/project/ControllerIcon"
+import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -187,7 +189,6 @@ const ControllerDetails = () => {
     (count, section) => count + section.devices.length,
     0,
   )
-  const status = t(`ControllerManagement.Status.${connectionStatus}`)
   const analogInputMaxValue = getAnalogInputMaxValue(controller.Serial)
 
   const controllerType = getControllerType(controller.Serial)
@@ -219,7 +220,7 @@ const ControllerDetails = () => {
           {
             label: t("ControllerManagement.Details.Firmware"),
             value: (
-              <span className="flex flex-row flex-wrap items-center gap-x-2">
+              <span className="flex flex-row flex-wrap items-center gap-x-2 leading-9">
                 {controller.Firmware.Current ?? "-"}
                 {controller.Firmware.UpdateAvailable ? (
                   <>
@@ -292,34 +293,49 @@ const ControllerDetails = () => {
       : []),
     {
       label: t("ControllerManagement.Details.Status"),
-      value: isConnected ? (
-        status
-      ) : (
-        // a controller that is not connected can be removed from the list
-        <span className="flex flex-row items-center gap-3">
-          {status}
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setIsRemoveDialogOpen(true)}
-          >
-            <IconTrash />
-            {t("Dialog.General.Remove")}
-          </Button>
-          <ConfirmationDialog
-            open={isRemoveDialogOpen}
-            onOpenChange={setIsRemoveDialogOpen}
-            title={t("ControllerManagement.Details.Remove.Title")}
-            description={t("ControllerManagement.Details.Remove.Description", {
-              name: controller.Name,
-            })}
-            keepEditingLabel={t("Dialog.General.Cancel")}
-            keepEditing={() => setIsRemoveDialogOpen(false)}
-            discardChangesLabel={t("Dialog.General.Remove")}
-            discardChanges={removeController}
-          />
-        </span>
-      ),
+      value:
+        connectionStatus === "Busy" ? (
+          <div className="flex flex-col items-start pb-2">
+            <span className="flex h-9 flex-row items-center">
+              <ConnectionStatusBadge controller={controller} />
+            </span>
+            <Alert role="status" className="p-3 text-xs break-normal">
+              {t("ControllerManagement.Details.BusyHint")}
+            </Alert>
+          </div>
+        ) : isConnected ? (
+          <span className="flex flex-row items-center">
+            <ConnectionStatusBadge controller={controller} />
+          </span>
+        ) : (
+          // a controller that is not connected can be removed from the list
+          <span className="flex flex-row items-center gap-3">
+            <ConnectionStatusBadge controller={controller} />
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setIsRemoveDialogOpen(true)}
+            >
+              <IconTrash />
+              {t("Dialog.General.Remove")}
+            </Button>
+            <ConfirmationDialog
+              open={isRemoveDialogOpen}
+              onOpenChange={setIsRemoveDialogOpen}
+              title={t("ControllerManagement.Details.Remove.Title")}
+              description={t(
+                "ControllerManagement.Details.Remove.Description",
+                {
+                  name: controller.Name,
+                },
+              )}
+              keepEditingLabel={t("Dialog.General.Cancel")}
+              keepEditing={() => setIsRemoveDialogOpen(false)}
+              discardChangesLabel={t("Dialog.General.Remove")}
+              discardChanges={removeController}
+            />
+          </span>
+        ),
     },
     {
       label: t("ControllerManagement.Details.Devices"),
@@ -348,7 +364,9 @@ const ControllerDetails = () => {
               <dl className="grid auto-rows-[minmax(2.25rem,auto)] grid-cols-[auto_1fr] items-center gap-x-6 text-sm">
                 {metaInfo.map(({ label, value }) => (
                   <Fragment key={label}>
-                    <dt className="text-muted-foreground">{label}</dt>
+                    <dt className="text-muted-foreground self-start leading-9">
+                      {label}
+                    </dt>
                     <dd className="break-all">{value}</dd>
                   </Fragment>
                 ))}
