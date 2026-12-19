@@ -59,6 +59,16 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
         }
 
         [TestMethod]
+        public void Handle_ShouldStopIgnoringPort_WhenControllerIsAPort()
+        {
+            // Act
+            handler.Handle(new CommandRemoveController { Serial = "PORT-COM5" });
+
+            // Assert
+            mockExecutionManager.Verify(m => m.SetSerialPortControllerEnabled("PORT-COM5", true), Times.Once);
+        }
+
+        [TestMethod]
         [DataRow(null)]
         [DataRow("")]
         public void Handle_ShouldKeepAllControllers_WhenSerialIsMissing(string serial)
