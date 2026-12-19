@@ -188,6 +188,8 @@ export type CommandMainMenuPayload = {
   options?: {
     project?: ProjectInfo
     filePath?: string
+    /** The controller to select in the classic controller settings ("extras.serials") */
+    serial?: string
   }
 }
 

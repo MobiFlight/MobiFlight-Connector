@@ -32,6 +32,10 @@
       "Busy": "In Verwendung",
       "NotResponding": "Reagiert nicht"
     },
+    "FirmwareAction": {
+      "Update": "Firmware-Update verfügbar",
+      "Install": "Keine MobiFlight-Firmware"
+    },
     "EnableController": "{{name}} aktivieren",
     "Details": {
       "Label": "Details",
@@ -41,6 +45,9 @@
       "Firmware": "Firmware",
       "FirmwareUpdateAvailable": "Update verfügbar: {{version}}",
       "FirmwareUpToDate": "Aktuell",
+      "FirmwareNotInstalled": "Nicht installiert",
+      "UpdateFirmware": "Firmware aktualisieren…",
+      "InstallFirmware": "Firmware installieren…",
       "VidPid": "VID / PID",
       "Enabled": "Aktiviert",
       "Status": "Status",

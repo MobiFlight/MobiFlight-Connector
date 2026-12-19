@@ -33,6 +33,23 @@ export const getConnectionStatus = (
   controller: Partial<Controller>,
 ): ConnectionStatus => controller.ConnectionStatus ?? "Detected"
 
+/** What the user can do about the firmware of a controller */
+export type FirmwareAction = "Update" | "Install"
+
+export const getFirmwareAction = (
+  controller: Partial<Controller>,
+): FirmwareAction | undefined => {
+  if (controller.Firmware?.UpdateAvailable) return "Update"
+  // a compatible board at a serial port that can be used once it has the MobiFlight firmware
+  if (
+    getControllerType(controller.Serial) === "SerialPort" &&
+    getConnectionStatus(controller) === "Detected" &&
+    controller.Enabled !== false
+  )
+    return "Install"
+  return undefined
+}
+
 // Output shift register pins are stored with this prefix, e.g. "Output 0|Output 3"
 const SHIFT_REGISTER_PIN_PREFIX = "Output"
 

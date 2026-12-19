@@ -2732,9 +2732,32 @@ namespace MobiFlight.UI
             }
         }
 
-        public void ShowControllersSettingsDialog()
+        /// <summary>
+        /// Opens the classic controller settings, with the controller of the given serial selected if it can be found (issue #1694).
+        /// </summary>
+        public void ShowControllersSettingsDialog(string serial = null)
         {
-            ShowSettingsDialog("mobiFlightTabPage", null, null, null);
+            ShowSettingsDialog("mobiFlightTabPage", FindControllerForSettingsDialog(serial), null, null);
+        }
+
+        /// <summary>
+        /// The classic settings select a controller by its port, like the "settings" action of a config.
+        /// Null if the controller is unknown or not connected, so the settings open without a selection.
+        /// </summary>
+        internal MobiFlightModuleInfo FindControllerForSettingsDialog(string serial)
+        {
+            // serial ports without MobiFlight firmware have no serial of their own, their serial names the port
+            if (SerialNumber.IsPortSerial(serial))
+            {
+                return new MobiFlightModuleInfo { Port = SerialNumber.GetPort(serial) };
+            }
+
+            if (SerialNumber.IsMobiFlightSerial(serial))
+            {
+                return execManager?.getMobiFlightModuleCache().GetModuleBySerial(serial)?.ToMobiFlightModuleInfo();
+            }
+
+            return null;
         }
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)

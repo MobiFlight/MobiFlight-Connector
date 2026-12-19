@@ -79,5 +79,11 @@ namespace MobiFlight.BrowserMessages.Incoming
 
         [JsonProperty("filePath")]
         public string FilePath { get; set; }
+
+        /// <summary>
+        /// The controller to select in the classic controller settings ("extras.serials")
+        /// </summary>
+        [JsonProperty("serial")]
+        public string Serial { get; set; }
     }
 }

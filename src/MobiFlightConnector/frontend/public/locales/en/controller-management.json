@@ -32,6 +32,10 @@
       "Busy": "In use",
       "NotResponding": "Not responding"
     },
+    "FirmwareAction": {
+      "Update": "Firmware update available",
+      "Install": "No MobiFlight firmware"
+    },
     "EnableController": "Enable {{name}}",
     "Details": {
       "Label": "Details",
@@ -41,6 +45,9 @@
       "Firmware": "Firmware",
       "FirmwareUpdateAvailable": "Update available: {{version}}",
       "FirmwareUpToDate": "Up to date",
+      "FirmwareNotInstalled": "Not installed",
+      "UpdateFirmware": "Update firmware…",
+      "InstallFirmware": "Install firmware…",
       "VidPid": "VID / PID",
       "Enabled": "Enabled",
       "Status": "Status",

@@ -892,6 +892,82 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Details open the classic settings to update or install the firmware", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandMainMenu")
+    const details = controllerManagementPage.getDetailsSection()
+    // the classic controller settings open with the controller selected
+    const lastSerial = async () => {
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      return command?.payload.action === "extras.serials"
+        ? command.payload.options?.serial
+        : undefined
+    }
+
+    await test.step("Update the firmware of a MobiFlight controller", async () => {
+      await controllerManagementPage.initWithOutputControllers()
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await details.getByRole("button", { name: "Update firmware…" }).click()
+      await expect.poll(lastSerial).toBe("SN-OVERHEAD")
+    })
+
+    await test.step("Install the firmware on a compatible board", async () => {
+      await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+      await page.getByRole("link", { name: "Arduino Mega 2560" }).click()
+      await expect(details.getByRole("definition")).toContainText([
+        "Not installed",
+      ])
+      await details.getByRole("button", { name: "Install firmware…" }).click()
+      await expect.poll(lastSerial).toBe("PORT-COM3")
+    })
+
+    await test.step("Offer no install for disabled or busy ports", async () => {
+      for (const name of ["Arduino Pro Micro", "Arduino Nano"]) {
+        await page.getByRole("link", { name }).click()
+        await expect(page.getByRole("heading", { name })).toBeVisible()
+        await expect(
+          details.getByRole("button", { name: "Install firmware…" }),
+        ).toHaveCount(0)
+      }
+    })
+  })
+
+  test("Controller Management - List shows a firmware status indicator when the firmware can be updated or installed", async ({
+    controllerManagementPage,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    const item = (name: string) =>
+      controllerManagementPage.getControllerItems().filter({ hasText: name })
+
+    await test.step("Show the indicator for a MobiFlight controller with a firmware update", async () => {
+      await controllerManagementPage.initWithOutputControllers()
+      await expect(item("Overhead Panel")).toContainText(
+        "Firmware update available",
+      )
+      await expect(item("Throttle")).not.toContainText(
+        "Firmware update available",
+      )
+    })
+
+    await test.step("Show the indicator for a compatible board without firmware", async () => {
+      await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+      await expect(item("Arduino Mega 2560")).toContainText(
+        "No MobiFlight firmware",
+      )
+    })
+
+    await test.step("Show no indicator for disabled or busy ports", async () => {
+      for (const name of ["Arduino Pro Micro", "Arduino Nano"]) {
+        await expect(item(name)).toBeVisible()
+        await expect(item(name)).not.toContainText("No MobiFlight firmware")
+      }
+    })
+  })
+
   test("Controller Management - Details show the USB vendor and product id", async ({
     controllerManagementPage,
     page,

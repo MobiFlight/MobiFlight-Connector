@@ -57,7 +57,7 @@ namespace MobiFlight.BrowserMessages.Incoming.Handler
                     break;
 
                 case CommandMainMenuAction.extras_serials:
-                    _mainForm.ShowControllersSettingsDialog();
+                    _mainForm.ShowControllersSettingsDialog(message.Options?.Serial);
                     break;
 
                 case CommandMainMenuAction.extras_settings:

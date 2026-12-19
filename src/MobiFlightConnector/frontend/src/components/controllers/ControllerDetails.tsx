@@ -1,6 +1,7 @@
 import ConfirmationDialog from "@/components/ConfirmationDialog"
 import ControllerEnabledSwitch from "@/components/controllers/ControllerEnabledSwitch"
 import DeviceIcon from "@/components/icons/DeviceIcon"
+import FirmwareActionIcon from "@/components/icons/FirmwareActionIcon"
 import TwoStateIcon from "@/components/icons/TwoStateIcon"
 import ControllerIcon from "@/components/project/ControllerIcon"
 import { Button } from "@/components/ui/button"
@@ -18,6 +19,7 @@ import {
   getAnalogInputMaxValue,
   getConnectionStatus,
   getControllerType,
+  getFirmwareAction,
   getShiftRegisterPins,
 } from "@/lib/controller"
 import { createDeviceTestItem, useDeviceTest } from "@/lib/hooks/useDeviceTest"
@@ -25,7 +27,7 @@ import { useInputEvents } from "@/lib/hooks/useInputEvents"
 import messageExchange from "@/lib/messageExchange"
 import { cn } from "@/lib/utils"
 import { useControllerStore } from "@/stores/controllerStore"
-import { CommandRemoveController } from "@/types/commands"
+import { CommandMainMenu, CommandRemoveController } from "@/types/commands"
 import { DeviceReference, OutputDeviceType } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
 import { OutputDeviceTypes } from "@/types/typesOptions"
@@ -137,6 +139,18 @@ const ControllerDetails = () => {
     closeDetails()
   }
 
+  // Temporary until the firmware is managed here (issue #1694)
+  const openClassicControllerSettings = () => {
+    if (!controller) return
+    messageExchange.publish({
+      key: "CommandMainMenu",
+      payload: {
+        action: "extras.serials",
+        options: { serial: controller.Serial },
+      },
+    } as CommandMainMenu)
+  }
+
   const header = (
     <CardHeader>
       <div className="flex flex-row items-start justify-between gap-4">
@@ -219,11 +233,23 @@ const ControllerDetails = () => {
               <span className="flex flex-row flex-wrap items-center gap-x-2">
                 {controller.Firmware.Current ?? "-"}
                 {controller.Firmware.UpdateAvailable ? (
-                  <span className="text-muted-foreground">
-                    {t("ControllerManagement.Details.FirmwareUpdateAvailable", {
-                      version: controller.Firmware.Latest,
-                    })}
-                  </span>
+                  <>
+                    <span className="text-muted-foreground">
+                      {t(
+                        "ControllerManagement.Details.FirmwareUpdateAvailable",
+                        { version: controller.Firmware.Latest },
+                      )}
+                    </span>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="ml-1"
+                      onClick={openClassicControllerSettings}
+                    >
+                      <FirmwareActionIcon action="Update" />
+                      {t("ControllerManagement.Details.UpdateFirmware")}
+                    </Button>
+                  </>
                 ) : (
                   <>
                     <IconCircleCheck
@@ -235,6 +261,26 @@ const ControllerDetails = () => {
                     </span>
                   </>
                 )}
+              </span>
+            ),
+          },
+        ]
+      : []),
+    ...(getFirmwareAction(controller) === "Install"
+      ? [
+          {
+            label: t("ControllerManagement.Details.Firmware"),
+            value: (
+              <span className="flex flex-row flex-wrap items-center gap-x-3">
+                {t("ControllerManagement.Details.FirmwareNotInstalled")}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={openClassicControllerSettings}
+                >
+                  <FirmwareActionIcon action="Install" />
+                  {t("ControllerManagement.Details.InstallFirmware")}
+                </Button>
               </span>
             ),
           },

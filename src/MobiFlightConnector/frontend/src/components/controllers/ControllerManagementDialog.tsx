@@ -3,6 +3,7 @@ import ControllerManagementFilter, {
 } from "@/components/controllers/ControllerManagementFilter"
 import ConnectionStatusBadge from "@/components/controllers/ConnectionStatusBadge"
 import ControllerEnabledSwitch from "@/components/controllers/ControllerEnabledSwitch"
+import FirmwareStatusIndicator from "@/components/controllers/FirmwareStatusIndicator"
 import ControllerSupportSwitches from "@/components/controllers/ControllerSupportSwitches"
 import ControllerIcon from "@/components/project/ControllerIcon"
 import { Button } from "@/components/ui/button"
@@ -122,13 +123,16 @@ const ControllerManagementDialog = () => {
                     />
                     {/* The link covers the whole row and the switch sits above it.
                       The details replace the history entry: they are a selection on this page */}
-                    <Link
-                      to={`/controllers/${encodeURIComponent(controller.Serial)}`}
-                      replace
-                      className="grow truncate font-semibold after:absolute after:inset-0"
-                    >
-                      {controller.Name}
-                    </Link>
+                    <span className="flex min-w-0 grow flex-row items-center gap-2">
+                      <Link
+                        to={`/controllers/${encodeURIComponent(controller.Serial)}`}
+                        replace
+                        className="truncate font-semibold after:absolute after:inset-0"
+                      >
+                        {controller.Name}
+                      </Link>
+                      <FirmwareStatusIndicator controller={controller} />
+                    </span>
                     <ConnectionStatusBadge controller={controller} />
                     {controller.Port && (
                       <span className="text-muted-foreground text-sm">
