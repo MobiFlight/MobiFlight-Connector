@@ -132,6 +132,13 @@ Instructions for building high-quality ReactJS applications with modern patterns
 - Ensure keyboard navigation works for all interactive elements
 - Provide alt text for images and descriptive text for icons
 
+### UI Rules
+- Terminology: say "HID controller", never "joystick", in UI texts, comments and tests. Code names such as `Joystick` stay. All terms are defined in `docs/controller-management/decisions.md` (D1).
+- Icons: every icon gets a tooltip, and icon-only buttons get a screen reader label.
+- Chips (`Badge`): use `variant="secondary"` like the existing chips, unless a different color or style has a definitive semantic.
+- Placement: save and confirm buttons sit in the footer, bottom right; Add sits in the toolbar above the list. All rules: `docs/controller-management/placement-rules.md`.
+- No pop-ups for validation or results: field errors go under the field, results go to the footer.
+
 ### Code Style
 - No semicolons (Prettier config)
 - Use double quotes for strings in JSX, single quotes in JS/TS
