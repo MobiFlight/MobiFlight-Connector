@@ -117,8 +117,6 @@ namespace MobiFlight.UI.Forms
 
             OnBeforeFirmwareUpdate?.Invoke(module, null);
 
-            MobiFlightFirmwareUpdater.ArduinoIdePath = arduinoIdePath;
-            
             var task = Task<bool>.Run(() => {
                 bool UpdateResult;
                 if (IsUpdate)

@@ -17,14 +17,6 @@ namespace MobiFlight
 
         private static async Task<bool> UpdateAsync(MobiFlightModule module, MobiFlightCache cache)
         {
-            var arduinoIdePath = Properties.Settings.Default.ArduinoIdePathDefault;
-            if (!MobiFlightFirmwareUpdater.IsValidArduinoIdePath(arduinoIdePath))
-            {
-                Log.Instance.log($"Cannot update the firmware of {module.Name} ({module.Port}): avrdude not found in {arduinoIdePath}.", LogSeverity.Error);
-                return false;
-            }
-            MobiFlightFirmwareUpdater.ArduinoIdePath = arduinoIdePath;
-
             // Flashing blocks, so it runs in the background. A flash that times out keeps running, as in the classic settings.
             var update = Task.Run(() => MobiFlightFirmwareUpdater.Update(module));
             var timeout = Task.Delay(module.Board.Connection.TimeoutForFirmwareUpdate);
