@@ -195,6 +195,10 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 - PO: "last resort - i dont really see where that would be a troubleshooting solution."
 - 2026-12-18.
 
+**D72 The board definition says whether the device configuration can be edited.** Some firmware has its device configuration built in, and that firmware rejects every uploaded configuration. A flag in the board definition, next to the one that says whether MobiFlight can install the firmware, turns editing off for such boards. Then "Edit device configuration" (D7) isn't offered, and nothing is uploaded. The firmware doesn't report it; the definition decides, like every other option (D4).
+- PO: "it has to be controlled via the definition json"
+- 2026-12-19.
+
 ## Firmware
 
 **D38 The firmware picker.** "Install firmware" always opens it. Three categories: **MobiFlight firmware**, **Partner products**, **Community products** (this also helps people discover community controllers). Microcontroller boards are shown with **pictures** and a small guide. If MobiFlight already knows the board type, the controller details show it right away.
