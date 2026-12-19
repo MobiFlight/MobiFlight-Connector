@@ -21,13 +21,14 @@ import {
   getControllerType,
   getFirmwareAction,
   getShiftRegisterPins,
+  openClassicControllerSettings,
 } from "@/lib/controller"
 import { createDeviceTestItem, useDeviceTest } from "@/lib/hooks/useDeviceTest"
 import { useInputEvents } from "@/lib/hooks/useInputEvents"
 import messageExchange from "@/lib/messageExchange"
 import { cn } from "@/lib/utils"
 import { useControllerStore } from "@/stores/controllerStore"
-import { CommandMainMenu, CommandRemoveController } from "@/types/commands"
+import { CommandRemoveController } from "@/types/commands"
 import { DeviceReference, OutputDeviceType } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
 import { OutputDeviceTypes } from "@/types/typesOptions"
@@ -139,18 +140,6 @@ const ControllerDetails = () => {
     closeDetails()
   }
 
-  // Temporary until the firmware is managed here (issue #1694)
-  const openClassicControllerSettings = () => {
-    if (!controller) return
-    messageExchange.publish({
-      key: "CommandMainMenu",
-      payload: {
-        action: "extras.serials",
-        options: { serial: controller.Serial },
-      },
-    } as CommandMainMenu)
-  }
-
   const header = (
     <CardHeader>
       <div className="flex flex-row items-start justify-between gap-4">
@@ -244,7 +233,9 @@ const ControllerDetails = () => {
                       variant="secondary"
                       size="sm"
                       className="ml-1"
-                      onClick={openClassicControllerSettings}
+                      onClick={() =>
+                        openClassicControllerSettings(controller.Serial)
+                      }
                     >
                       <FirmwareActionIcon action="Update" />
                       {t("ControllerManagement.Details.UpdateFirmware")}
@@ -271,12 +262,13 @@ const ControllerDetails = () => {
           {
             label: t("ControllerManagement.Details.Firmware"),
             value: (
-              <span className="flex flex-row flex-wrap items-center gap-x-3">
-                {t("ControllerManagement.Details.FirmwareNotInstalled")}
+              <span className="flex flex-row items-center">
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={openClassicControllerSettings}
+                  onClick={() =>
+                    openClassicControllerSettings(controller.Serial)
+                  }
                 >
                   <FirmwareActionIcon action="Install" />
                   {t("ControllerManagement.Details.InstallFirmware")}
@@ -411,7 +403,7 @@ const ControllerDetails = () => {
                                 // appears at once, fades out quickly
                                 inputState?.active
                                   ? "dark:border-cfginput dark:bg-cfginput/30 dark:ring-cfginput/50 border-teal-500 bg-teal-500/10 ring-3 ring-teal-500/5"
-                                  : "hover:bg-accent transition duration-500 ease-out motion-reduce:transition-none",
+                                  : "hover:bg-muted/40 transition duration-500 ease-out motion-reduce:transition-none",
                               )}
                               title={label}
                               data-active={inputState?.active || undefined}

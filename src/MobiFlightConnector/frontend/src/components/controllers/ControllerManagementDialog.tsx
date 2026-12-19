@@ -3,9 +3,10 @@ import ControllerManagementFilter, {
 } from "@/components/controllers/ControllerManagementFilter"
 import ConnectionStatusBadge from "@/components/controllers/ConnectionStatusBadge"
 import ControllerEnabledSwitch from "@/components/controllers/ControllerEnabledSwitch"
-import FirmwareStatusIndicator from "@/components/controllers/FirmwareStatusIndicator"
 import ControllerSupportSwitches from "@/components/controllers/ControllerSupportSwitches"
+import FirmwareActionIcon from "@/components/icons/FirmwareActionIcon"
 import ControllerIcon from "@/components/project/ControllerIcon"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -15,9 +16,13 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { getConnectionStatus, getControllerType } from "@/lib/controller"
+import {
+  getConnectionStatus,
+  getControllerType,
+  getFirmwareAction,
+  openClassicControllerSettings,
+} from "@/lib/controller"
 import { cn } from "@/lib/utils"
-import messageExchange from "@/lib/messageExchange"
 import { useControllerStore } from "@/stores/controllerStore"
 import { IconChevronLeft } from "@tabler/icons-react"
 import { useState } from "react"
@@ -33,13 +38,6 @@ const ControllerManagementDialog = () => {
   const details = useOutlet()
 
   // Temporary until all controller settings are migrated (issue #1694)
-  const openClassicControllerSettings = () => {
-    messageExchange.publish({
-      key: "CommandMainMenu",
-      payload: { action: "extras.serials" },
-    })
-  }
-
   const [activeType, setActiveType] = useState<ControllerTypeFilter>("all")
   const [searchText, setSearchText] = useState("")
 
@@ -77,7 +75,10 @@ const ControllerManagementDialog = () => {
             </div>
             <div className="flex flex-row items-start gap-6">
               <ControllerSupportSwitches />
-              <Button variant="outline" onClick={openClassicControllerSettings}>
+              <Button
+                variant="outline"
+                onClick={() => openClassicControllerSettings()}
+              >
                 {t("ControllerManagement.OpenClassicSettings")}
               </Button>
             </div>
@@ -105,50 +106,73 @@ const ControllerManagementDialog = () => {
                 className="flex flex-col gap-2 pr-3"
                 aria-label={t("ControllerManagement.List.Label")}
               >
-                {filteredControllers.map((controller) => (
-                  <li
-                    key={controller.Serial}
-                    aria-current={
-                      controller.Serial === selectedSerial ? "true" : undefined
-                    }
-                    className="border-border bg-card hover:bg-accent aria-[current=true]:bg-accent aria-[current=true]:border-primary relative flex flex-row items-center gap-4 rounded-md border p-3"
-                  >
-                    <ControllerIcon
-                      controller={controller}
-                      className={cn(
-                        "h-12 w-12",
-                        getConnectionStatus(controller) === "Disconnected" &&
-                          "opacity-60",
+                {filteredControllers.map((controller) => {
+                  const firmwareAction = getFirmwareAction(controller)
+                  const firmwareActionLabel =
+                    firmwareAction === "Update"
+                      ? t("ControllerManagement.Details.UpdateFirmware")
+                      : t("ControllerManagement.Details.InstallFirmware")
+                  return (
+                    <li
+                      key={controller.Serial}
+                      aria-current={
+                        controller.Serial === selectedSerial
+                          ? "true"
+                          : undefined
+                      }
+                      className="border-border bg-card hover:bg-muted/40 aria-[current=true]:bg-primary/10 aria-[current=true]:border-primary relative flex flex-row items-center gap-4 rounded-md border p-3"
+                    >
+                      <ControllerIcon
+                        controller={controller}
+                        className={cn(
+                          "h-12 w-12",
+                          getConnectionStatus(controller) === "Disconnected" &&
+                            "opacity-60",
+                        )}
+                      />
+                      <div className="flex min-w-0 grow flex-col gap-1">
+                        {/* The link covers the whole row and the quick actions sit above it.
+                          The details replace the history entry: they are a selection on this page */}
+                        <Link
+                          to={`/controllers/${encodeURIComponent(controller.Serial)}`}
+                          replace
+                          className="truncate font-semibold after:absolute after:inset-0"
+                        >
+                          {controller.Name}
+                        </Link>
+                        <div className="flex flex-row flex-wrap items-center gap-2">
+                          <ConnectionStatusBadge controller={controller} />
+                          <Badge variant="secondary">
+                            {t(
+                              `ControllerManagement.Type.${getControllerType(controller.Serial)}`,
+                            )}
+                          </Badge>
+                          {controller.Port && (
+                            <span className="text-muted-foreground text-sm">
+                              {controller.Port}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {firmwareAction && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="relative"
+                          onClick={() =>
+                            openClassicControllerSettings(controller.Serial)
+                          }
+                        >
+                          <FirmwareActionIcon action={firmwareAction} />
+                          {firmwareActionLabel}
+                        </Button>
                       )}
-                    />
-                    {/* The link covers the whole row and the switch sits above it.
-                      The details replace the history entry: they are a selection on this page */}
-                    <span className="flex min-w-0 grow flex-row items-center gap-2">
-                      <Link
-                        to={`/controllers/${encodeURIComponent(controller.Serial)}`}
-                        replace
-                        className="truncate font-semibold after:absolute after:inset-0"
-                      >
-                        {controller.Name}
-                      </Link>
-                      <FirmwareStatusIndicator controller={controller} />
-                    </span>
-                    <ConnectionStatusBadge controller={controller} />
-                    {controller.Port && (
-                      <span className="text-muted-foreground text-sm">
-                        {controller.Port}
-                      </span>
-                    )}
-                    <span className="text-muted-foreground text-sm">
-                      {t(
-                        `ControllerManagement.Type.${getControllerType(controller.Serial)}`,
-                      )}
-                    </span>
-                    <div className="relative flex w-10 justify-end">
-                      <ControllerEnabledSwitch controller={controller} />
-                    </div>
-                  </li>
-                ))}
+                      <div className="relative flex w-10 justify-end">
+                        <ControllerEnabledSwitch controller={controller} />
+                      </div>
+                    </li>
+                  )
+                })}
               </ul>
             </ScrollArea>
           )}

@@ -1,4 +1,6 @@
 import { ControllerType } from "@/types/config"
+import messageExchange from "@/lib/messageExchange"
+import { CommandMainMenu } from "@/types/commands"
 import { ConnectionStatus, Controller } from "@/types/controller"
 
 /**
@@ -49,6 +51,14 @@ export const getFirmwareAction = (
     return "Install"
   return undefined
 }
+
+// Temporary until the firmware is managed in the controller management (issue #1694)
+/** Opens the classic controller settings, with the controller selected if a serial is given */
+export const openClassicControllerSettings = (serial?: string) =>
+  messageExchange.publish({
+    key: "CommandMainMenu",
+    payload: { action: "extras.serials", options: { serial } },
+  } as CommandMainMenu)
 
 // Output shift register pins are stored with this prefix, e.g. "Output 0|Output 3"
 const SHIFT_REGISTER_PIN_PREFIX = "Output"
