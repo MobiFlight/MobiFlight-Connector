@@ -203,6 +203,14 @@ const ControllerDetails = () => {
           label: t("ControllerManagement.Details.Serial"),
           value: controller.Serial,
         },
+    ...(controller.VendorId && controller.ProductId
+      ? [
+          {
+            label: t("ControllerManagement.Details.VidPid"),
+            value: `${controller.VendorId} / ${controller.ProductId}`,
+          },
+        ]
+      : []),
     ...(controller.Firmware
       ? [
           {

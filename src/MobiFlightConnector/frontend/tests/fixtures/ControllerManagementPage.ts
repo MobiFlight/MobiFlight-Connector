@@ -148,6 +148,8 @@ export class ControllerManagementPage {
         ConnectionStatus: "Detected",
         Enabled: true,
         Firmware: { Current: "2.5.1", Latest: "3.1.4", UpdateAvailable: true },
+        VendorId: "2341",
+        ProductId: "0042",
         Devices: [
           { Name: "Beacon", Label: "Beacon", Type: "Output" },
           {
@@ -203,6 +205,8 @@ export class ControllerManagementPage {
         Serial: "JS-THROTTLE",
         ConnectionStatus: "Detected",
         Enabled: true,
+        VendorId: "06A3",
+        ProductId: "0C2D",
         Devices: [{ Name: "Gear LED", Label: "Gear LED", Type: "Output" }],
       },
     ]

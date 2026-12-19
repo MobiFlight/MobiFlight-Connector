@@ -892,6 +892,39 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Details show the USB vendor and product id", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithOutputControllers()
+    const details = controllerManagementPage.getDetailsSection()
+
+    await test.step("Show the ids of a MobiFlight controller", async () => {
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await expect(details.getByRole("term")).toContainText(["VID / PID"])
+      await expect(details.getByRole("definition")).toContainText([
+        "2341 / 0042",
+      ])
+    })
+
+    await test.step("Show the ids of an HID controller", async () => {
+      await page.getByRole("link", { name: "Throttle" }).click()
+      await expect(details.getByRole("definition")).toContainText([
+        "06A3 / 0C2D",
+      ])
+    })
+
+    await test.step("Show no ids when the controller has none, e.g. MIDI", async () => {
+      await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+      await page.getByRole("link", { name: "X-TOUCH MINI" }).click()
+      await expect(
+        page.getByRole("heading", { name: "X-TOUCH MINI" }),
+      ).toBeVisible()
+      await expect(details.getByRole("term")).not.toContainText(["VID / PID"])
+    })
+  })
+
   test("Controller Management - Details remove a disconnected controller after confirming", async ({
     controllerManagementPage,
     page,

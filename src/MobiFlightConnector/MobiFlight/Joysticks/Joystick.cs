@@ -99,11 +99,24 @@ namespace MobiFlight
             }
         }
 
+        /// <summary>
+        /// The USB vendor id, or 0 if unknown. Read once, like the device instance (issue 3677).
+        /// </summary>
+        public int UsbVendorId { get; }
+
+        /// <summary>
+        /// The USB product id, or 0 if unknown.
+        /// </summary>
+        public int UsbProductId { get; }
+
         public Joystick(SharpDX.DirectInput.Joystick joystick, JoystickDefinition definition)
         {
             this.DIJoystick = joystick;
             this.Definition = definition;
             this._deviceInstance = joystick?.Information;
+            // HID controllers without DirectInput, e.g. MOZA, are found by the vendor and product id of their definition
+            this.UsbVendorId = joystick?.Properties.VendorId ?? definition?.VendorId ?? 0;
+            this.UsbProductId = joystick?.Properties.ProductId ?? definition?.ProductId ?? 0;
         }
 
         protected virtual void EnumerateDevices()

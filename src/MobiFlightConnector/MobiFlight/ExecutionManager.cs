@@ -349,13 +349,16 @@ namespace MobiFlight
 
             mobiFlightCache.GetModules().ToList().ForEach(controller =>
             {
+                var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(controller.HardwareId);
                 connectedControllers.Add(new Controller()
                 {
                     Name = controller.Name,
                     Serial = controller.Serial,
                     Devices = controller.GetControllerDevices()
                                         .ToList(),
-                    Firmware = CreateFirmware(controller.ToMobiFlightModuleInfo())
+                    Firmware = CreateFirmware(controller.ToMobiFlightModuleInfo()),
+                    VendorId = vendorId,
+                    ProductId = productId
                 });
             });
 
@@ -367,7 +370,9 @@ namespace MobiFlight
                     Serial = controller.Serial,
                     Devices = controller.GetConnectedInputDevices()
                                         .Union(controller.GetAvailableOutputDevices())
-                                        .ToList()
+                                        .ToList(),
+                    VendorId = ToUsbIdHex(controller.UsbVendorId),
+                    ProductId = ToUsbIdHex(controller.UsbProductId)
                 });
             });
 
@@ -390,9 +395,9 @@ namespace MobiFlight
             });
 
             // Detected but not in use, e.g. disabled by the user or busy in another application
-            var excludedControllers = joystickManager.GetExcludedJoysticks().Select(js => (js.Name, js.Serial))
-                .Concat(midiBoardManager.GetExcludedMidiBoards().Select(mb => (mb.Name, mb.Serial)))
-                .Select(c => new Controller { Name = c.Name, Serial = c.Serial, ConnectionStatus = ConnectionStatus.Detected, Enabled = false })
+            var excludedControllers = joystickManager.GetExcludedJoysticks().Select(js => (js.Name, js.Serial, VendorId: ToUsbIdHex(js.UsbVendorId), ProductId: ToUsbIdHex(js.UsbProductId)))
+                .Concat(midiBoardManager.GetExcludedMidiBoards().Select(mb => (mb.Name, mb.Serial, VendorId: (string)null, ProductId: (string)null)))
+                .Select(c => new Controller { Name = c.Name, Serial = c.Serial, VendorId = c.VendorId, ProductId = c.ProductId, ConnectionStatus = ConnectionStatus.Detected, Enabled = false })
                 .ToList();
 
             // Serial ports without MobiFlight firmware, including ignored ports (issue #1694)
@@ -434,6 +439,14 @@ namespace MobiFlight
         }
 
         /// <summary>
+        /// The USB vendor or product id of an HID controller as hex, like the serial port monitor reports it, e.g. "2341". Null if unknown.
+        /// </summary>
+        internal static string ToUsbIdHex(int id)
+        {
+            return id > 0 ? id.ToString("X4") : null;
+        }
+
+        /// <summary>
         /// Creates the controller list entries for compatible boards without MobiFlight firmware, for ignored ports and for busy ports.
         /// They have no serial yet, so the port identifies them. An ignored port shows the name of the MobiFlight board
         /// that was disabled there, as long as the same kind of board is connected to it.
@@ -444,15 +457,21 @@ namespace MobiFlight
                 .Where(m => !m.HasMfFirmware()
                             // USB drives, e.g. a board in bootloader mode, have no COM port
                             && (m.Port?.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ?? false))
-                .Select(m => new Controller
+                .Select(m =>
                 {
-                    Name = IsLastSeenBoard(knownControllers, m)
-                        ? knownControllers[SerialNumber.CreatePortSerial(m.Port)].Name
-                        : m.Board?.Info?.FriendlyName ?? m.Name,
-                    Serial = SerialNumber.CreatePortSerial(m.Port),
-                    Port = m.Port,
-                    ConnectionStatus = m.ConnectionStatus,
-                    Enabled = m.Type != MobiFlightModule.TYPE_IGNORED
+                    var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(m.HardwareId);
+                    return new Controller
+                    {
+                        Name = IsLastSeenBoard(knownControllers, m)
+                            ? knownControllers[SerialNumber.CreatePortSerial(m.Port)].Name
+                            : m.Board?.Info?.FriendlyName ?? m.Name,
+                        Serial = SerialNumber.CreatePortSerial(m.Port),
+                        Port = m.Port,
+                        ConnectionStatus = m.ConnectionStatus,
+                        Enabled = m.Type != MobiFlightModule.TYPE_IGNORED,
+                        VendorId = vendorId,
+                        ProductId = productId
+                    };
                 })
                 .ToList();
         }

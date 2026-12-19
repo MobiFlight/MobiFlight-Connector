@@ -41,6 +41,7 @@
       "Firmware": "Firmware",
       "FirmwareUpdateAvailable": "Update verfügbar: {{version}}",
       "FirmwareUpToDate": "Aktuell",
+      "VidPid": "VID / PID",
       "Enabled": "Aktiviert",
       "Status": "Status",
       "Devices": "Geräte",
