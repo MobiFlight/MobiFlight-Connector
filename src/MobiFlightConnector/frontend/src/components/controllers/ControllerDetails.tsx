@@ -184,11 +184,6 @@ const ControllerDetails = () => {
 
   const connectionStatus = getConnectionStatus(controller)
   const deviceSections = toDeviceSections(controller.Devices ?? [])
-  // counts what is listed, so every pin of an output shift register counts
-  const deviceCount = deviceSections.reduce(
-    (count, section) => count + section.devices.length,
-    0,
-  )
   const analogInputMaxValue = getAnalogInputMaxValue(controller.Serial)
 
   const controllerType = getControllerType(controller.Serial)
@@ -205,7 +200,11 @@ const ControllerDetails = () => {
         }
       : {
           label: t("ControllerManagement.Details.Serial"),
-          value: controller.Serial,
+          value: (
+            <span className="block truncate" title={controller.Serial}>
+              {controller.Serial}
+            </span>
+          ),
         },
     ...(controller.VendorId && controller.ProductId
       ? [
@@ -337,10 +336,6 @@ const ControllerDetails = () => {
           </span>
         ),
     },
-    {
-      label: t("ControllerManagement.Details.Devices"),
-      value: deviceCount,
-    },
   ]
 
   return (
@@ -361,7 +356,7 @@ const ControllerDetails = () => {
                 controller={controller}
                 className="h-64 w-64 shrink-0 rounded-lg p-2 [&_img]:object-contain"
               />
-              <dl className="grid auto-rows-[minmax(2.25rem,auto)] grid-cols-[auto_1fr] items-center gap-x-6 text-sm">
+              <dl className="grid auto-rows-[minmax(2.25rem,auto)] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-6 text-sm">
                 {metaInfo.map(({ label, value }) => (
                   <Fragment key={label}>
                     <dt className="text-muted-foreground self-start leading-9">
@@ -373,136 +368,139 @@ const ControllerDetails = () => {
               </dl>
             </section>
 
-            <section
-              className="flex flex-col gap-4"
-              aria-labelledby="controller-devices-heading"
-            >
-              <h3
-                id="controller-devices-heading"
-                className="text-xl font-semibold"
+            {/* compatible controllers have no devices until they get the MobiFlight firmware */}
+            {controllerType !== "SerialPort" && (
+              <section
+                className="flex flex-col gap-4"
+                aria-labelledby="controller-devices-heading"
               >
-                {t("ControllerManagement.Details.Devices")}
-              </h3>
-              {connectionStatus === "Disconnected" ? (
-                <p className="text-muted-foreground">
-                  {t("ControllerManagement.Devices.Disconnected")}
-                </p>
-              ) : deviceSections.length === 0 ? (
-                <p className="text-muted-foreground">
-                  {t("ControllerManagement.Devices.Empty")}
-                </p>
-              ) : (
-                deviceSections.map(({ type, shiftRegister, devices }) => {
-                  const typeLabel = t(`Types.${type}`, { defaultValue: type })
-                  const sectionLabel = shiftRegister
-                    ? `${typeLabel} "${shiftRegister.Label || shiftRegister.Name}"`
-                    : typeLabel
-                  return (
-                    <div key={sectionLabel} className="flex flex-col gap-2">
-                      <h4 className="text-muted-foreground text-sm font-semibold">
-                        {`${sectionLabel} (${devices.length})`}
-                      </h4>
-                      <ul
-                        className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2"
-                        aria-label={sectionLabel}
-                      >
-                        {devices.map((device) => {
-                          const label = device.Label || device.Name
-                          const inputState = inputStates[device.Name]
-                          const isOutput = OutputDeviceTypes.includes(
-                            device.Type as OutputDeviceType,
-                          )
-                          const isTested = testedDevice === device.Name
-                          return (
-                            <li
-                              key={device.Name ?? device.Label}
-                              className={cn(
-                                "group/device border-border bg-card flex flex-col gap-2 rounded-md border px-3 py-2 text-sm",
-                                // appears at once, fades out quickly
-                                inputState?.active
-                                  ? "dark:border-cfginput dark:bg-cfginput/30 dark:ring-cfginput/50 border-teal-500 bg-teal-500/10 ring-3 ring-teal-500/5"
-                                  : "hover:bg-muted/40 transition duration-500 ease-out motion-reduce:transition-none",
-                              )}
-                              title={label}
-                              data-active={inputState?.active || undefined}
-                              data-testing={isTested || undefined}
-                            >
-                              <div className="flex flex-row items-center gap-2">
-                                <DeviceIcon
-                                  variant={device.Type as DeviceElementType}
-                                  className="h-5 w-5 shrink-0"
-                                />
-                                <span className="truncate">{label}</span>
-                                {inputState?.event && (
-                                  <span className="text-muted-foreground ml-auto shrink-0 text-xs">
-                                    {t(`InputEvent.${inputState.event}`, {
-                                      defaultValue: inputState.event,
-                                    })}
-                                  </span>
+                <h3
+                  id="controller-devices-heading"
+                  className="text-xl font-semibold"
+                >
+                  {t("ControllerManagement.Details.Devices")}
+                </h3>
+                {connectionStatus === "Disconnected" ? (
+                  <p className="text-muted-foreground">
+                    {t("ControllerManagement.Devices.Disconnected")}
+                  </p>
+                ) : deviceSections.length === 0 ? (
+                  <p className="text-muted-foreground">
+                    {t("ControllerManagement.Devices.Empty")}
+                  </p>
+                ) : (
+                  deviceSections.map(({ type, shiftRegister, devices }) => {
+                    const typeLabel = t(`Types.${type}`, { defaultValue: type })
+                    const sectionLabel = shiftRegister
+                      ? `${typeLabel} "${shiftRegister.Label || shiftRegister.Name}"`
+                      : typeLabel
+                    return (
+                      <div key={sectionLabel} className="flex flex-col gap-2">
+                        <h4 className="text-muted-foreground text-sm font-semibold">
+                          {`${sectionLabel} (${devices.length})`}
+                        </h4>
+                        <ul
+                          className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2"
+                          aria-label={sectionLabel}
+                        >
+                          {devices.map((device) => {
+                            const label = device.Label || device.Name
+                            const inputState = inputStates[device.Name]
+                            const isOutput = OutputDeviceTypes.includes(
+                              device.Type as OutputDeviceType,
+                            )
+                            const isTested = testedDevice === device.Name
+                            return (
+                              <li
+                                key={device.Name ?? device.Label}
+                                className={cn(
+                                  "group/device border-border bg-card flex flex-col gap-2 rounded-md border px-3 py-2 text-sm",
+                                  // appears at once, fades out quickly
+                                  inputState?.active
+                                    ? "dark:border-cfginput dark:bg-cfginput/30 dark:ring-cfginput/50 border-teal-500 bg-teal-500/10 ring-3 ring-teal-500/5"
+                                    : "hover:bg-muted/40 transition duration-500 ease-out motion-reduce:transition-none",
                                 )}
-                                {isOutput && (
-                                  <Button
-                                    variant="outline"
-                                    size="icon"
-                                    // always findable but quiet; a full button on hover, on keyboard focus
-                                    // and on touch screens
-                                    className={cn(
-                                      "group/test -my-1 ml-auto size-7 shrink-0 border-transparent bg-transparent [&_svg]:size-5",
-                                      "group-hover/device:border-input group-hover/device:bg-background",
-                                      "focus-visible:border-input focus-visible:bg-background",
-                                      "[@media(hover:none)]:border-input [@media(hover:none)]:bg-background",
-                                    )}
-                                    onClick={() =>
-                                      isTested
-                                        ? stopTest()
-                                        : startTest(
-                                            device.Name,
-                                            createDeviceTestItem(
-                                              controller,
-                                              device,
-                                              shiftRegister,
-                                            ),
-                                          )
-                                    }
-                                  >
-                                    <TwoStateIcon
-                                      state={isTested}
-                                      primaryIcon={IconFlask}
-                                      secondaryIcon={IconPlayerStopFilled}
-                                      primaryClassName="stroke-muted-foreground group-hover/device:stroke-sky-600 group-focus-visible/test:stroke-sky-600 [@media(hover:none)]:stroke-sky-600"
-                                      secondaryClassName="fill-red-700 stroke-red-700"
-                                    />
-                                    <span className="sr-only">
-                                      {isTested
-                                        ? t("Project.Execution.Test.Stop")
-                                        : t("Project.Execution.Test.Label")}
+                                title={label}
+                                data-active={inputState?.active || undefined}
+                                data-testing={isTested || undefined}
+                              >
+                                <div className="flex flex-row items-center gap-2">
+                                  <DeviceIcon
+                                    variant={device.Type as DeviceElementType}
+                                    className="h-5 w-5 shrink-0"
+                                  />
+                                  <span className="truncate">{label}</span>
+                                  {inputState?.event && (
+                                    <span className="text-muted-foreground ml-auto shrink-0 text-xs">
+                                      {t(`InputEvent.${inputState.event}`, {
+                                        defaultValue: inputState.event,
+                                      })}
                                     </span>
-                                  </Button>
+                                  )}
+                                  {isOutput && (
+                                    <Button
+                                      variant="outline"
+                                      size="icon"
+                                      // always findable but quiet; a full button on hover, on keyboard focus
+                                      // and on touch screens
+                                      className={cn(
+                                        "group/test -my-1 ml-auto size-7 shrink-0 border-transparent bg-transparent [&_svg]:size-5",
+                                        "group-hover/device:border-input group-hover/device:bg-background",
+                                        "focus-visible:border-input focus-visible:bg-background",
+                                        "[@media(hover:none)]:border-input [@media(hover:none)]:bg-background",
+                                      )}
+                                      onClick={() =>
+                                        isTested
+                                          ? stopTest()
+                                          : startTest(
+                                              device.Name,
+                                              createDeviceTestItem(
+                                                controller,
+                                                device,
+                                                shiftRegister,
+                                              ),
+                                            )
+                                      }
+                                    >
+                                      <TwoStateIcon
+                                        state={isTested}
+                                        primaryIcon={IconFlask}
+                                        secondaryIcon={IconPlayerStopFilled}
+                                        primaryClassName="stroke-muted-foreground group-hover/device:stroke-sky-600 group-focus-visible/test:stroke-sky-600 [@media(hover:none)]:stroke-sky-600"
+                                        secondaryClassName="fill-red-700 stroke-red-700"
+                                      />
+                                      <span className="sr-only">
+                                        {isTested
+                                          ? t("Project.Execution.Test.Stop")
+                                          : t("Project.Execution.Test.Label")}
+                                      </span>
+                                    </Button>
+                                  )}
+                                </div>
+                                {device.Type === "AnalogInput" && (
+                                  <Progress
+                                    // the backend sends no position before the first move, so it starts in the middle
+                                    value={
+                                      inputState
+                                        ? (inputState.value /
+                                            analogInputMaxValue) *
+                                          100
+                                        : 50
+                                    }
+                                    className="h-1.5"
+                                    aria-label={label}
+                                  />
                                 )}
-                              </div>
-                              {device.Type === "AnalogInput" && (
-                                <Progress
-                                  // the backend sends no position before the first move, so it starts in the middle
-                                  value={
-                                    inputState
-                                      ? (inputState.value /
-                                          analogInputMaxValue) *
-                                        100
-                                      : 50
-                                  }
-                                  className="h-1.5"
-                                  aria-label={label}
-                                />
-                              )}
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    </div>
-                  )
-                })
-              )}
-            </section>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      </div>
+                    )
+                  })
+                )}
+              </section>
+            )}
           </div>
         </ScrollArea>
       </CardContent>

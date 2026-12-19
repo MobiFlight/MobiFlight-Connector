@@ -390,15 +390,15 @@ test.describe("Controller Management", () => {
         "Serial",
         "Enabled",
         "Status",
-        "Devices",
       ])
       await expect(details.getByRole("definition")).toHaveText([
         "HID controller",
         "JS-87654321",
         "",
         "Detected",
-        "7",
       ])
+      // long serials are cut off, the tooltip shows the whole serial
+      await expect(details.getByTitle("JS-87654321")).toHaveText("JS-87654321")
       await expect(
         details.getByRole("switch", { name: "Enable Bravo Throttle Quadrant" }),
       ).toBeChecked()
@@ -476,19 +476,6 @@ test.describe("Controller Management", () => {
         "Output 5",
         "Output 6",
         "Output 7",
-      ])
-    })
-
-    await test.step("Count every pin as a device", async () => {
-      await expect(
-        controllerManagementPage.getDetailsSection().getByRole("definition"),
-      ).toHaveText([
-        "MobiFlight",
-        "SN-ANNUNCIATOR",
-        "3.1.4Up to date",
-        "",
-        "Detected",
-        "25",
       ])
     })
   })
@@ -1103,15 +1090,17 @@ test.describe("Controller Management", () => {
       "Port",
       "Enabled",
       "Status",
-      "Devices",
     ])
     await expect(details.getByRole("definition")).toHaveText([
       "Compatible controller",
       "COM7",
       "",
       "Detected",
-      "0",
     ])
+    // compatible controllers have no devices until they get the MobiFlight firmware
+    await expect(details.getByRole("heading", { name: "Devices" })).toHaveCount(
+      0,
+    )
   })
 
   test("Controller Management - Details of an unknown controller show a hint", async ({
