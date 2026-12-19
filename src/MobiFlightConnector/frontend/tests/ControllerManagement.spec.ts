@@ -886,7 +886,7 @@ test.describe("Controller Management", () => {
     const { mobiFlightPage } = controllerManagementPage
     await controllerManagementPage.gotoPage()
     await mobiFlightPage.trackCommand("CommandMainMenu")
-    await mobiFlightPage.trackCommand("CommandUpdateFirmware")
+    await mobiFlightPage.trackCommand("CommandControllerAction")
     const details = controllerManagementPage.getDetailsSection()
     // the classic controller settings open with the controller selected
     const lastSerial = async () => {
@@ -897,8 +897,9 @@ test.describe("Controller Management", () => {
     }
     const lastUpdatedSerial = async () => {
       const command = (await mobiFlightPage.getTrackedCommands())?.pop()
-      return command?.key === "CommandUpdateFirmware"
-        ? command.payload.Serial
+      return command?.key === "CommandControllerAction" &&
+        command.payload.action === "updateFirmware"
+        ? command.payload.serial
         : undefined
     }
 
@@ -958,7 +959,7 @@ test.describe("Controller Management", () => {
     const { mobiFlightPage } = controllerManagementPage
     await controllerManagementPage.gotoPage()
     await mobiFlightPage.trackCommand("CommandMainMenu")
-    await mobiFlightPage.trackCommand("CommandUpdateFirmware")
+    await mobiFlightPage.trackCommand("CommandControllerAction")
     const item = (name: string) =>
       controllerManagementPage.getControllerItems().filter({ hasText: name })
     // the classic controller settings open with the controller selected
@@ -970,8 +971,9 @@ test.describe("Controller Management", () => {
     }
     const lastUpdatedSerial = async () => {
       const command = (await mobiFlightPage.getTrackedCommands())?.pop()
-      return command?.key === "CommandUpdateFirmware"
-        ? command.payload.Serial
+      return command?.key === "CommandControllerAction" &&
+        command.payload.action === "updateFirmware"
+        ? command.payload.serial
         : undefined
     }
 
@@ -1010,7 +1012,7 @@ test.describe("Controller Management", () => {
   }) => {
     const { mobiFlightPage } = controllerManagementPage
     await controllerManagementPage.gotoPage()
-    await mobiFlightPage.trackCommand("CommandUpdateFirmware")
+    await mobiFlightPage.trackCommand("CommandControllerAction")
     const item = controllerManagementPage
       .getControllerItems()
       .filter({ hasText: "Overhead Panel" })
@@ -1052,8 +1054,11 @@ test.describe("Controller Management", () => {
       await item.getByRole("button", { name: "Try again" }).click()
       const commands = await mobiFlightPage.getTrackedCommands()
       const command = commands?.pop()
-      expect(command?.key).toBe("CommandUpdateFirmware")
-      expect(command?.payload).toEqual({ Serial: "SN-OVERHEAD" })
+      expect(command?.key).toBe("CommandControllerAction")
+      expect(command?.payload).toEqual({
+        action: "updateFirmware",
+        serial: "SN-OVERHEAD",
+      })
     })
   })
 
@@ -1062,7 +1067,7 @@ test.describe("Controller Management", () => {
   }) => {
     const { mobiFlightPage } = controllerManagementPage
     await controllerManagementPage.gotoDetailsPage("SN-OVERHEAD")
-    await mobiFlightPage.trackCommand("CommandUpdateFirmware")
+    await mobiFlightPage.trackCommand("CommandControllerAction")
     const details = controllerManagementPage.getDetailsSection()
 
     await test.step("Show the progress instead of the update button", async () => {
@@ -1093,8 +1098,11 @@ test.describe("Controller Management", () => {
       await details.getByRole("button", { name: "Try again" }).click()
       const commands = await mobiFlightPage.getTrackedCommands()
       const command = commands?.pop()
-      expect(command?.key).toBe("CommandUpdateFirmware")
-      expect(command?.payload).toEqual({ Serial: "SN-OVERHEAD" })
+      expect(command?.key).toBe("CommandControllerAction")
+      expect(command?.payload).toEqual({
+        action: "updateFirmware",
+        serial: "SN-OVERHEAD",
+      })
     })
   })
 

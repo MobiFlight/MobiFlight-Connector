@@ -14,10 +14,10 @@ using System.Threading.Tasks;
 namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
 {
     [TestClass]
-    public class CommandUpdateFirmwareHandlerTests
+    public class CommandControllerActionHandlerTests
     {
         private Mock<ExecutionManager> mockExecutionManager;
-        private CommandUpdateFirmwareHandler handler;
+        private CommandControllerActionHandler handler;
 
         [TestInitialize]
         public void Setup()
@@ -30,7 +30,7 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
                 new Mock<ProSimCacheInterface>().Object);
             mockExecutionManager.Setup(m => m.UpdateFirmwareAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
 
-            handler = new CommandUpdateFirmwareHandler(() => mockExecutionManager.Object);
+            handler = new CommandControllerActionHandler(() => mockExecutionManager.Object);
         }
 
         [TestCleanup]
@@ -43,10 +43,10 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
         #region Update firmware
 
         [TestMethod]
-        public async Task HandleAsync_ShouldUpdateTheFirmware_WhenASerialIsGiven()
+        public async Task HandleAsync_ShouldUpdateTheFirmware_WhenTheActionIsUpdateFirmware()
         {
             // Act
-            await handler.HandleAsync(new CommandUpdateFirmware { Serial = "SN-1" });
+            await handler.HandleAsync(new CommandControllerAction { Action = CommandControllerActionType.updateFirmware, Serial = "SN-1" });
 
             // Assert
             mockExecutionManager.Verify(m => m.UpdateFirmwareAsync("SN-1"), Times.Once);
@@ -58,7 +58,7 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
         public async Task HandleAsync_ShouldDoNothing_WhenTheSerialIsMissing(string serial)
         {
             // Act
-            await handler.HandleAsync(new CommandUpdateFirmware { Serial = serial });
+            await handler.HandleAsync(new CommandControllerAction { Action = CommandControllerActionType.updateFirmware, Serial = serial });
 
             // Assert
             mockExecutionManager.Verify(m => m.UpdateFirmwareAsync(It.IsAny<string>()), Times.Never);
@@ -71,7 +71,7 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
             mockExecutionManager.Setup(m => m.UpdateFirmwareAsync("SN-1")).ThrowsAsync(new InvalidOperationException("port gone"));
 
             // Act
-            await handler.HandleAsync(new CommandUpdateFirmware { Serial = "SN-1" });
+            await handler.HandleAsync(new CommandControllerAction { Action = CommandControllerActionType.updateFirmware, Serial = "SN-1" });
 
             // Assert
             mockExecutionManager.Verify(m => m.UpdateFirmwareAsync("SN-1"), Times.Once);

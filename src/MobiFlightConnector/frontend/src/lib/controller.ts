@@ -1,6 +1,6 @@
 import { ControllerType } from "@/types/config"
 import messageExchange from "@/lib/messageExchange"
-import { CommandMainMenu, CommandUpdateFirmware } from "@/types/commands"
+import { CommandControllerAction, CommandMainMenu } from "@/types/commands"
 import { ConnectionStatus, Controller } from "@/types/controller"
 
 /**
@@ -55,9 +55,9 @@ export const getFirmwareAction = (
 /** Starts a firmware job that updates the controller to the latest firmware */
 export const updateFirmware = (serial: string) =>
   messageExchange.publish({
-    key: "CommandUpdateFirmware",
-    payload: { Serial: serial },
-  } as CommandUpdateFirmware)
+    key: "CommandControllerAction",
+    payload: { action: "updateFirmware", serial },
+  } as CommandControllerAction)
 
 // Temporary until the firmware is managed in the controller management (issue #1694)
 /** Opens the classic controller settings, with the controller selected if a serial is given */
