@@ -379,6 +379,12 @@
       "Description": "{{controllerName}} used in this profile requires manual binding to make your project work correctly.",
       "Action": "Bind controllers"
     },
+    "FirmwareUpdateAvailable": {
+      "Title_one": "Firmware update for {{count}} controller",
+      "Title_other": "Firmware update for {{count}} controllers",
+      "Description": "Newer firmware is available.",
+      "Action": "Show controllers"
+    },
     "SimConnectionLost": {
       "Title": "Connection Lost",
       "Description": "The connection to {{simType}} was lost."

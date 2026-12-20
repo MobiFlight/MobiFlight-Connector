@@ -83,7 +83,6 @@ test("HubHop update notification can be dismissed by clicking it", async ({
   await hubhopToast.click()
 
   await expect(hubhopToast).not.toBeVisible()
-
 })
 
 test.describe("Generic Notifications tests", () => {
@@ -154,6 +153,41 @@ test.describe("Generic Notifications tests", () => {
     })
 
     await expect(toastFileExtensionMigration).toBeVisible()
+  })
+
+  test("Firmware update notification leads to the controller management", async ({
+    configListPage,
+    page,
+  }) => {
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+
+    const toastFirmwareUpdate = page.getByTestId(
+      "toast-firmware-update-available",
+    )
+    await configListPage.mobiFlightPage.publishMessage({
+      key: "Notification",
+      payload: { Event: "FirmwareUpdateAvailable", Context: { Count: "3" } },
+    })
+    await expect(toastFirmwareUpdate).toContainText(
+      "Firmware update for 3 controllers",
+    )
+
+    // a board plugged in later replaces the notification with the new count
+    await configListPage.mobiFlightPage.publishMessage({
+      key: "Notification",
+      payload: { Event: "FirmwareUpdateAvailable", Context: { Count: "1" } },
+    })
+    await expect(toastFirmwareUpdate).toHaveCount(1)
+    await expect(toastFirmwareUpdate).toContainText(
+      "Firmware update for 1 controller",
+    )
+
+    await toastFirmwareUpdate
+      .getByRole("button", { name: "Show controllers" })
+      .click()
+    await expect(page).toHaveURL(/\/controllers$/)
+    await expect(toastFirmwareUpdate).not.toBeVisible()
   })
 
   test("Confirm Sim Connection Lost Notification shows correctly", async ({

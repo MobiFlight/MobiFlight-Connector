@@ -6,10 +6,12 @@ import { CommandMainMenu } from "@/types/commands"
 import HubHopUpdateToast from "./HubHopUpdateToast"
 import { useTranslation } from "react-i18next"
 import { getConfigListHistoryTranslationKey } from "@/lib/configListHistory"
+import { useNavigate } from "react-router"
 
 export const ToastNotificationHandler = () => {
   const { publish } = messageExchange
   const { t } = useTranslation()
+  const navigate = useNavigate()
 
   useAppMessage("Notification", (message) => {
     const notification = message.payload as Notification
@@ -48,6 +50,22 @@ export const ToastNotificationHandler = () => {
               } as CommandMainMenu)
             },
           },
+        })
+        break
+      }
+
+      case "FirmwareUpdateAvailable": {
+        const count = Number(notification.Context?.Count ?? 0)
+        toast({
+          id: "firmware-update-available",
+          title: t("Notifications.FirmwareUpdateAvailable.Title", { count }),
+          description: t("Notifications.FirmwareUpdateAvailable.Description"),
+          button: {
+            label: t("Notifications.FirmwareUpdateAvailable.Action"),
+            onClick: () => navigate("/controllers"),
+          },
+          // stays until the user closes it; a newer count replaces it
+          options: { id: "firmware-update-available", duration: Infinity },
         })
         break
       }
@@ -114,8 +132,8 @@ export const ToastNotificationHandler = () => {
 
         const action = actionType
           ? t(getConfigListHistoryTranslationKey(actionType), {
-            defaultValue: actionType,
-          })
+              defaultValue: actionType,
+            })
           : t("Notifications.ConfigListUndoFailed.UnknownAction")
 
         toast({
@@ -157,7 +175,7 @@ export const ToastNotificationHandler = () => {
         },
         // The toast uses onCancel to enable the built-in click-to-dismiss behavior.
         // No cancellation action is needed here; the toast wrapper handles dismissal.
-        onCancel: () => { },
+        onCancel: () => {},
       })
     }
 

@@ -150,6 +150,7 @@ export interface Notification {
   Event:
     | "ControllerAutoBindSuccessful"
     | "ControllerManualBindRequired"
+    | "FirmwareUpdateAvailable"
     | "ProjectFileExtensionMigrated"
     | "SimConnectionLost"
     | "SimStopped"

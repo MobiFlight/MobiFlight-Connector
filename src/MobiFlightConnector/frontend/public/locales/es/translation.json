@@ -385,6 +385,12 @@
       "Description": "{{controllerName}} usado en este perfil requiere una vinculación manual para que tu proyecto funcione correctamente.",
       "Action": "Vincular controladores"
     },
+    "FirmwareUpdateAvailable": {
+      "Title_one": "Actualización de firmware para {{count}} controlador",
+      "Title_other": "Actualización de firmware para {{count}} controladores",
+      "Description": "Hay firmware más reciente disponible.",
+      "Action": "Mostrar controladores"
+    },
     "SimConnectionLost": {
       "Title": "Conexión perdida",
       "Description": "Se perdió la conexión con {{simType}}."

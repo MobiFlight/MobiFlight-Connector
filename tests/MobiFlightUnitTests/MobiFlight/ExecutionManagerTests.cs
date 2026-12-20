@@ -3600,6 +3600,25 @@ namespace MobiFlight.Tests
             Assert.AreEqual(expectedUpdateAvailable, firmware.UpdateAvailable);
         }
 
+        [TestMethod]
+        public void CountFirmwareUpdates_ShouldCountOnlyTheBoardsWithAnUpdate()
+        {
+            // Arrange
+            var board = new Board { Info = new Info { LatestFirmwareVersion = "3.1.4", CanInstallFirmware = true } };
+            List<MobiFlightModuleInfo> modules =
+            [
+                new() { Version = "2.5.0", Board = board },
+                new() { Version = "3.1.4", Board = board },
+                new() { Version = "3.0.0", Board = board },
+            ];
+
+            // Act
+            var count = ExecutionManager.CountFirmwareUpdates(modules);
+
+            // Assert
+            Assert.AreEqual(2, count);
+        }
+
         #endregion
     }
 }

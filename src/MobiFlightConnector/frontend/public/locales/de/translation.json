@@ -385,6 +385,12 @@
       "Description": "{{controllerName}} wird in diesem Profil verwendet und erfordert eine manuelle Zuordnung, damit Dein Projekt korrekt funktioniert.",
       "Action": "Controller zuordnen"
     },
+    "FirmwareUpdateAvailable": {
+      "Title_one": "Firmware-Update für {{count}} Controller",
+      "Title_other": "Firmware-Update für {{count}} Controller",
+      "Description": "Neuere Firmware ist verfügbar.",
+      "Action": "Controller anzeigen"
+    },
     "SimConnectionLost": {
       "Title": "Verbindung verloren",
       "Description": "Die Verbindung zu {{simType}} ist abgebrochen."

@@ -632,6 +632,14 @@ namespace MobiFlight
         }
 
         /// <summary>
+        /// How many of the boards have a firmware update available, by the same rule as the controller list.
+        /// </summary>
+        internal static int CountFirmwareUpdates(IEnumerable<MobiFlightModuleInfo> modules)
+        {
+            return modules.Count(m => CreateFirmware(m).UpdateAvailable);
+        }
+
+        /// <summary>
         /// The USB vendor or product id of an HID controller as hex, like the serial port monitor reports it, e.g. "2341". Null if unknown.
         /// </summary>
         internal static string ToUsbIdHex(int id)
