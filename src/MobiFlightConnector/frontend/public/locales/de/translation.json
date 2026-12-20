@@ -386,9 +386,9 @@
       "Action": "Controller zuordnen"
     },
     "FirmwareUpdateAvailable": {
-      "Title_one": "Firmware-Update für {{count}} Controller",
-      "Title_other": "Firmware-Update für {{count}} Controller",
-      "Description": "Neuere Firmware ist verfügbar.",
+      "Title": "Neue Firmware verfügbar!",
+      "Description_one": "Einer deiner Controller kann aktualisiert werden.",
+      "Description_other": "{{count}} deiner Controller können aktualisiert werden.",
       "Action": "Controller anzeigen"
     },
     "SimConnectionLost": {

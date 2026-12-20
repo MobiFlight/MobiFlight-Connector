@@ -386,9 +386,9 @@
       "Action": "Vincular controladores"
     },
     "FirmwareUpdateAvailable": {
-      "Title_one": "Actualización de firmware para {{count}} controlador",
-      "Title_other": "Actualización de firmware para {{count}} controladores",
-      "Description": "Hay firmware más reciente disponible.",
+      "Title": "¡Hay firmware nuevo disponible!",
+      "Description_one": "Uno de tus controladores se puede actualizar.",
+      "Description_other": "{{count}} de tus controladores se pueden actualizar.",
       "Action": "Mostrar controladores"
     },
     "SimConnectionLost": {

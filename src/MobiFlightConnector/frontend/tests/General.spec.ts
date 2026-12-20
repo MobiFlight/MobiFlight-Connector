@@ -170,7 +170,7 @@ test.describe("Generic Notifications tests", () => {
       payload: { Event: "FirmwareUpdateAvailable", Context: { Count: "3" } },
     })
     await expect(toastFirmwareUpdate).toContainText(
-      "Firmware update for 3 controllers",
+      "3 of your controllers can be updated.",
     )
 
     // a board plugged in later replaces the notification with the new count
@@ -180,7 +180,7 @@ test.describe("Generic Notifications tests", () => {
     })
     await expect(toastFirmwareUpdate).toHaveCount(1)
     await expect(toastFirmwareUpdate).toContainText(
-      "Firmware update for 1 controller",
+      "One of your controllers can be updated.",
     )
 
     await toastFirmwareUpdate

@@ -58,8 +58,10 @@ export const ToastNotificationHandler = () => {
         const count = Number(notification.Context?.Count ?? 0)
         toast({
           id: "firmware-update-available",
-          title: t("Notifications.FirmwareUpdateAvailable.Title", { count }),
-          description: t("Notifications.FirmwareUpdateAvailable.Description"),
+          title: t("Notifications.FirmwareUpdateAvailable.Title"),
+          description: t("Notifications.FirmwareUpdateAvailable.Description", {
+            count,
+          }),
           button: {
             label: t("Notifications.FirmwareUpdateAvailable.Action"),
             onClick: () => navigate("/controllers"),

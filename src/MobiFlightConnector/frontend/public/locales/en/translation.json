@@ -380,9 +380,9 @@
       "Action": "Bind controllers"
     },
     "FirmwareUpdateAvailable": {
-      "Title_one": "Firmware update for {{count}} controller",
-      "Title_other": "Firmware update for {{count}} controllers",
-      "Description": "Newer firmware is available.",
+      "Title": "New firmware is available!",
+      "Description_one": "One of your controllers can be updated.",
+      "Description_other": "{{count}} of your controllers can be updated.",
       "Action": "Show controllers"
     },
     "SimConnectionLost": {
