@@ -126,11 +126,10 @@ const InstallFirmwareDrawer = () => {
     <OptionCard
       key={option.MobiFlightType}
       value={option.MobiFlightType}
-      title={option.FriendlyName}
+      title={option.MobiFlightType}
       description={
         <>
-          {option.PartnerLevel === "Core" &&
-            t("ControllerManagement.Install.Firmware.MobiFlight")}
+          {option.FriendlyName}
           <Badge variant="secondary">{option.Version}</Badge>
         </>
       }
@@ -315,6 +314,7 @@ const InstallFirmwareDrawer = () => {
                 ? t(
                     "ControllerManagement.Install.Summary.WithDeviceConfiguration",
                     {
+                      firmware: firmware.MobiFlightType,
                       version: firmware.Version,
                       name: firmware.FriendlyName,
                       port: controller?.Port,
@@ -322,6 +322,7 @@ const InstallFirmwareDrawer = () => {
                     },
                   )
                 : t("ControllerManagement.Install.Summary.Firmware", {
+                    firmware: firmware.MobiFlightType,
                     version: firmware.Version,
                     name: firmware.FriendlyName,
                     port: controller?.Port,

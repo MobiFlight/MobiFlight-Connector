@@ -126,8 +126,8 @@
         "More": "Más configuraciones ({{number}})"
       },
       "Summary": {
-        "Firmware": "Instala el firmware de MobiFlight {{version}} en {{name}} ({{port}})",
-        "WithDeviceConfiguration": "Instala el firmware de MobiFlight {{version}} en {{name}} ({{port}}) y después carga la configuración de dispositivos «{{deviceConfig}}»"
+        "Firmware": "Instala {{firmware}} {{version}} en {{name}} ({{port}})",
+        "WithDeviceConfiguration": "Instala {{firmware}} {{version}} en {{name}} ({{port}}) y después carga la configuración de dispositivos «{{deviceConfig}}»"
       },
       "Install": "Instalar"
     },

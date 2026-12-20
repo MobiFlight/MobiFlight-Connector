@@ -1034,7 +1034,7 @@ test.describe("Controller Management", () => {
       // only MobiFlight firmware fits, so there's nothing to switch between
       await expect(drawer.getByRole("tablist")).toHaveCount(0)
       await expect(drawer).toContainText(
-        "Installs MobiFlight firmware 3.1.4 on the Arduino Mega 2560 at COM3",
+        "Installs MobiFlight Mega 3.1.4 on the Arduino Mega 2560 at COM3",
       )
     })
 
@@ -1076,10 +1076,10 @@ test.describe("Controller Management", () => {
         .click()
       await expect(drawer.getByRole("radio", { checked: true })).toHaveCount(0)
       await expect(installButton).toBeDisabled()
-      await drawer.getByRole("radio", { name: /Arduino Nano/ }).click()
+      await drawer.getByRole("radio", { name: /MobiFlight Nano/ }).click()
       await expect(installButton).toBeEnabled()
       await expect(drawer).toContainText(
-        "Installs MobiFlight firmware 3.1.4 on the Arduino Nano at COM3",
+        "Installs MobiFlight Nano 3.1.4 on the Arduino Nano at COM3",
       )
     })
   })
@@ -1149,7 +1149,7 @@ test.describe("Controller Management", () => {
       ])
       await drawer.getByRole("radio", { name: /CoreFlightTech FCU/ }).click()
       await expect(drawer).toContainText(
-        "Installs MobiFlight firmware 9.0.0 on the CoreFlightTech FCU at COM3",
+        "Installs CoreFlightTech FCU 9.0.0 on the CoreFlightTech FCU at COM3",
       )
     })
 
@@ -1159,7 +1159,7 @@ test.describe("Controller Management", () => {
         "Controllers built and shared by the community.",
       )
       await drawer
-        .getByRole("radio", { name: /Mobiflight GenericI2C Mega/ })
+        .getByRole("radio", { name: /MobiFlight GenericI2C Mega/ })
         .click()
     })
 
@@ -1233,12 +1233,12 @@ test.describe("Controller Management", () => {
       .click()
 
     await test.step("Ask nothing about the device configuration when the firmware ships none", async () => {
-      await drawer.getByRole("radio", { name: /Arduino Nano/ }).click()
+      await drawer.getByRole("radio", { name: /MobiFlight Nano/ }).click()
       await expect(deviceConfigurationSection).toHaveCount(0)
     })
 
     await test.step("List the featured configurations after Build your own", async () => {
-      await drawer.getByRole("radio", { name: /Arduino Mega 2560/ }).click()
+      await drawer.getByRole("radio", { name: /MobiFlight Mega/ }).click()
       await expect(
         deviceConfigurationSection.getByRole("radio", {
           name: /Build your own/,
@@ -1269,7 +1269,7 @@ test.describe("Controller Management", () => {
     await test.step("Install the firmware with the selected configuration", async () => {
       await drawer.getByText("Prototyping Board", { exact: true }).click()
       await expect(drawer).toContainText(
-        "Installs MobiFlight firmware 3.1.4 on the Arduino Mega 2560 at COM3, then uploads the device configuration “Prototyping Board”",
+        "Installs MobiFlight Mega 3.1.4 on the Arduino Mega 2560 at COM3, then uploads the device configuration “Prototyping Board”",
       )
       await drawer.getByRole("button", { name: "Install", exact: true }).click()
       await expect
