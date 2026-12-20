@@ -79,7 +79,8 @@
       "Steps": {
         "UpdateFirmware": {
           "Running": "Firmware wird aktualisiert",
-          "Failed": "Die Firmware konnte nicht aktualisiert werden."
+          "Failed": "Die Firmware konnte nicht aktualisiert werden.",
+          "Succeeded": "Firmware erfolgreich aktualisiert"
         },
         "InstallFirmware": {
           "Running": "Firmware wird installiert",

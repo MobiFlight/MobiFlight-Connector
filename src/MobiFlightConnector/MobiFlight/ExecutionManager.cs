@@ -440,7 +440,17 @@ namespace MobiFlight
                 return;
             }
 
-            await FirmwareJobs.RunAsync(serial, [FirmwareUpdateStep.Create(module, mobiFlightCache)]);
+            await RunUpdateJobAsync(serial, [FirmwareUpdateStep.Create(module, mobiFlightCache)]);
+        }
+
+        /// <summary>
+        /// Runs the update job and tells the frontend that it succeeded
+        /// </summary>
+        internal async Task RunUpdateJobAsync(string serial, IReadOnlyList<FirmwareJobStep> steps)
+        {
+            if (!await FirmwareJobs.RunAsync(serial, steps)) return;
+
+            MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = serial, Step = FirmwareUpdateStep.Name });
         }
 
         /// <summary>

@@ -1,9 +1,9 @@
 namespace MobiFlight.BrowserMessages.Outgoing
 {
     /// <summary>
-    /// A firmware job that changes the serial of the controller finished successfully (issue #1694):
-    /// installing the firmware gives the controller its serial, removing it turns the controller back into a port.
-    /// The frontend follows the controller from the old serial to the new one.
+    /// A firmware job finished successfully (issue #1694).
+    /// Installing the firmware gives the controller its serial, removing it turns the controller back into a port:
+    /// the frontend follows the controller from the old serial to the new one. Updating keeps the serial.
     /// </summary>
     internal class FirmwareJobFinished
     {
@@ -13,12 +13,12 @@ namespace MobiFlight.BrowserMessages.Outgoing
         public string Serial { get; set; }
 
         /// <summary>
-        /// The serial of the controller after the job, e.g. "SN-1a2-b3c" or "PORT-COM5"
+        /// The serial of the controller after the job, e.g. "SN-1a2-b3c" or "PORT-COM5", the same as Serial after an update
         /// </summary>
         public string ControllerSerial { get; set; }
 
         /// <summary>
-        /// The step of the job, e.g. "InstallFirmware" or "RemoveFirmware"
+        /// The step of the job, "UpdateFirmware", "InstallFirmware" or "RemoveFirmware"
         /// </summary>
         public string Step { get; set; }
     }

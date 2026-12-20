@@ -1305,6 +1305,27 @@ test.describe("Controller Management", () => {
         "Successfully installed firmware",
       )
     })
+
+    await test.step("Show the updated firmware and stay on the controller", async () => {
+      await controllerManagementPage.initWithOutdatedControllers()
+      await page.getByRole("link", { name: "Glareshield" }).click()
+      await expect(
+        page.getByRole("heading", { name: "Glareshield" }),
+      ).toBeVisible()
+      await controllerManagementPage.mobiFlightPage.publishMessage({
+        key: "FirmwareJobFinished",
+        payload: {
+          Serial: "SN-GLARE",
+          ControllerSerial: "SN-GLARE",
+          Step: "UpdateFirmware",
+        },
+      })
+      await expect(details).toContainText("Successfully updated firmware")
+      await expect(item("Glareshield")).toContainText(
+        "Successfully updated firmware",
+      )
+      await expect(page).toHaveURL(/\/controllers\/SN-GLARE$/)
+    })
   })
 
   test("Controller Management - List shows the version change only for outdated controllers", async ({

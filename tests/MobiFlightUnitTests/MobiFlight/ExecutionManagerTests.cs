@@ -3288,6 +3288,36 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public async Task RunUpdateJobAsync_ShouldPublishThatTheJobFinished_WhenTheJobSucceeds()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+
+            // Act
+            await _executionManager.RunUpdateJobAsync("SN-1", [new FirmwareJobStep("UpdateFirmware", () => Task.FromResult(true))]);
+
+            // Assert
+            var finished = GetPublishedMessages<FirmwareJobFinished>().Single();
+            Assert.AreEqual("SN-1", finished.Serial);
+            Assert.AreEqual("SN-1", finished.ControllerSerial);
+            Assert.AreEqual("UpdateFirmware", finished.Step);
+        }
+
+        [TestMethod]
+        public async Task RunUpdateJobAsync_ShouldNotPublishThatTheJobFinished_WhenTheJobFails()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+
+            // Act
+            await _executionManager.RunUpdateJobAsync("SN-1", [new FirmwareJobStep("UpdateFirmware", () => Task.FromResult(false))]);
+
+            // Assert
+            Assert.IsEmpty(GetPublishedMessages<FirmwareJobFinished>());
+            Assert.IsTrue(_executionManager.FirmwareJobs.GetJob("SN-1").Failed);
+        }
+
+        [TestMethod]
         public async Task RunInstallJobAsync_ShouldPublishTheNewSerial_WhenTheJobSucceeds()
         {
             // Arrange

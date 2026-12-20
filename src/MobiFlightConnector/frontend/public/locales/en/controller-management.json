@@ -79,7 +79,8 @@
       "Steps": {
         "UpdateFirmware": {
           "Running": "updating the firmware",
-          "Failed": "Updating the firmware failed."
+          "Failed": "Updating the firmware failed.",
+          "Succeeded": "Successfully updated firmware"
         },
         "InstallFirmware": {
           "Running": "installing the firmware",

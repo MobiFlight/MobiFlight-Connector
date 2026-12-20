@@ -176,14 +176,14 @@ export interface ConnectedControllers {
 }
 
 // FirmwareJobFinished
-// is sent when a firmware job changed the serial of the controller:
-// installing the firmware gives it a serial, removing it turns it back into a port
+// is sent when a firmware job succeeded:
+// installing the firmware gives the controller a serial, removing it turns it back into a port, updating keeps it
 export interface FirmwareJobFinished {
   /** The serial the job ran for, e.g. "PORT-COM5" */
   Serial: string
-  /** The serial of the controller after the job, e.g. "SN-1a2-b3c" or "PORT-COM5" */
+  /** The serial of the controller after the job, e.g. "SN-1a2-b3c" or "PORT-COM5", the same as Serial after an update */
   ControllerSerial: string
-  Step: Extract<FirmwareJobStep, "InstallFirmware" | "RemoveFirmware">
+  Step: FirmwareJobStep
 }
 
 export interface AuthenticationStatus {
