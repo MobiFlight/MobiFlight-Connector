@@ -12,15 +12,24 @@ namespace MobiFlight
     {
         public const string Name = "UploadDeviceConfiguration";
 
+        /// <param name="module">The board, for its serial once the step runs</param>
         /// <param name="file">The full path of the device configuration file</param>
         public static FirmwareJobStep Create(MobiFlightModule module, MobiFlightCache cache, string file)
         {
             // Uploading blocks, so it runs in the background
             return new FirmwareJobStep(Name, () => Task.Run(() =>
             {
-                if (!Upload(module, Config.LoadFromFile(file))) return false;
+                // A board that was unplugged and plugged in again has a new connection in the cache
+                var connectedModule = cache.GetModuleBySerial(module.Serial);
+                if (connectedModule is null)
+                {
+                    Log.Instance.log($"{module.Name} ({module.Serial}) is not connected.", LogSeverity.Error);
+                    return false;
+                }
 
-                cache.UpdateConnectedModuleName(module);
+                if (!Upload(connectedModule, Config.LoadFromFile(file))) return false;
+
+                cache.UpdateConnectedModuleName(connectedModule);
                 return true;
             }));
         }

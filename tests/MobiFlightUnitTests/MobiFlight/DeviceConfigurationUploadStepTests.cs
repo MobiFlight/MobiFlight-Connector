@@ -2,6 +2,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MobiFlight.Firmware;
 using Moq;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace MobiFlight.Tests
 {
@@ -37,6 +38,21 @@ namespace MobiFlight.Tests
             var config = new Config { ModuleType = moduleType, ModuleName = "Prototyping Board" };
             config.Items.AddRange(devices);
             return config;
+        }
+
+        [TestMethod]
+        public async Task Create_ShouldFailWithoutUploading_WhenTheBoardIsNotConnected()
+        {
+            // Arrange
+            module.Object.Serial = "SN-1";
+            var step = DeviceConfigurationUploadStep.Create(module.Object, new MobiFlightCache(), "prototyping-board.mega.mfmc");
+
+            // Act
+            var result = await step.Run();
+
+            // Assert
+            Assert.IsFalse(result);
+            module.Verify(m => m.SaveConfig(), Times.Never);
         }
 
         [TestMethod]
