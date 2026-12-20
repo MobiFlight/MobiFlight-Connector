@@ -74,8 +74,32 @@
         "UpdateFirmware": {
           "Running": "Firmware wird aktualisiert",
           "Failed": "Die Firmware konnte nicht aktualisiert werden."
+        },
+        "InstallFirmware": {
+          "Running": "Firmware wird installiert",
+          "Failed": "Die Firmware konnte nicht installiert werden."
         }
       }
+    },
+    "Install": {
+      "Description": "Board an {{port}} · {{name}}",
+      "Firmware": {
+        "Title": "Firmware",
+        "MobiFlight": "MobiFlight-Firmware {{version}}",
+        "None": "MobiFlight hat keine Firmware für dieses Board."
+      },
+      "DeviceConfiguration": {
+        "Title": "Gerätekonfiguration",
+        "BuildYourOwn": {
+          "Title": "Selbst aufbauen",
+          "Hint": "Ohne Geräte starten und sie selbst hinzufügen."
+        }
+      },
+      "Summary": "Installiert die MobiFlight-Firmware {{version}} auf dem {{name}} an {{port}}",
+      "Install": "Installieren"
+    },
+    "DeviceConfiguration": {
+      "Title": "Gerätekonfiguration bearbeiten"
     }
   }
 }

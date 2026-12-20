@@ -25,8 +25,10 @@ import {
   openClassicControllerSettings,
   updateFirmware,
 } from "@/lib/controller"
+import { useAppMessage } from "@/lib/hooks/appMessage"
 import { cn } from "@/lib/utils"
 import { useControllerStore } from "@/stores/controllerStore"
+import { FirmwareJobFinished } from "@/types/messages"
 import { IconArrowRight, IconChevronLeft } from "@tabler/icons-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -39,6 +41,15 @@ const ControllerManagementDialog = () => {
   // The details of the selected controller slide in next to the list
   const { serial: selectedSerial } = useParams()
   const details = useOutlet()
+
+  // After the firmware is installed, a user who is still on that controller continues with its device configuration
+  useAppMessage("FirmwareJobFinished", (message) => {
+    const { Serial, ControllerSerial } = message.payload as FirmwareJobFinished
+    if (Serial !== selectedSerial) return
+    navigate(`/controllers/${encodeURIComponent(ControllerSerial)}/edit`, {
+      replace: true,
+    })
+  })
 
   // Temporary until all controller settings are migrated (issue #1694)
   const [activeType, setActiveType] = useState<ControllerTypeFilter>("all")
@@ -122,6 +133,7 @@ const ControllerManagementDialog = () => {
                   // While a job runs, the row shows only picture, name and type, and nothing in it can be changed
                   const runningJob = job && !job.Failed ? job : undefined
                   const failedJob = job?.Failed ? job : undefined
+                  const installRoute = `/controllers/${encodeURIComponent(controller.Serial)}/install`
                   return (
                     <li
                       key={controller.Serial}
@@ -166,13 +178,6 @@ const ControllerManagementDialog = () => {
                             </span>
                           )}
                         </div>
-                        {failedJob && (
-                          <span className="text-destructive text-sm">
-                            {t(
-                              `ControllerManagement.FirmwareJob.Steps.${failedJob.Step}.Failed`,
-                            )}
-                          </span>
-                        )}
                       </div>
                       {runningJob ? (
                         <FirmwareJobProgress
@@ -183,14 +188,42 @@ const ControllerManagementDialog = () => {
                       ) : (
                         <>
                           {failedJob ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="relative"
-                              onClick={() => updateFirmware(controller.Serial)}
-                            >
-                              {t("ControllerManagement.FirmwareJob.TryAgain")}
-                            </Button>
+                            <>
+                              {/* the failure takes the place of the progress bar */}
+                              <span className="text-destructive text-sm">
+                                {t(
+                                  `ControllerManagement.FirmwareJob.Steps.${failedJob.Step}.Failed`,
+                                )}
+                              </span>
+                              {failedJob.Step === "InstallFirmware" ? (
+                                // installing again starts with picking the firmware
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="relative"
+                                  asChild
+                                >
+                                  <Link to={installRoute} replace>
+                                    {t(
+                                      "ControllerManagement.FirmwareJob.TryAgain",
+                                    )}
+                                  </Link>
+                                </Button>
+                              ) : (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="relative"
+                                  onClick={() =>
+                                    updateFirmware(controller.Serial)
+                                  }
+                                >
+                                  {t(
+                                    "ControllerManagement.FirmwareJob.TryAgain",
+                                  )}
+                                </Button>
+                              )}
+                            </>
                           ) : (
                             firmwareAction && (
                               <>
@@ -205,21 +238,31 @@ const ControllerManagementDialog = () => {
                                     {controller.Firmware?.Latest}
                                   </span>
                                 )}
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="relative"
-                                  onClick={() =>
-                                    firmwareAction === "Update"
-                                      ? updateFirmware(controller.Serial)
-                                      : openClassicControllerSettings(
-                                          controller.Serial,
-                                        )
-                                  }
-                                >
-                                  <FirmwareActionIcon action={firmwareAction} />
-                                  {firmwareActionLabel}
-                                </Button>
+                                {firmwareAction === "Update" ? (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="relative"
+                                    onClick={() =>
+                                      updateFirmware(controller.Serial)
+                                    }
+                                  >
+                                    <FirmwareActionIcon action="Update" />
+                                    {firmwareActionLabel}
+                                  </Button>
+                                ) : (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="relative"
+                                    asChild
+                                  >
+                                    <Link to={installRoute} replace>
+                                      <FirmwareActionIcon action="Install" />
+                                      {firmwareActionLabel}
+                                    </Link>
+                                  </Button>
+                                )}
                               </>
                             )
                           )}

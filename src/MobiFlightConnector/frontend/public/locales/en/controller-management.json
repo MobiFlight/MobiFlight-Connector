@@ -74,8 +74,32 @@
         "UpdateFirmware": {
           "Running": "updating the firmware",
           "Failed": "Updating the firmware failed."
+        },
+        "InstallFirmware": {
+          "Running": "installing the firmware",
+          "Failed": "Installing the firmware failed."
         }
       }
+    },
+    "Install": {
+      "Description": "Board at {{port}} · {{name}}",
+      "Firmware": {
+        "Title": "Firmware",
+        "MobiFlight": "MobiFlight firmware {{version}}",
+        "None": "MobiFlight has no firmware for this board."
+      },
+      "DeviceConfiguration": {
+        "Title": "Device configuration",
+        "BuildYourOwn": {
+          "Title": "Build your own",
+          "Hint": "Start without devices and add them yourself."
+        }
+      },
+      "Summary": "Installs MobiFlight firmware {{version}} on the {{name}} at {{port}}",
+      "Install": "Install"
+    },
+    "DeviceConfiguration": {
+      "Title": "Edit device configuration"
     }
   }
 }

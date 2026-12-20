@@ -5,7 +5,8 @@ namespace MobiFlight.BrowserMessages.Incoming
 {
     public enum CommandControllerActionType
     {
-        updateFirmware
+        updateFirmware,
+        installFirmware
     }
 
     /// <summary>
@@ -19,5 +20,11 @@ namespace MobiFlight.BrowserMessages.Incoming
 
         [JsonProperty("serial")]
         public string Serial { get; set; }
+
+        /// <summary>
+        /// The MobiFlight type of the firmware to install, e.g. "MobiFlight Mega", only for installFirmware
+        /// </summary>
+        [JsonProperty("mobiFlightType")]
+        public string MobiFlightType { get; set; }
     }
 }

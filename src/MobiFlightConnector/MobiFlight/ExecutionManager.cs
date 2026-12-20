@@ -443,6 +443,67 @@ namespace MobiFlight
             await FirmwareJobs.RunAsync(serial, [FirmwareUpdateStep.Create(module, mobiFlightCache)]);
         }
 
+        /// <summary>
+        /// Installs the MobiFlight firmware of a board definition on a compatible microcontroller board, as a firmware job (issue #1694)
+        /// </summary>
+        /// <param name="serial">The port serial of the microcontroller board, e.g. "PORT-COM5"</param>
+        /// <param name="mobiFlightType">The MobiFlight type of the firmware, as in <see cref="FirmwareOption.MobiFlightType"/></param>
+        public virtual async Task InstallFirmwareAsync(string serial, string mobiFlightType)
+        {
+            var port = SerialNumber.GetPort(serial);
+            var moduleInfo = mobiFlightCache.GetDetectedCompatibleModules().Find(m => m.Port == port && !m.HasMfFirmware());
+            if (moduleInfo is null)
+            {
+                Log.Instance.log($"Cannot install the firmware on unknown controller {serial}.", LogSeverity.Error);
+                return;
+            }
+
+            // the USB id of the microcontroller board and the MobiFlight type together find the board definition
+            var boardDefinition = GetInstallableBoards(BoardDefinitions.GetBoardsByHardwareId(moduleInfo.HardwareId))
+                .Find(b => b.Info.MobiFlightType == mobiFlightType);
+            if (boardDefinition is null)
+            {
+                Log.Instance.log($"Cannot install the firmware {mobiFlightType} on controller {serial}.", LogSeverity.Error);
+                return;
+            }
+
+            // Like the classic controller settings: the board definition the user picked decides which firmware gets flashed
+            var module = new MobiFlightModule(moduleInfo) { Board = boardDefinition };
+            await RunInstallJobAsync(serial, module, [FirmwareUpdateStep.CreateInstall(module, mobiFlightCache)]);
+        }
+
+        /// <summary>
+        /// Runs the install job and tells the frontend the serial the controller got from its new firmware
+        /// </summary>
+        internal async Task RunInstallJobAsync(string serial, MobiFlightModule module, IReadOnlyList<FirmwareJobStep> steps)
+        {
+            if (!await FirmwareJobs.RunAsync(serial, steps)) return;
+
+            MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = module.Serial });
+        }
+
+        /// <summary>
+        /// The board definitions whose firmware MobiFlight can install: its own firmware. Partner and community firmware come later (issue #1694).
+        /// </summary>
+        internal static List<Board> GetInstallableBoards(IEnumerable<Board> boards)
+        {
+            return boards
+                .Where(b => b.PartnerLevel == BoardPartnerLevel.Core
+                            && b.Info.CanInstallFirmware
+                            && !string.IsNullOrEmpty(b.Info.LatestFirmwareVersion))
+                .ToList();
+        }
+
+        /// <summary>
+        /// The firmware MobiFlight can install on a compatible microcontroller board, for the install drawer
+        /// </summary>
+        internal static List<FirmwareOption> CreateFirmwareOptions(IEnumerable<Board> boards)
+        {
+            return GetInstallableBoards(boards)
+                .Select(b => new FirmwareOption { MobiFlightType = b.Info.MobiFlightType, FriendlyName = b.Info.FriendlyName, Version = b.Info.LatestFirmwareVersion })
+                .ToList();
+        }
+
         // Like the classic controller settings: flashing resets the board and its port, which the port scan and auto connect must not pick up
         private void OnFirmwareJobsRunningChanged(bool running)
         {
@@ -505,7 +566,8 @@ namespace MobiFlight
                         ConnectionStatus = m.ConnectionStatus,
                         Enabled = m.Type != MobiFlightModule.TYPE_IGNORED,
                         VendorId = vendorId,
-                        ProductId = productId
+                        ProductId = productId,
+                        FirmwareOptions = CreateFirmwareOptions(BoardDefinitions.GetBoardsByHardwareId(m.HardwareId))
                     };
                 })
                 .ToList();

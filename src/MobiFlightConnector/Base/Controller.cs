@@ -62,6 +62,13 @@ namespace MobiFlight.Base
         public FirmwareJob FirmwareJob { get; set; }
 
         /// <summary>
+        /// The firmware MobiFlight can install on a compatible board. Only set for the controller list, never persisted.
+        /// </summary>
+        [JsonIgnoreWhenPersistedToFile]
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public List<FirmwareOption> FirmwareOptions { get; set; }
+
+        /// <summary>
         /// The USB vendor id as hex, e.g. "2341". Only set for the controller list, never persisted.
         /// </summary>
         [JsonIgnoreWhenPersistedToFile]

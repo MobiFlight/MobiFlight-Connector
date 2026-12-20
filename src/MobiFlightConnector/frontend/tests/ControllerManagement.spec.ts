@@ -880,22 +880,14 @@ test.describe("Controller Management", () => {
     })
   })
 
-  test("Controller Management - Details update the firmware and open the classic settings to install it", async ({
+  test("Controller Management - Details update the firmware and open the drawer to install it", async ({
     controllerManagementPage,
     page,
   }) => {
     const { mobiFlightPage } = controllerManagementPage
     await controllerManagementPage.gotoPage()
-    await mobiFlightPage.trackCommand("CommandMainMenu")
     await mobiFlightPage.trackCommand("CommandControllerAction")
     const details = controllerManagementPage.getDetailsSection()
-    // the classic controller settings open with the controller selected
-    const lastSerial = async () => {
-      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
-      return command?.payload.action === "extras.serials"
-        ? command.payload.options?.serial
-        : undefined
-    }
     const lastUpdatedSerial = async () => {
       const command = (await mobiFlightPage.getTrackedCommands())?.pop()
       return command?.key === "CommandControllerAction" &&
@@ -914,8 +906,14 @@ test.describe("Controller Management", () => {
     await test.step("Install the firmware on a compatible board", async () => {
       await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
       await page.getByRole("link", { name: "Arduino Mega 2560" }).click()
-      await details.getByRole("button", { name: "Install firmware" }).click()
-      await expect.poll(lastSerial).toBe("PORT-COM3")
+      await details.getByRole("link", { name: "Install firmware" }).click()
+      await expect(controllerManagementPage.getInstallDrawer()).toBeVisible()
+      await expect(page).toHaveURL(/\/controllers\/PORT-COM3\/install$/)
+      await controllerManagementPage
+        .getInstallDrawer()
+        .getByRole("button", { name: "Cancel" })
+        .click()
+      await expect(controllerManagementPage.getInstallDrawer()).toHaveCount(0)
     })
 
     await test.step("Offer no install for disabled or busy ports", async () => {
@@ -923,7 +921,7 @@ test.describe("Controller Management", () => {
         await page.getByRole("link", { name }).click()
         await expect(page.getByRole("heading", { name })).toBeVisible()
         await expect(
-          details.getByRole("button", { name: "Install firmware" }),
+          details.getByRole("link", { name: "Install firmware" }),
         ).toHaveCount(0)
       }
     })
@@ -959,17 +957,9 @@ test.describe("Controller Management", () => {
   }) => {
     const { mobiFlightPage } = controllerManagementPage
     await controllerManagementPage.gotoPage()
-    await mobiFlightPage.trackCommand("CommandMainMenu")
     await mobiFlightPage.trackCommand("CommandControllerAction")
     const item = (name: string) =>
       controllerManagementPage.getControllerItems().filter({ hasText: name })
-    // the classic controller settings open with the controller selected
-    const lastSerial = async () => {
-      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
-      return command?.payload.action === "extras.serials"
-        ? command.payload.options?.serial
-        : undefined
-    }
     const lastUpdatedSerial = async () => {
       const command = (await mobiFlightPage.getTrackedCommands())?.pop()
       return command?.key === "CommandControllerAction" &&
@@ -993,18 +983,169 @@ test.describe("Controller Management", () => {
     await test.step("Install the firmware on a compatible board", async () => {
       await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
       await item("Arduino Mega 2560")
-        .getByRole("button", { name: "Install firmware" })
+        .getByRole("link", { name: "Install firmware" })
         .click()
-      await expect.poll(lastSerial).toBe("PORT-COM3")
+      await expect(controllerManagementPage.getInstallDrawer()).toBeVisible()
+      await expect(
+        controllerManagementPage.getInstallDrawer().getByRole("heading", {
+          name: "Install firmware",
+        }),
+      ).toBeVisible()
+      await controllerManagementPage
+        .getInstallDrawer()
+        .getByRole("button", { name: "Cancel" })
+        .click()
     })
 
     await test.step("Offer no install for disabled or busy ports", async () => {
       for (const name of ["Arduino Pro Micro", "Arduino Nano"]) {
         await expect(item(name)).toBeVisible()
         await expect(
-          item(name).getByRole("button", { name: "Install firmware" }),
+          item(name).getByRole("link", { name: "Install firmware" }),
         ).toHaveCount(0)
       }
+    })
+  })
+
+  test("Controller Management - Install drawer preselects the firmware and Build your own, and Install starts the job", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandControllerAction")
+    const drawer = controllerManagementPage.getInstallDrawer()
+    const installButton = drawer.getByRole("button", {
+      name: "Install",
+      exact: true,
+    })
+
+    await test.step("Preselect the only firmware that fits and Build your own", async () => {
+      await controllerManagementPage.initWithCompatibleBoard()
+      await page.getByRole("link", { name: "Arduino Mega 2560" }).click()
+      await controllerManagementPage
+        .getDetailsSection()
+        .getByRole("link", { name: "Install firmware" })
+        .click()
+      await expect(drawer).toContainText("Board at COM3 · Arduino Mega 2560")
+      await expect(
+        drawer.getByRole("radio", { name: /MobiFlight firmware 3\.1\.4/ }),
+      ).toBeChecked()
+      await expect(
+        drawer.getByRole("radio", { name: /Build your own/ }),
+      ).toBeChecked()
+      await expect(drawer).toContainText(
+        "Installs MobiFlight firmware 3.1.4 on the Arduino Mega 2560 at COM3",
+      )
+    })
+
+    await test.step("Install the firmware and show the job in the details", async () => {
+      await installButton.click()
+      await expect
+        .poll(async () => (await mobiFlightPage.getTrackedCommands())?.pop())
+        .toMatchObject({
+          key: "CommandControllerAction",
+          payload: {
+            action: "installFirmware",
+            serial: "PORT-COM3",
+            mobiFlightType: "MobiFlight Mega",
+          },
+        })
+      await expect(drawer).toHaveCount(0)
+      await expect(page).toHaveURL(/\/controllers\/PORT-COM3$/)
+    })
+
+    await test.step("Ask for the firmware when several fit", async () => {
+      await controllerManagementPage.initWithCompatibleBoard([
+        // a CH340 clone matches the Mega, Nano and Uno definitions
+        {
+          MobiFlightType: "MobiFlight Mega",
+          FriendlyName: "Arduino Mega 2560",
+          Version: "3.1.4",
+        },
+        {
+          MobiFlightType: "MobiFlight Nano",
+          FriendlyName: "Arduino Nano",
+          Version: "3.1.4",
+        },
+      ])
+      await controllerManagementPage
+        .getDetailsSection()
+        .getByRole("link", { name: "Install firmware" })
+        .click()
+      await expect(drawer.getByRole("radio", { checked: true })).toHaveCount(1)
+      await expect(installButton).toBeDisabled()
+      await drawer.getByText("Arduino Nano").click()
+      await expect(installButton).toBeEnabled()
+      await expect(drawer).toContainText(
+        "Installs MobiFlight firmware 3.1.4 on the Arduino Nano at COM3",
+      )
+    })
+  })
+
+  test("Controller Management - Install shows the job and offers to try again", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    const details = controllerManagementPage.getDetailsSection()
+    const job = {
+      Step: "InstallFirmware",
+      StepNumber: 1,
+      StepCount: 1,
+      Failed: false,
+    } as const
+
+    await test.step("Show the running job", async () => {
+      await controllerManagementPage.initWithCompatibleBoard(undefined, job)
+      await page.getByRole("link", { name: "Arduino Mega 2560" }).click()
+      await expect(
+        details.getByRole("progressbar", { name: "Arduino Mega 2560" }),
+      ).toHaveAttribute("aria-valuetext", /installing the firmware/)
+      await expect(
+        details.getByRole("link", { name: "Install firmware" }),
+      ).toHaveCount(0)
+    })
+
+    await test.step("Open the drawer again after a failed job", async () => {
+      await controllerManagementPage.initWithCompatibleBoard(undefined, {
+        ...job,
+        Failed: true,
+      })
+      await expect(details).toContainText("Installing the firmware failed.")
+      await details.getByRole("link", { name: "Try again" }).click()
+      await expect(controllerManagementPage.getInstallDrawer()).toBeVisible()
+    })
+  })
+
+  test("Controller Management - Install leads to the device configuration of the new controller", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+
+    await test.step("Stay where the user went in the meantime", async () => {
+      await controllerManagementPage.initWithCompatibleBoard()
+      await page.getByRole("link", { name: "Radio Panel" }).click()
+      await expect(
+        page.getByRole("heading", { name: "Radio Panel" }),
+      ).toBeVisible()
+      await controllerManagementPage.finishFirmwareInstall()
+      await expect(page).toHaveURL(/\/controllers\/SN-RADIO$/)
+    })
+
+    await test.step("Open the device configuration while the user is still on the board", async () => {
+      await controllerManagementPage.initWithCompatibleBoard()
+      await page.getByRole("link", { name: "Arduino Mega 2560" }).click()
+      await expect(
+        page.getByRole("heading", { name: "Arduino Mega 2560" }),
+      ).toBeVisible()
+      await controllerManagementPage.finishFirmwareInstall()
+      await expect(page).toHaveURL(/\/controllers\/SN-NEW\/edit$/)
+      await expect(
+        page.getByRole("heading", { name: "Edit device configuration" }),
+      ).toBeVisible()
+      await expect(page.getByText("MobiFlight Mega")).toBeVisible()
     })
   })
 

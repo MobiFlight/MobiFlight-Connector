@@ -31,6 +31,8 @@ export type Controller = {
   Firmware?: ControllerFirmware
   /** The firmware job that runs or failed on this controller */
   FirmwareJob?: FirmwareJob
+  /** For compatible boards: the firmware MobiFlight can install */
+  FirmwareOptions?: FirmwareOption[]
   Devices: DeviceReference[]
 }
 
@@ -54,7 +56,17 @@ export type FirmwareJob = {
   Failed: boolean
 }
 
-export type FirmwareJobStep = "UpdateFirmware"
+export type FirmwareJobStep = "UpdateFirmware" | "InstallFirmware"
+
+/** A firmware MobiFlight can install on a compatible microcontroller board */
+export type FirmwareOption = {
+  /** The MobiFlight type of the board definition: the firmware, e.g. "MobiFlight Mega" */
+  MobiFlightType: string
+  /** The friendly name of the board definition: the microcontroller board, e.g. "Arduino Mega 2560" */
+  FriendlyName: string
+  /** The firmware version that gets installed, e.g. "3.1.4" */
+  Version: string
+}
 
 /** What MobiFlight sees of a controller; whether it is used is stored in Enabled */
 export type ConnectionStatus =

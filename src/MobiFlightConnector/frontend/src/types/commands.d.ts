@@ -281,10 +281,17 @@ export interface CommandUpdateControllerSettings extends CommandMessageBase {
 // an action on a single controller, identified by its serial
 export interface CommandControllerAction extends CommandMessageBase {
   key: "CommandControllerAction"
-  payload: {
-    action: "updateFirmware"
-    serial: string
-  }
+  payload:
+    | {
+        action: "updateFirmware"
+        serial: string
+      }
+    | {
+        action: "installFirmware"
+        serial: string
+        /** The MobiFlight type of the firmware to install, e.g. "MobiFlight Mega" */
+        mobiFlightType: string
+      }
 }
 
 export interface CommandStepperCalibration extends CommandMessageBase {

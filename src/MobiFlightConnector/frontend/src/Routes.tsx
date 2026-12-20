@@ -14,6 +14,8 @@ import AboutModal from "./components/modals/Aboutmodal"
 import SettingsModal from "./components/modals/SettingsModal"
 import ControllerDetails from "@/components/controllers/ControllerDetails"
 import ControllerManagementDialog from "@/components/controllers/ControllerManagementDialog"
+import DeviceConfigurationEditor from "@/components/controllers/DeviceConfigurationEditor"
+import InstallFirmwareDrawer from "@/components/controllers/InstallFirmwareDrawer"
 
 export function AppRoutes() {
   const location = useLocation()
@@ -40,8 +42,11 @@ export function AppRoutes() {
         <Route path="/controllers" element={<App />}>
           <Route element={<ControllerManagementDialog />}>
             <Route index element={null} />
-            <Route path=":serial" element={<ControllerDetails />} />
+            <Route path=":serial" element={<ControllerDetails />}>
+              <Route path="install" element={<InstallFirmwareDrawer />} />
+            </Route>
           </Route>
+          <Route path=":serial/edit" element={<DeviceConfigurationEditor />} />
         </Route>
         <Route index path="/index.html" element={<App />} />
 

@@ -74,8 +74,32 @@
         "UpdateFirmware": {
           "Running": "actualizando el firmware",
           "Failed": "No se pudo actualizar el firmware."
+        },
+        "InstallFirmware": {
+          "Running": "instalando el firmware",
+          "Failed": "No se pudo instalar el firmware."
         }
       }
+    },
+    "Install": {
+      "Description": "Placa en {{port}} · {{name}}",
+      "Firmware": {
+        "Title": "Firmware",
+        "MobiFlight": "Firmware de MobiFlight {{version}}",
+        "None": "MobiFlight no tiene firmware para esta placa."
+      },
+      "DeviceConfiguration": {
+        "Title": "Configuración de dispositivos",
+        "BuildYourOwn": {
+          "Title": "Crear la tuya",
+          "Hint": "Empieza sin dispositivos y añádelos tú mismo."
+        }
+      },
+      "Summary": "Instala el firmware de MobiFlight {{version}} en {{name}} ({{port}})",
+      "Install": "Instalar"
+    },
+    "DeviceConfiguration": {
+      "Title": "Editar configuración de dispositivos"
     }
   }
 }

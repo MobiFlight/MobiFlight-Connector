@@ -1,4 +1,4 @@
-import { Controller, FirmwareJob } from "@/types/controller"
+import { Controller, FirmwareJob, FirmwareOption } from "@/types/controller"
 import { MobiFlightPage } from "./MobiFlightPage"
 import connectedControllers from "../data/connectedControllers.testdata.json" with { type: "json" }
 
@@ -255,6 +255,76 @@ export class ControllerManagementPage {
     })
   }
 
+  /**
+   * Publishes a compatible microcontroller board without MobiFlight firmware at COM3 with the firmware MobiFlight can install,
+   * and a MobiFlight controller. The microcontroller board has a firmware job, if given.
+   */
+  async initWithCompatibleBoard(
+    firmwareOptions: FirmwareOption[] = [
+      {
+        MobiFlightType: "MobiFlight Mega",
+        FriendlyName: "Arduino Mega 2560",
+        Version: "3.1.4",
+      },
+    ],
+    firmwareJob?: FirmwareJob,
+  ) {
+    const controllers: Partial<Controller>[] = [
+      {
+        Name: "Arduino Mega 2560",
+        Serial: "PORT-COM3",
+        Port: "COM3",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        Devices: [],
+        FirmwareOptions: firmwareOptions,
+        FirmwareJob: firmwareJob,
+      },
+      {
+        Name: "Radio Panel",
+        Serial: "SN-RADIO",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        Firmware: { Current: "3.1.4", Latest: "3.1.4", UpdateAvailable: false },
+        Devices: [],
+      },
+    ]
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: { Controllers: controllers },
+    })
+  }
+
+  /**
+   * Publishes what the backend sends once the firmware is installed on the microcontroller board at COM3:
+   * the microcontroller board as a MobiFlight controller with its new serial, then the job that finished
+   */
+  async finishFirmwareInstall() {
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: {
+        Controllers: [
+          {
+            Name: "MobiFlight Mega",
+            Serial: "SN-NEW",
+            ConnectionStatus: "Detected",
+            Enabled: true,
+            Firmware: {
+              Current: "3.1.4",
+              Latest: "3.1.4",
+              UpdateAvailable: false,
+            },
+            Devices: [],
+          },
+        ],
+      },
+    })
+    await this.mobiFlightPage.publishMessage({
+      key: "FirmwareJobFinished",
+      payload: { Serial: "PORT-COM3", ControllerSerial: "SN-NEW" },
+    })
+  }
+
   /** Publishes whether a project runs or is in test mode */
   async updateExecutionState(isRunning: boolean, isTesting: boolean) {
     await this.mobiFlightPage.publishMessage({
@@ -308,6 +378,10 @@ export class ControllerManagementPage {
       `${this.getPageUrl()}/${encodeURIComponent(serial)}`,
       { waitUntil: "networkidle" },
     )
+  }
+
+  getInstallDrawer() {
+    return this.mobiFlightPage.page.getByTestId("install-firmware-drawer")
   }
 
   getDetailsSection() {

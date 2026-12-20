@@ -24,7 +24,6 @@ import {
   getControllerType,
   getFirmwareAction,
   getShiftRegisterPins,
-  openClassicControllerSettings,
   updateFirmware,
 } from "@/lib/controller"
 import { createDeviceTestItem, useDeviceTest } from "@/lib/hooks/useDeviceTest"
@@ -45,7 +44,7 @@ import {
 } from "@tabler/icons-react"
 import { Fragment, ReactNode, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useNavigate, useParams } from "react-router"
+import { Link, Outlet, useNavigate, useParams } from "react-router"
 
 // Inputs first, then outputs; types not listed here are shown last
 const deviceTypeOrder = [
@@ -192,6 +191,7 @@ const ControllerDetails = () => {
   const { FirmwareJob: job } = controller
   const runningJob = job && !job.Failed ? job : undefined
   const failedJob = job?.Failed ? job : undefined
+  const installRoute = `/controllers/${encodeURIComponent(controller.Serial)}/install`
   const metaInfo: { label: string; value: ReactNode }[] = [
     {
       label: t("ControllerManagement.Details.Type"),
@@ -285,17 +285,34 @@ const ControllerDetails = () => {
           {
             label: t("ControllerManagement.Details.Firmware"),
             value: (
-              <span className="flex flex-row items-center">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() =>
-                    openClassicControllerSettings(controller.Serial)
-                  }
-                >
-                  <FirmwareActionIcon action="Install" />
-                  {t("ControllerManagement.Details.InstallFirmware")}
-                </Button>
+              <span className="flex flex-row flex-wrap items-center gap-x-2 leading-9">
+                {runningJob ? (
+                  <FirmwareJobProgress
+                    job={runningJob}
+                    label={controller.Name}
+                    className="w-72"
+                  />
+                ) : failedJob ? (
+                  <>
+                    <span className="text-destructive">
+                      {t(
+                        `ControllerManagement.FirmwareJob.Steps.${failedJob.Step}.Failed`,
+                      )}
+                    </span>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to={installRoute} replace>
+                        {t("ControllerManagement.FirmwareJob.TryAgain")}
+                      </Link>
+                    </Button>
+                  </>
+                ) : (
+                  <Button variant="secondary" size="sm" asChild>
+                    <Link to={installRoute} replace>
+                      <FirmwareActionIcon action="Install" />
+                      {t("ControllerManagement.Details.InstallFirmware")}
+                    </Link>
+                  </Button>
+                )}
               </span>
             ),
           },
@@ -527,6 +544,8 @@ const ControllerDetails = () => {
           </div>
         </ScrollArea>
       </CardContent>
+      {/* the install drawer */}
+      <Outlet />
     </Card>
   )
 }

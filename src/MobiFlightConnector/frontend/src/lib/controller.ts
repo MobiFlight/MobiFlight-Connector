@@ -59,6 +59,13 @@ export const updateFirmware = (serial: string) =>
     payload: { action: "updateFirmware", serial },
   } as CommandControllerAction)
 
+/** Starts a firmware job that installs the firmware with this MobiFlight type on a compatible microcontroller board */
+export const installFirmware = (serial: string, mobiFlightType: string) =>
+  messageExchange.publish({
+    key: "CommandControllerAction",
+    payload: { action: "installFirmware", serial, mobiFlightType },
+  } as CommandControllerAction)
+
 // Temporary until the firmware is managed in the controller management (issue #1694)
 /** Opens the classic controller settings, with the controller selected if a serial is given */
 export const openClassicControllerSettings = (serial?: string) =>

@@ -3,16 +3,28 @@ using System.Threading.Tasks;
 namespace MobiFlight
 {
     /// <summary>
-    /// The firmware job step that updates a MobiFlight board to the latest firmware of its board definition
-    /// and connects to it again, like the classic controller settings do (issue #1694)
+    /// The firmware job step that flashes the latest firmware of the module's board definition
+    /// and connects to the board again, like the classic controller settings do (issue #1694)
     /// </summary>
     public static class FirmwareUpdateStep
     {
         public const string Name = "UpdateFirmware";
+        public const string InstallName = "InstallFirmware";
 
+        /// <summary>
+        /// Updates a MobiFlight board
+        /// </summary>
         public static FirmwareJobStep Create(MobiFlightModule module, MobiFlightCache cache)
         {
             return new FirmwareJobStep(Name, () => UpdateAsync(module, cache));
+        }
+
+        /// <summary>
+        /// Installs the firmware on a compatible board. The classic controller settings flash it the same way as an update.
+        /// </summary>
+        public static FirmwareJobStep CreateInstall(MobiFlightModule module, MobiFlightCache cache)
+        {
+            return new FirmwareJobStep(InstallName, () => UpdateAsync(module, cache));
         }
 
         private static async Task<bool> UpdateAsync(MobiFlightModule module, MobiFlightCache cache)

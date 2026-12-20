@@ -3257,6 +3257,87 @@ namespace MobiFlight.Tests
             return new Board { Info = new Info { FriendlyName = friendlyName } };
         }
 
+        private static Board CreateInstallableBoard(string mobiFlightType, string friendlyName, string basePath = "", bool canInstallFirmware = true, string latestFirmwareVersion = "3.1.4")
+        {
+            return new Board
+            {
+                BasePath = basePath,
+                Info = new Info { MobiFlightType = mobiFlightType, FriendlyName = friendlyName, CanInstallFirmware = canInstallFirmware, LatestFirmwareVersion = latestFirmwareVersion }
+            };
+        }
+
+        [TestMethod]
+        public void CreateFirmwareOptions_ShouldOfferTheMobiFlightFirmware_OnlyForCoreBoardsItCanInstall()
+        {
+            // Arrange
+            List<Board> boards =
+            [
+                CreateInstallableBoard("MobiFlight Mega", "Arduino Mega 2560"),
+                CreateInstallableBoard("Kav Mega", "Kav Simulations Mega", basePath: @"Community\kavSimulations"),
+                CreateInstallableBoard("MobiFlight Uno", "Arduino Uno", canInstallFirmware: false),
+                CreateInstallableBoard("MobiFlight Nano", "Arduino Nano", latestFirmwareVersion: null),
+            ];
+
+            // Act
+            var options = ExecutionManager.CreateFirmwareOptions(boards);
+
+            // Assert
+            CollectionAssert.AreEqual(
+                new List<FirmwareOption> { new() { MobiFlightType = "MobiFlight Mega", FriendlyName = "Arduino Mega 2560", Version = "3.1.4" } },
+                options);
+        }
+
+        [TestMethod]
+        public async Task RunInstallJobAsync_ShouldPublishTheNewSerial_WhenTheJobSucceeds()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+            var module = new MobiFlightModule(new MobiFlightModuleInfo { Port = "COM5", Board = CreateBoard("Arduino Mega 2560") });
+            var step = new FirmwareJobStep("InstallFirmware", () =>
+            {
+                // flashing gives the board its serial
+                module.Serial = "SN-NEW";
+                return Task.FromResult(true);
+            });
+
+            // Act
+            await _executionManager.RunInstallJobAsync("PORT-COM5", module, [step]);
+
+            // Assert
+            var finished = GetPublishedMessages<FirmwareJobFinished>().Single();
+            Assert.AreEqual("PORT-COM5", finished.Serial);
+            Assert.AreEqual("SN-NEW", finished.ControllerSerial);
+        }
+
+        [TestMethod]
+        public async Task RunInstallJobAsync_ShouldNotPublishTheNewSerial_WhenTheJobFails()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+            var module = new MobiFlightModule(new MobiFlightModuleInfo { Port = "COM5", Board = CreateBoard("Arduino Mega 2560") });
+
+            // Act
+            await _executionManager.RunInstallJobAsync("PORT-COM5", module, [new FirmwareJobStep("InstallFirmware", () => Task.FromResult(false))]);
+
+            // Assert
+            Assert.IsEmpty(GetPublishedMessages<FirmwareJobFinished>());
+            Assert.IsTrue(_executionManager.FirmwareJobs.GetJob("PORT-COM5").Failed);
+        }
+
+        [TestMethod]
+        public async Task InstallFirmwareAsync_ShouldNotStartAJob_WhenNoCompatibleBoardIsAtThePort()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+
+            // Act
+            await _executionManager.InstallFirmwareAsync("PORT-COM9", "MobiFlight Mega");
+
+            // Assert
+            Assert.IsNull(_executionManager.FirmwareJobs.GetJob("PORT-COM9"));
+            Assert.IsEmpty(GetPublishedMessages<FirmwareJobFinished>());
+        }
+
         [TestMethod]
         [DataRow("2.5.0", "3.1.4", true, true)]
         [DataRow("3.1.4", "3.1.4", true, false)]

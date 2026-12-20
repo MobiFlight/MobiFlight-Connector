@@ -27,6 +27,7 @@ export type AppMessageKey =
   | "Notification"
   | "HubHopState"
   | "ConnectedControllers"
+  | "FirmwareJobFinished"
   | "AuthenticationStatus"
   | "ControllerBindingsUpdate"
   | "ScanForInputResult"
@@ -57,6 +58,7 @@ export type AppMessagePayload =
   | HubHopState
   | RecentProjects
   | ConnectedControllers
+  | FirmwareJobFinished
   | AuthenticationStatus
   | ControllerBindingsUpdate
   | ScanForInputResult
@@ -171,6 +173,15 @@ export interface RecentProjects {
 
 export interface ConnectedControllers {
   Controllers: Controller[]
+}
+
+// FirmwareJobFinished
+// is sent when installing the firmware finished: the firmware gives the controller its serial
+export interface FirmwareJobFinished {
+  /** The serial the job ran for, e.g. "PORT-COM5" */
+  Serial: string
+  /** The serial of the controller after the job, e.g. "SN-1a2-b3c" */
+  ControllerSerial: string
 }
 
 export interface AuthenticationStatus {
