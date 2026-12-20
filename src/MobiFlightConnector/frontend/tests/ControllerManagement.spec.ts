@@ -1643,3 +1643,64 @@ test.describe("Controller Management", () => {
     await expect(controllerManagementPage.getControllerList()).toHaveCount(0)
   })
 })
+
+test.describe("Verify Error Boundary", () => {
+  test("Verify Error Boundary controller management", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPageAndTriggerError(
+      "controller-management",
+    )
+    await controllerManagementPage.initWithOutdatedControllers()
+
+    await expect(page.getByTestId("controller-management")).toHaveCount(0)
+    const errorFallback = page.getByTestId("error-fallback")
+    await expect(errorFallback).toBeVisible()
+    await expect(errorFallback).toContainText("Ooops... something went wrong!")
+  })
+
+  test("Verify Error Boundary controller details", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPageAndTriggerError(
+      "controller-details",
+      "/SN-GLARE",
+    )
+    await controllerManagementPage.initWithOutdatedControllers()
+
+    await expect(controllerManagementPage.getDetailsSection()).toHaveCount(0)
+    const errorFallback = page.getByTestId("error-fallback")
+    await expect(errorFallback).toBeVisible()
+    await expect(errorFallback).toContainText("Ooops... something went wrong!")
+    // the list keeps working
+    await expect(
+      controllerManagementPage
+        .getControllerItems()
+        .filter({ hasText: "Glareshield" }),
+    ).toBeVisible()
+
+    // another controller shows its details again
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+    await expect(errorFallback).toHaveCount(0)
+    await expect(
+      page.getByRole("heading", { name: "Overhead Panel" }),
+    ).toBeVisible()
+  })
+
+  test("Verify Error Boundary device configuration editor", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPageAndTriggerError(
+      "device-configuration-editor",
+      "/SN-GLARE/edit",
+    )
+
+    await expect(page.getByTestId("device-configuration-editor")).toHaveCount(0)
+    const errorFallback = page.getByTestId("error-fallback")
+    await expect(errorFallback).toBeVisible()
+    await expect(errorFallback).toContainText("Ooops... something went wrong!")
+  })
+})

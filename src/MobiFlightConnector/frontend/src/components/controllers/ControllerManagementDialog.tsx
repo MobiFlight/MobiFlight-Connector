@@ -27,18 +27,23 @@ import {
   retryFirmwareJob,
   updateFirmware,
 } from "@/lib/controller"
+import ErrorFallback from "@/components/ErrorFallback"
 import { useAppMessage } from "@/lib/hooks/appMessage"
+import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import { useSucceededFirmwareJobs } from "@/lib/hooks/useSucceededFirmwareJobs"
 import { cn } from "@/lib/utils"
 import { useControllerStore } from "@/stores/controllerStore"
 import { FirmwareJobFinished } from "@/types/messages"
 import { IconArrowRight, IconChevronLeft } from "@tabler/icons-react"
 import { useState } from "react"
+import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useOutlet, useParams } from "react-router"
 
 const ControllerManagementDialog = () => {
   const { t } = useTranslation("controller-management")
+  const { trigger } = useErrorFallbackTest()
+  trigger("controller-management")
   const controllers = useControllerStore((state) => state.allControllers)
   const succeededFirmwareJobs = useSucceededFirmwareJobs()
   const navigate = useNavigate()
@@ -298,7 +303,13 @@ const ControllerManagementDialog = () => {
       </Card>
       {details && (
         <div className="animate-in slide-in-from-right border-border flex w-1/2 flex-col overflow-hidden border-l duration-300">
-          {details}
+          {/* an error in the details keeps the list working, and selecting another controller shows its details again */}
+          <ErrorBoundary
+            FallbackComponent={ErrorFallback}
+            resetKeys={[selectedSerial]}
+          >
+            {details}
+          </ErrorBoundary>
         </div>
       )}
     </div>

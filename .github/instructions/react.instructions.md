@@ -122,6 +122,7 @@ Instructions for building high-quality ReactJS applications with modern patterns
 
 ### Error Handling
 - Use Error Boundaries for component-level error handling
+- Wrap every view, route, panel and drawer in `<ErrorBoundary FallbackComponent={ErrorFallback}>`. Inside it, call `useErrorFallbackTest().trigger("<testid>")`, and add a Playwright "Verify Error Boundary" test that opens it with `?triggerError=true&testid=<testid>`
 - Handle async errors in effects and event handlers
 - Provide meaningful error states in UI components
 - Log errors appropriately in development mode

@@ -5,6 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import { useControllerStore } from "@/stores/controllerStore"
 import { IconChevronLeft } from "@tabler/icons-react"
 import { useTranslation } from "react-i18next"
@@ -13,6 +14,8 @@ import { useNavigate, useParams } from "react-router"
 /** Edits the device configuration of the controller in the route. For now only the place the install leads to (issue #1694). */
 const DeviceConfigurationEditor = () => {
   const { t } = useTranslation("controller-management")
+  const { trigger } = useErrorFallbackTest()
+  trigger("device-configuration-editor")
   const navigate = useNavigate()
   const { serial } = useParams()
   const controller = useControllerStore((state) =>

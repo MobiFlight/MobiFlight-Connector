@@ -30,6 +30,7 @@ import {
   updateFirmware,
 } from "@/lib/controller"
 import { createDeviceTestItem, useDeviceTest } from "@/lib/hooks/useDeviceTest"
+import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import { useInputEvents } from "@/lib/hooks/useInputEvents"
 import { useSucceededFirmwareJobs } from "@/lib/hooks/useSucceededFirmwareJobs"
 import messageExchange from "@/lib/messageExchange"
@@ -120,6 +121,8 @@ const toDeviceSections = (devices: DeviceReference[]): DeviceSection[] => {
 /** The details of the controller in the route, shown next to the controller list */
 const ControllerDetails = () => {
   const { t } = useTranslation("controller-management")
+  const { trigger } = useErrorFallbackTest()
+  trigger("controller-details")
   const navigate = useNavigate()
   const { serial } = useParams()
   const controller = useControllerStore((state) =>
