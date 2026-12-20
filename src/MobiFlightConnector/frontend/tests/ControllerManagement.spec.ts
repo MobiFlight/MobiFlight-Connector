@@ -1079,14 +1079,28 @@ test.describe("Controller Management", () => {
         Failed: false,
       })
       await expect(item).toHaveAttribute("aria-busy", "true")
-      await expect(
-        item.getByRole("progressbar", { name: "Overhead Panel" }),
-      ).toHaveAttribute("aria-valuetext", "Step 1 of 1 · updating the firmware")
+      const progressBar = item.getByRole("progressbar", {
+        name: "Overhead Panel",
+      })
+      await expect(progressBar).toHaveAttribute(
+        "aria-valuetext",
+        "Step 1 of 1 · updating the firmware",
+      )
+      // the current step counts as half done
+      await expect(progressBar).toHaveAttribute("aria-valuenow", "50")
       await expect(item).toContainText("Step 1 of 1 · updating the firmware")
       await expect(item).toContainText("MobiFlight")
       await expect(item).not.toContainText("Detected")
       await expect(item.getByRole("button")).toHaveCount(0)
       await expect(item.getByRole("switch")).toHaveCount(0)
+
+      await controllerManagementPage.initWithOutputControllers({
+        Step: "UpdateFirmware",
+        StepNumber: 2,
+        StepCount: 2,
+        Failed: false,
+      })
+      await expect(progressBar).toHaveAttribute("aria-valuenow", "75")
     })
 
     await test.step("Name the failed step and try again", async () => {
