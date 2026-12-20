@@ -27,5 +27,12 @@ namespace MobiFlight.BrowserMessages.Incoming
         /// </summary>
         [JsonProperty("mobiFlightType")]
         public string MobiFlightType { get; set; }
+
+        /// <summary>
+        /// The device configuration to upload after the firmware, as the board definition lists it, e.g. "prototyping-board.mega.mfmc".
+        /// Only for installFirmware; missing to build your own.
+        /// </summary>
+        [JsonProperty("deviceConfig")]
+        public string DeviceConfig { get; set; }
     }
 }

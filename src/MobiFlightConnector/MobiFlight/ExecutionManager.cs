@@ -458,7 +458,9 @@ namespace MobiFlight
         /// </summary>
         /// <param name="serial">The port serial of the microcontroller board, e.g. "PORT-COM5"</param>
         /// <param name="mobiFlightType">The MobiFlight type of the firmware, as in <see cref="FirmwareOption.MobiFlightType"/></param>
-        public virtual async Task InstallFirmwareAsync(string serial, string mobiFlightType)
+        /// <param name="deviceConfig">The device configuration to upload after the firmware, as the board definition lists it
+        /// in <see cref="Info.DeviceConfigs"/>; null to build your own</param>
+        public virtual async Task InstallFirmwareAsync(string serial, string mobiFlightType, string deviceConfig)
         {
             var port = SerialNumber.GetPort(serial);
             var moduleInfo = mobiFlightCache.GetDetectedCompatibleModules().Find(m => m.Port == port && !m.HasMfFirmware());
@@ -479,7 +481,30 @@ namespace MobiFlight
 
             // Like the classic controller settings: the board definition the user picked decides which firmware gets flashed
             var module = new MobiFlightModule(moduleInfo) { Board = boardDefinition };
-            await RunInstallJobAsync(serial, module, [FirmwareUpdateStep.CreateInstall(module, mobiFlightCache)]);
+            var steps = CreateInstallSteps(module, deviceConfig);
+            if (steps is null)
+            {
+                Log.Instance.log($"Cannot install the device configuration {deviceConfig} on controller {serial}.", LogSeverity.Error);
+                return;
+            }
+
+            await RunInstallJobAsync(serial, module, steps);
+        }
+
+        /// <summary>
+        /// The steps that install the firmware, then the device configuration, if one was chosen (D74)
+        /// </summary>
+        /// <returns>The steps, or null if the board definition doesn't list the device configuration</returns>
+        internal List<FirmwareJobStep> CreateInstallSteps(MobiFlightModule module, string deviceConfig)
+        {
+            List<FirmwareJobStep> steps = [FirmwareUpdateStep.CreateInstall(module, mobiFlightCache)];
+            if (string.IsNullOrEmpty(deviceConfig)) return steps;
+
+            var file = module.Board.GetDeviceConfigFilePath(deviceConfig);
+            if (file is null) return null;
+
+            steps.Add(DeviceConfigurationUploadStep.Create(module, mobiFlightCache, file));
+            return steps;
         }
 
         /// <summary>
@@ -516,11 +541,13 @@ namespace MobiFlight
         }
 
         /// <summary>
-        /// Runs the install job and tells the frontend the serial the controller got from its new firmware
+        /// Runs the install job and tells the frontend the serial the controller got from its new firmware.
+        /// The job moves to that serial once the firmware is installed.
         /// </summary>
         internal async Task RunInstallJobAsync(string serial, MobiFlightModule module, IReadOnlyList<FirmwareJobStep> steps)
         {
-            if (!await FirmwareJobs.RunAsync(serial, steps)) return;
+            // the firmware gives the board its serial, and the steps after it run for that serial
+            if (!await FirmwareJobs.RunAsync(serial, steps, () => module.Serial)) return;
 
             MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = module.Serial, Step = FirmwareUpdateStep.InstallName });
         }

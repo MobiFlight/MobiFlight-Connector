@@ -116,6 +116,57 @@ namespace MobiFlightUnitTests.MobiFlight
         }
 
         [TestMethod]
+        public async Task RunAsync_ShouldMoveTheJobToTheNewSerial_WhenAStepChangedTheSerial()
+        {
+            // Arrange
+            string controllerSerial = null;
+            FirmwareJob jobOfThePort = null;
+            FirmwareJob jobOfTheController = null;
+            var installFirmware = new FirmwareJobStep("InstallFirmware", () =>
+            {
+                // the firmware gives the board its serial
+                controllerSerial = "SN-1";
+                return Task.FromResult(true);
+            });
+            var uploadDeviceConfiguration = new FirmwareJobStep("UploadDeviceConfiguration", () =>
+            {
+                jobOfThePort = runner.GetJob("PORT-COM5");
+                jobOfTheController = runner.GetJob("SN-1");
+                return Task.FromResult(true);
+            });
+
+            // Act
+            var result = await runner.RunAsync("PORT-COM5", [installFirmware, uploadDeviceConfiguration], () => controllerSerial);
+
+            // Assert
+            Assert.IsTrue(result);
+            Assert.IsNull(jobOfThePort);
+            Assert.AreEqual(new FirmwareJob { Step = "UploadDeviceConfiguration", StepNumber = 2, StepCount = 2 }, jobOfTheController);
+            Assert.IsNull(runner.GetJob("SN-1"));
+        }
+
+        [TestMethod]
+        public async Task RunAsync_ShouldKeepTheFailedStepOnTheNewSerial_WhenAStepFailsAfterTheSerialChanged()
+        {
+            // Arrange
+            string controllerSerial = null;
+            var installFirmware = new FirmwareJobStep("InstallFirmware", () =>
+            {
+                controllerSerial = "SN-1";
+                return Task.FromResult(true);
+            });
+
+            // Act
+            await runner.RunAsync("PORT-COM5", [installFirmware, CreateStep("UploadDeviceConfiguration", false)], () => controllerSerial);
+
+            // Assert
+            Assert.IsNull(runner.GetJob("PORT-COM5"));
+            Assert.AreEqual(
+                new FirmwareJob { Step = "UploadDeviceConfiguration", StepNumber = 2, StepCount = 2, Failed = true },
+                runner.GetJob("SN-1"));
+        }
+
+        [TestMethod]
         public async Task RunAsync_ShouldReplaceTheJob_WhenTheFailedJobIsTriedAgain()
         {
             // Arrange

@@ -474,14 +474,7 @@ namespace MobiFlight
                 };
             }
 
-            var configFolder = Path.Combine(BasePath, "config");
-
-            if (PartnerLevel==BoardPartnerLevel.Core)
-            {
-                // for the built-in boards, the folder structure is not the same as for community boards
-                configFolder = Path.Combine(BasePath, "Boards/config");
-            }
-
+            var configFolder = GetDeviceConfigFolder();
 
             return Info.DeviceConfigs
                     .Select(file => new DeviceConfigFile()
@@ -491,6 +484,26 @@ namespace MobiFlight
                         File = Path.Combine(configFolder, file.File)
                     })
                     .Where(file => File.Exists(file.File));
+        }
+
+        /// <summary>
+        /// The full path of a device configuration file that the board definition lists in <see cref="Info.DeviceConfigs"/>
+        /// </summary>
+        /// <param name="file">The file as the board definition lists it, e.g. "prototyping-board.mega.mfmc"</param>
+        /// <returns>The full path, or null if the board definition doesn't list the file</returns>
+        public string GetDeviceConfigFilePath(string file)
+        {
+            if (Info.DeviceConfigs?.Any(config => config.File == file) != true) return null;
+
+            return Path.Combine(GetDeviceConfigFolder(), file);
+        }
+
+        private string GetDeviceConfigFolder()
+        {
+            // for the built-in boards, the folder structure is not the same as for community boards
+            if (PartnerLevel == BoardPartnerLevel.Core) return Path.Combine(BasePath, "Boards/config");
+
+            return Path.Combine(BasePath, "config");
         }
     }
 }

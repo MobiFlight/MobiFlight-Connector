@@ -29,7 +29,7 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
                 new Mock<FSUIPCCacheInterface>().Object,
                 new Mock<ProSimCacheInterface>().Object);
             mockExecutionManager.Setup(m => m.UpdateFirmwareAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
-            mockExecutionManager.Setup(m => m.InstallFirmwareAsync(It.IsAny<string>(), It.IsAny<string>())).Returns(Task.CompletedTask);
+            mockExecutionManager.Setup(m => m.InstallFirmwareAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>())).Returns(Task.CompletedTask);
             mockExecutionManager.Setup(m => m.RemoveFirmwareAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
 
             handler = new CommandControllerActionHandler(() => mockExecutionManager.Object);
@@ -90,8 +90,24 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
             await handler.HandleAsync(new CommandControllerAction { Action = CommandControllerActionType.installFirmware, Serial = "PORT-COM5", MobiFlightType = "MobiFlight Mega" });
 
             // Assert
-            mockExecutionManager.Verify(m => m.InstallFirmwareAsync("PORT-COM5", "MobiFlight Mega"), Times.Once);
+            mockExecutionManager.Verify(m => m.InstallFirmwareAsync("PORT-COM5", "MobiFlight Mega", null), Times.Once);
             mockExecutionManager.Verify(m => m.UpdateFirmwareAsync(It.IsAny<string>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task HandleAsync_ShouldInstallTheChosenDeviceConfiguration_WhenTheActionIsInstallFirmware()
+        {
+            // Act
+            await handler.HandleAsync(new CommandControllerAction
+            {
+                Action = CommandControllerActionType.installFirmware,
+                Serial = "PORT-COM5",
+                MobiFlightType = "MobiFlight Mega",
+                DeviceConfig = "prototyping-board.mega.mfmc"
+            });
+
+            // Assert
+            mockExecutionManager.Verify(m => m.InstallFirmwareAsync("PORT-COM5", "MobiFlight Mega", "prototyping-board.mega.mfmc"), Times.Once);
         }
 
         #endregion

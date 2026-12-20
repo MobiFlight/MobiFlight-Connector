@@ -356,13 +356,13 @@ namespace MobiFlight
             return Connect() == ConnectResult.Connected;
         }
 
-        public void ResetBoard()
+        public virtual void ResetBoard()
         {
             var command = new SendCommand((int)MobiFlightModule.Command.ResetBoard);
             var InfoCommand = _cmdMessenger.SendCommand(command);
         }
 
-        public void LoadConfig()
+        public virtual void LoadConfig()
         {
             // Rebuilds all objects from Config.Items.
 
@@ -1082,7 +1082,7 @@ namespace MobiFlight
             return isOk;
         }
 
-        public bool SaveConfig()
+        public virtual bool SaveConfig()
         {
             bool isOk = SaveName();
             var command = new SendCommand((int)MobiFlightModule.Command.ResetConfig, (int)MobiFlightModule.Command.Status, CommandTimeout);

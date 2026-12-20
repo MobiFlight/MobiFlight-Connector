@@ -43,8 +43,10 @@ namespace MobiFlight
         /// <summary>
         /// Runs the steps for the controller with this serial. A failed job is replaced; a running one is left alone.
         /// </summary>
+        /// <param name="currentSerial">The serial of the controller after a step, if a step can change it,
+        /// e.g. installing the firmware turns "PORT-COM5" into "SN-…". The job moves to that serial before the next step.</param>
         /// <returns><see langword="true"/> if every step succeeded.</returns>
-        public async Task<bool> RunAsync(string serial, IReadOnlyList<FirmwareJobStep> steps)
+        public async Task<bool> RunAsync(string serial, IReadOnlyList<FirmwareJobStep> steps, Func<string> currentSerial = null)
         {
             ArgumentException.ThrowIfNullOrEmpty(serial);
             ArgumentNullException.ThrowIfNull(steps);
@@ -60,7 +62,7 @@ namespace MobiFlight
 
             try
             {
-                return await RunStepsAsync(serial, steps);
+                return await RunStepsAsync(serial, steps, currentSerial);
             }
             finally
             {
@@ -68,7 +70,7 @@ namespace MobiFlight
             }
         }
 
-        private async Task<bool> RunStepsAsync(string serial, IReadOnlyList<FirmwareJobStep> steps)
+        private async Task<bool> RunStepsAsync(string serial, IReadOnlyList<FirmwareJobStep> steps, Func<string> currentSerial)
         {
             for (var index = 0; index < steps.Count; index++)
             {
@@ -82,12 +84,27 @@ namespace MobiFlight
                     onJobsChanged?.Invoke();
                     return false;
                 }
+
+                serial = MoveJob(serial, currentSerial?.Invoke());
             }
 
             jobs.TryRemove(serial, out _);
             Log.Instance.log($"Firmware job for {serial} finished.", LogSeverity.Info);
             onJobsChanged?.Invoke();
             return true;
+        }
+
+        /// <summary>
+        /// Moves the job to the new serial of its controller, if a step changed it.
+        /// </summary>
+        /// <returns>The serial the job runs for now.</returns>
+        private string MoveJob(string serial, string newSerial)
+        {
+            if (string.IsNullOrEmpty(newSerial) || newSerial == serial) return serial;
+
+            if (jobs.TryRemove(serial, out var job)) jobs[newSerial] = job;
+            Log.Instance.log($"Firmware job for {serial} continues for {newSerial}.", LogSeverity.Info);
+            return newSerial;
         }
 
         private static async Task<bool> RunStepAsync(string serial, FirmwareJobStep step)

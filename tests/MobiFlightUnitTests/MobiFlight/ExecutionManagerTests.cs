@@ -3438,11 +3438,48 @@ namespace MobiFlight.Tests
             _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
 
             // Act
-            await _executionManager.InstallFirmwareAsync("PORT-COM9", "MobiFlight Mega");
+            await _executionManager.InstallFirmwareAsync("PORT-COM9", "MobiFlight Mega", null);
 
             // Assert
             Assert.IsNull(_executionManager.FirmwareJobs.GetJob("PORT-COM9"));
             Assert.IsEmpty(GetPublishedMessages<FirmwareJobFinished>());
+        }
+
+        private static MobiFlightModule CreateModuleWithDeviceConfig()
+        {
+            var board = CreateInstallableBoard("MobiFlight Mega", "Arduino Mega 2560");
+            board.Info.DeviceConfigs = [new DeviceConfigFile { Name = "Prototyping Board", File = "prototyping-board.mega.mfmc" }];
+            return new MobiFlightModule(new MobiFlightModuleInfo { Port = "COM5", Board = board });
+        }
+
+        [TestMethod]
+        public void CreateInstallSteps_ShouldOnlyInstallTheFirmware_WhenTheUserBuildsTheirOwn()
+        {
+            // Act
+            var steps = _executionManager.CreateInstallSteps(CreateModuleWithDeviceConfig(), null);
+
+            // Assert
+            CollectionAssert.AreEqual(new[] { "InstallFirmware" }, steps.Select(step => step.Name).ToArray());
+        }
+
+        [TestMethod]
+        public void CreateInstallSteps_ShouldUploadTheDeviceConfigurationAfterTheFirmware_WhenTheUserChoseOne()
+        {
+            // Act
+            var steps = _executionManager.CreateInstallSteps(CreateModuleWithDeviceConfig(), "prototyping-board.mega.mfmc");
+
+            // Assert
+            CollectionAssert.AreEqual(new[] { "InstallFirmware", "UploadDeviceConfiguration" }, steps.Select(step => step.Name).ToArray());
+        }
+
+        [TestMethod]
+        public void CreateInstallSteps_ShouldReturnNull_WhenTheBoardDefinitionDoesNotListTheDeviceConfiguration()
+        {
+            // Act
+            var steps = _executionManager.CreateInstallSteps(CreateModuleWithDeviceConfig(), "unknown.mfmc");
+
+            // Assert
+            Assert.IsNull(steps);
         }
 
         [TestMethod]

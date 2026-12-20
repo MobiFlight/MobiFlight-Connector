@@ -603,5 +603,61 @@ namespace MobiFlight.Tests
         }
 
         #endregion
+
+        #region Device configurations
+
+        private static Board CreateBoardWithDeviceConfig(string basePath)
+        {
+            return new Board
+            {
+                BasePath = basePath,
+                Info = new Info
+                {
+                    MobiFlightType = "MobiFlight Mega",
+                    DeviceConfigs = [new DeviceConfigFile { Name = "Prototyping Board", File = "prototyping-board.mega.mfmc" }]
+                }
+            };
+        }
+
+        [TestMethod]
+        public void GetDeviceConfigFilePath_ShouldReturnTheFileInTheBoardsFolder_WhenTheBoardIsCore()
+        {
+            // Arrange
+            var board = CreateBoardWithDeviceConfig("");
+
+            // Act
+            var path = board.GetDeviceConfigFilePath("prototyping-board.mega.mfmc");
+
+            // Assert
+            Assert.AreEqual(System.IO.Path.Combine("Boards/config", "prototyping-board.mega.mfmc"), path);
+        }
+
+        [TestMethod]
+        public void GetDeviceConfigFilePath_ShouldReturnTheFileInTheConfigFolder_WhenTheBoardIsFromTheCommunity()
+        {
+            // Arrange
+            var board = CreateBoardWithDeviceConfig("Community/my-panel");
+
+            // Act
+            var path = board.GetDeviceConfigFilePath("prototyping-board.mega.mfmc");
+
+            // Assert
+            Assert.AreEqual(System.IO.Path.Combine("Community/my-panel", "config", "prototyping-board.mega.mfmc"), path);
+        }
+
+        [TestMethod]
+        public void GetDeviceConfigFilePath_ShouldReturnNull_WhenTheBoardDefinitionDoesNotListTheFile()
+        {
+            // Arrange
+            var board = CreateBoardWithDeviceConfig("");
+
+            // Act
+            var path = board.GetDeviceConfigFilePath("../../secret.mfmc");
+
+            // Assert
+            Assert.IsNull(path);
+        }
+
+        #endregion
     }
 }
