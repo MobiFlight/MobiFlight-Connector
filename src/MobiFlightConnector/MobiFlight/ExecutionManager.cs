@@ -485,18 +485,24 @@ namespace MobiFlight
                 return;
             }
 
-            await RunRemoveJobAsync(serial, [FirmwareUpdateStep.CreateRemove(module, mobiFlightCache)]);
+            await RunRemoveJobAsync(serial, module.Port, [FirmwareUpdateStep.CreateRemove(module, mobiFlightCache)]);
         }
 
         /// <summary>
-        /// Runs the remove job and forgets the controller if it succeeded
+        /// Runs the remove job. If it succeeded, forgets the controller and tells the frontend the serial of the port it became.
         /// </summary>
-        internal async Task RunRemoveJobAsync(string serial, IReadOnlyList<FirmwareJobStep> steps)
+        internal async Task RunRemoveJobAsync(string serial, string port, IReadOnlyList<FirmwareJobStep> steps)
         {
             if (!await FirmwareJobs.RunAsync(serial, steps)) return;
 
             ControllerSettings.Remove(serial);
             PublishConnectedDevices();
+            MessageExchange.Instance.Publish(new FirmwareJobFinished
+            {
+                Serial = serial,
+                ControllerSerial = SerialNumber.CreatePortSerial(port),
+                Step = FirmwareUpdateStep.RemoveName
+            });
         }
 
         /// <summary>
@@ -506,7 +512,7 @@ namespace MobiFlight
         {
             if (!await FirmwareJobs.RunAsync(serial, steps)) return;
 
-            MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = module.Serial });
+            MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = module.Serial, Step = FirmwareUpdateStep.InstallName });
         }
 
         /// <summary>

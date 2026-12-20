@@ -7,7 +7,7 @@ import {
   ControllerBinding,
   DeviceReference,
 } from "@/types/controller"
-import { vJoyDefinition } from "@/types/controller"
+import { FirmwareJobStep, vJoyDefinition } from "@/types/controller"
 
 export type AppMessageKey =
   | "StatusBarUpdate"
@@ -176,12 +176,14 @@ export interface ConnectedControllers {
 }
 
 // FirmwareJobFinished
-// is sent when installing the firmware finished: the firmware gives the controller its serial
+// is sent when a firmware job changed the serial of the controller:
+// installing the firmware gives it a serial, removing it turns it back into a port
 export interface FirmwareJobFinished {
   /** The serial the job ran for, e.g. "PORT-COM5" */
   Serial: string
-  /** The serial of the controller after the job, e.g. "SN-1a2-b3c" */
+  /** The serial of the controller after the job, e.g. "SN-1a2-b3c" or "PORT-COM5" */
   ControllerSerial: string
+  Step: Extract<FirmwareJobStep, "InstallFirmware" | "RemoveFirmware">
 }
 
 export interface AuthenticationStatus {

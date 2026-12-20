@@ -3307,6 +3307,7 @@ namespace MobiFlight.Tests
             var finished = GetPublishedMessages<FirmwareJobFinished>().Single();
             Assert.AreEqual("PORT-COM5", finished.Serial);
             Assert.AreEqual("SN-NEW", finished.ControllerSerial);
+            Assert.AreEqual("InstallFirmware", finished.Step);
         }
 
         [TestMethod]
@@ -3335,12 +3336,18 @@ namespace MobiFlight.Tests
             _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
 
             // Act
-            await _executionManager.RunRemoveJobAsync("SN-1", [new FirmwareJobStep("RemoveFirmware", () => Task.FromResult(true))]);
+            await _executionManager.RunRemoveJobAsync("SN-1", "COM5", [new FirmwareJobStep("RemoveFirmware", () => Task.FromResult(true))]);
 
             // Assert
             Assert.IsFalse(store.GetAll().ContainsKey("SN-1"));
             var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
             Assert.IsEmpty(controllers.Where(c => c.Serial == "SN-1"));
+
+            // the frontend follows the controller to the port it became
+            var finished = GetPublishedMessages<FirmwareJobFinished>().Single();
+            Assert.AreEqual("SN-1", finished.Serial);
+            Assert.AreEqual("PORT-COM5", finished.ControllerSerial);
+            Assert.AreEqual("RemoveFirmware", finished.Step);
         }
 
         [TestMethod]
@@ -3354,10 +3361,11 @@ namespace MobiFlight.Tests
             _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
 
             // Act
-            await _executionManager.RunRemoveJobAsync("SN-1", [new FirmwareJobStep("RemoveFirmware", () => Task.FromResult(false))]);
+            await _executionManager.RunRemoveJobAsync("SN-1", "COM5", [new FirmwareJobStep("RemoveFirmware", () => Task.FromResult(false))]);
 
             // Assert
             Assert.IsTrue(store.GetAll().ContainsKey("SN-1"));
+            Assert.IsEmpty(GetPublishedMessages<FirmwareJobFinished>());
             Assert.IsTrue(_executionManager.FirmwareJobs.GetJob("SN-1").Failed);
         }
 

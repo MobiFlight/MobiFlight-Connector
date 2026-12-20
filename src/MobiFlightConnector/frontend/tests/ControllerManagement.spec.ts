@@ -1222,6 +1222,41 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Removing the firmware leads to the port the controller became", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+
+    await test.step("Stay where the user went in the meantime", async () => {
+      await controllerManagementPage.initWithOutdatedControllers()
+      await page.getByRole("link", { name: "Radio Panel" }).click()
+      await expect(
+        page.getByRole("heading", { name: "Radio Panel" }),
+      ).toBeVisible()
+      await controllerManagementPage.finishFirmwareRemoval()
+      await expect(page).toHaveURL(/\/controllers\/SN-RADIO$/)
+    })
+
+    await test.step("Show the port while the user is still on the controller", async () => {
+      await controllerManagementPage.initWithOutdatedControllers()
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await expect(
+        page.getByRole("heading", { name: "Overhead Panel" }),
+      ).toBeVisible()
+      await controllerManagementPage.finishFirmwareRemoval()
+      await expect(page).toHaveURL(/\/controllers\/PORT-COM5$/)
+      await expect(
+        page.getByRole("heading", { name: "Arduino Mega 2560" }),
+      ).toBeVisible()
+      await expect(
+        controllerManagementPage.getControllerItems().filter({
+          hasText: "Overhead Panel",
+        }),
+      ).toHaveCount(0)
+    })
+  })
+
   test("Controller Management - List shows the version change only for outdated controllers", async ({
     controllerManagementPage,
   }) => {

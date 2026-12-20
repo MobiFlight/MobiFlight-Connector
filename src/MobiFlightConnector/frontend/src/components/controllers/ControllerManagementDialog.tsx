@@ -43,11 +43,14 @@ const ControllerManagementDialog = () => {
   const { serial: selectedSerial } = useParams()
   const details = useOutlet()
 
-  // After the firmware is installed, a user who is still on that controller continues with its device configuration
+  // A user who is still on the controller follows it to its new serial:
+  // after installing the firmware to its device configuration, after removing it to the port it became
   useAppMessage("FirmwareJobFinished", (message) => {
-    const { Serial, ControllerSerial } = message.payload as FirmwareJobFinished
+    const { Serial, ControllerSerial, Step } =
+      message.payload as FirmwareJobFinished
     if (Serial !== selectedSerial) return
-    navigate(`/controllers/${encodeURIComponent(ControllerSerial)}/edit`, {
+    const route = `/controllers/${encodeURIComponent(ControllerSerial)}`
+    navigate(Step === "InstallFirmware" ? `${route}/edit` : route, {
       replace: true,
     })
   })

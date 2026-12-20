@@ -343,7 +343,48 @@ export class ControllerManagementPage {
     })
     await this.mobiFlightPage.publishMessage({
       key: "FirmwareJobFinished",
-      payload: { Serial: "PORT-COM3", ControllerSerial: "SN-NEW" },
+      payload: {
+        Serial: "PORT-COM3",
+        ControllerSerial: "SN-NEW",
+        Step: "InstallFirmware",
+      },
+    })
+  }
+
+  /**
+   * Publishes what the backend sends once the firmware is removed from the Overhead Panel at COM5:
+   * the microcontroller board as a port without MobiFlight firmware, then the job that finished
+   */
+  async finishFirmwareRemoval() {
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: {
+        Controllers: [
+          {
+            Name: "Arduino Mega 2560",
+            Serial: "PORT-COM5",
+            Port: "COM5",
+            ConnectionStatus: "Detected",
+            Enabled: true,
+            Devices: [],
+          },
+          {
+            Name: "Radio Panel",
+            Serial: "SN-RADIO",
+            ConnectionStatus: "Detected",
+            Enabled: true,
+            Devices: [],
+          },
+        ],
+      },
+    })
+    await this.mobiFlightPage.publishMessage({
+      key: "FirmwareJobFinished",
+      payload: {
+        Serial: "SN-OVERHEAD",
+        ControllerSerial: "PORT-COM5",
+        Step: "RemoveFirmware",
+      },
     })
   }
 
