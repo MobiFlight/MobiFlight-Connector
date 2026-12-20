@@ -473,6 +473,33 @@ namespace MobiFlight
         }
 
         /// <summary>
+        /// Removes the MobiFlight firmware from a MobiFlight controller, as a firmware job (issue #1694, D37).
+        /// The user is done with the controller in MobiFlight, so MobiFlight forgets it once the firmware is removed.
+        /// </summary>
+        public virtual async Task RemoveFirmwareAsync(string serial)
+        {
+            var module = mobiFlightCache.GetModuleBySerial(serial);
+            if (module is null)
+            {
+                Log.Instance.log($"Cannot remove the firmware of unknown controller {serial}.", LogSeverity.Error);
+                return;
+            }
+
+            await RunRemoveJobAsync(serial, [FirmwareUpdateStep.CreateRemove(module, mobiFlightCache)]);
+        }
+
+        /// <summary>
+        /// Runs the remove job and forgets the controller if it succeeded
+        /// </summary>
+        internal async Task RunRemoveJobAsync(string serial, IReadOnlyList<FirmwareJobStep> steps)
+        {
+            if (!await FirmwareJobs.RunAsync(serial, steps)) return;
+
+            ControllerSettings.Remove(serial);
+            PublishConnectedDevices();
+        }
+
+        /// <summary>
         /// Runs the install job and tells the frontend the serial the controller got from its new firmware
         /// </summary>
         internal async Task RunInstallJobAsync(string serial, MobiFlightModule module, IReadOnlyList<FirmwareJobStep> steps)
@@ -530,7 +557,8 @@ namespace MobiFlight
             {
                 Current = module.Version,
                 Latest = latest,
-                UpdateAvailable = canInstallFirmware && !string.IsNullOrEmpty(latest) && module.FirmwareRequiresUpdate()
+                UpdateAvailable = canInstallFirmware && !string.IsNullOrEmpty(latest) && module.FirmwareRequiresUpdate(),
+                CanResetBoard = module.Board?.Info?.CanResetBoard ?? false
             };
         }
 

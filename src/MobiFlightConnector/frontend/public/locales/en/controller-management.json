@@ -55,6 +55,12 @@
       "Remove": {
         "Title": "Remove this controller?",
         "Description": "MobiFlight forgets “{{name}}” and its settings. If you connect it again, it shows up as a new controller."
+      },
+      "RemoveFirmware": {
+        "Label": "Remove firmware",
+        "Title": "Remove the firmware from {{name}}?",
+        "Description": "The device configuration on the controller is lost, and MobiFlight forgets the controller. Afterwards you can use it with other software or install the firmware again.",
+        "Keep": "Keep firmware"
       }
     },
     "Devices": {
@@ -78,6 +84,10 @@
         "InstallFirmware": {
           "Running": "installing the firmware",
           "Failed": "Installing the firmware failed."
+        },
+        "RemoveFirmware": {
+          "Running": "removing the firmware",
+          "Failed": "Removing the firmware failed."
         }
       }
     },

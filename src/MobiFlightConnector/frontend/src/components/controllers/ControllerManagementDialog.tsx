@@ -23,6 +23,7 @@ import {
   getControllerType,
   getFirmwareAction,
   openClassicControllerSettings,
+  retryFirmwareJob,
   updateFirmware,
 } from "@/lib/controller"
 import { useAppMessage } from "@/lib/hooks/appMessage"
@@ -215,7 +216,10 @@ const ControllerManagementDialog = () => {
                                   size="sm"
                                   className="relative"
                                   onClick={() =>
-                                    updateFirmware(controller.Serial)
+                                    retryFirmwareJob(
+                                      controller.Serial,
+                                      failedJob.Step,
+                                    )
                                   }
                                 >
                                   {t(

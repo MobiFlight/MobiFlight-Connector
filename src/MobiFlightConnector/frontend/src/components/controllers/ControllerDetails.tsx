@@ -24,6 +24,8 @@ import {
   getControllerType,
   getFirmwareAction,
   getShiftRegisterPins,
+  removeFirmware,
+  retryFirmwareJob,
   updateFirmware,
 } from "@/lib/controller"
 import { createDeviceTestItem, useDeviceTest } from "@/lib/hooks/useDeviceTest"
@@ -128,6 +130,8 @@ const ControllerDetails = () => {
     controller?.Serial,
   )
   const [isRemoveDialogOpen, setIsRemoveDialogOpen] = useState(false)
+  const [isRemoveFirmwareDialogOpen, setIsRemoveFirmwareDialogOpen] =
+    useState(false)
 
   const closeDetails = () => navigate("/controllers", { replace: true })
 
@@ -141,6 +145,12 @@ const ControllerDetails = () => {
     } as CommandRemoveController)
     setIsRemoveDialogOpen(false)
     closeDetails()
+  }
+
+  const removeControllerFirmware = () => {
+    if (!controller) return
+    removeFirmware(controller.Serial)
+    setIsRemoveFirmwareDialogOpen(false)
   }
 
   const header = (
@@ -242,7 +252,9 @@ const ControllerDetails = () => {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => updateFirmware(controller.Serial)}
+                      onClick={() =>
+                        retryFirmwareJob(controller.Serial, failedJob.Step)
+                      }
                     >
                       {t("ControllerManagement.FirmwareJob.TryAgain")}
                     </Button>
@@ -273,6 +285,36 @@ const ControllerDetails = () => {
                     <span className="sr-only">
                       {t("ControllerManagement.Details.FirmwareUpToDate")}
                     </span>
+                  </>
+                )}
+                {!runningJob && controller.Firmware.CanResetBoard && (
+                  <>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => setIsRemoveFirmwareDialogOpen(true)}
+                    >
+                      {t("ControllerManagement.Details.RemoveFirmware.Label")}
+                    </Button>
+                    <ConfirmationDialog
+                      open={isRemoveFirmwareDialogOpen}
+                      onOpenChange={setIsRemoveFirmwareDialogOpen}
+                      title={t(
+                        "ControllerManagement.Details.RemoveFirmware.Title",
+                        { name: controller.Name },
+                      )}
+                      description={t(
+                        "ControllerManagement.Details.RemoveFirmware.Description",
+                      )}
+                      keepEditingLabel={t(
+                        "ControllerManagement.Details.RemoveFirmware.Keep",
+                      )}
+                      keepEditing={() => setIsRemoveFirmwareDialogOpen(false)}
+                      discardChangesLabel={t(
+                        "ControllerManagement.Details.RemoveFirmware.Label",
+                      )}
+                      discardChanges={removeControllerFirmware}
+                    />
                   </>
                 )}
               </span>

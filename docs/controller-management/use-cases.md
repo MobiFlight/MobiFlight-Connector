@@ -369,7 +369,7 @@ Related: D31–D33, D74. A copy of the device configuration inside the project (
 1. **Controller details** (view only) → **"Controller settings"** opens the controller settings, with a back arrow.
 2. Fields: **Name** (MobiFlight: uploaded to the controller; HID controller: a label stored on this PC), **Enabled** (acts immediately), firmware version (with "Update firmware" when outdated), serial with **Regenerate serial** (acts immediately, bug fixed), partner links. → P8.2, M8.1
 3. Footer: Cancel and **Save** once something changed; only Close while nothing changed. → P8.1
-4. **"Remove firmware…"** opens a dialog: "Remove the firmware from Overhead panel?", what gets lost, and a red **"Remove firmware"** button next to "Keep firmware".
+4. **"Remove firmware"** opens a dialog: "Remove the firmware from Overhead panel?", what gets lost, and a red **"Remove firmware"** button next to "Keep firmware".
 
 Related: D34–D37.
 

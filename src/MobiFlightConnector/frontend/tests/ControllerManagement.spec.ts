@@ -1149,6 +1149,79 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Details remove the firmware after confirming", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandControllerAction")
+    const details = controllerManagementPage.getDetailsSection()
+    const dialog = page.getByRole("dialog")
+    const lastCommand = async () =>
+      (await mobiFlightPage.getTrackedCommands())?.pop()
+    const removeCommand = {
+      key: "CommandControllerAction",
+      payload: { action: "removeFirmware", serial: "SN-OVERHEAD" },
+    }
+
+    await test.step("Offer it only where the board definition allows it", async () => {
+      await controllerManagementPage.initWithOutdatedControllers()
+      for (const name of ["Annunciator Panel", "Throttle"]) {
+        await page.getByRole("link", { name }).click()
+        await expect(page.getByRole("heading", { name })).toBeVisible()
+        await expect(
+          details.getByRole("button", { name: "Remove firmware" }),
+        ).toHaveCount(0)
+      }
+    })
+
+    await test.step("Keep the firmware", async () => {
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await details.getByRole("button", { name: "Remove firmware" }).click()
+      await expect(
+        dialog.getByRole("heading", {
+          name: "Remove the firmware from Overhead Panel?",
+        }),
+      ).toBeVisible()
+      await dialog.getByRole("button", { name: "Keep firmware" }).click()
+      await expect(dialog).toHaveCount(0)
+      expect(await lastCommand()).toBeUndefined()
+    })
+
+    await test.step("Remove the firmware", async () => {
+      await details.getByRole("button", { name: "Remove firmware" }).click()
+      await dialog.getByRole("button", { name: "Remove firmware" }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect.poll(lastCommand).toMatchObject(removeCommand)
+    })
+
+    await test.step("Show the job and try again after a failure", async () => {
+      const job = {
+        Step: "RemoveFirmware",
+        StepNumber: 1,
+        StepCount: 1,
+        Failed: false,
+      } as const
+      await controllerManagementPage.initWithOutdatedControllers({
+        "SN-OVERHEAD": job,
+      })
+      await expect(
+        details.getByRole("progressbar", { name: "Overhead Panel" }),
+      ).toHaveAttribute("aria-valuetext", /removing the firmware/)
+      await expect(
+        details.getByRole("button", { name: "Remove firmware" }),
+      ).toHaveCount(0)
+
+      await controllerManagementPage.initWithOutdatedControllers({
+        "SN-OVERHEAD": { ...job, Failed: true },
+      })
+      await expect(details).toContainText("Removing the firmware failed.")
+      await details.getByRole("button", { name: "Try again" }).click()
+      await expect.poll(lastCommand).toMatchObject(removeCommand)
+    })
+  })
+
   test("Controller Management - List shows the version change only for outdated controllers", async ({
     controllerManagementPage,
   }) => {

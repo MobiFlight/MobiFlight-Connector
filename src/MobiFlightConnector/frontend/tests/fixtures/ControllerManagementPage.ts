@@ -84,7 +84,12 @@ export class ControllerManagementPage {
         Serial: "SN-ANNUNCIATOR",
         ConnectionStatus: "Detected",
         Enabled: true,
-        Firmware: { Current: "3.1.4", Latest: "3.1.4", UpdateAvailable: false },
+        Firmware: {
+          Current: "3.1.4",
+          Latest: "3.1.4",
+          UpdateAvailable: false,
+          CanResetBoard: false,
+        },
         Devices: [
           {
             Name: "Annunciators",
@@ -150,7 +155,12 @@ export class ControllerManagementPage {
         Serial: "SN-OVERHEAD",
         ConnectionStatus: "Detected",
         Enabled: true,
-        Firmware: { Current: "2.5.1", Latest: "3.1.4", UpdateAvailable: true },
+        Firmware: {
+          Current: "2.5.1",
+          Latest: "3.1.4",
+          UpdateAvailable: true,
+          CanResetBoard: true,
+        },
         FirmwareJob: firmwareJob,
         VendorId: "2341",
         ProductId: "0042",
@@ -231,6 +241,7 @@ export class ControllerManagementPage {
       Current: "2.5.1",
       Latest: "3.1.4",
       UpdateAvailable: true,
+      CanResetBoard: true,
     }
     const controllers: Partial<Controller>[] = [
       { Name: "Overhead Panel", Serial: "SN-OVERHEAD", Firmware: outdated },
@@ -239,7 +250,12 @@ export class ControllerManagementPage {
       {
         Name: "Annunciator Panel",
         Serial: "SN-ANNUNCIATOR",
-        Firmware: { Current: "3.1.4", Latest: "3.1.4", UpdateAvailable: false },
+        Firmware: {
+          Current: "3.1.4",
+          Latest: "3.1.4",
+          UpdateAvailable: false,
+          CanResetBoard: false,
+        },
       },
       { Name: "Throttle", Serial: "JS-THROTTLE" },
     ].map((controller) => ({
@@ -285,7 +301,12 @@ export class ControllerManagementPage {
         Serial: "SN-RADIO",
         ConnectionStatus: "Detected",
         Enabled: true,
-        Firmware: { Current: "3.1.4", Latest: "3.1.4", UpdateAvailable: false },
+        Firmware: {
+          Current: "3.1.4",
+          Latest: "3.1.4",
+          UpdateAvailable: false,
+          CanResetBoard: false,
+        },
         Devices: [],
       },
     ]
@@ -313,6 +334,7 @@ export class ControllerManagementPage {
               Current: "3.1.4",
               Latest: "3.1.4",
               UpdateAvailable: false,
+              CanResetBoard: true,
             },
             Devices: [],
           },

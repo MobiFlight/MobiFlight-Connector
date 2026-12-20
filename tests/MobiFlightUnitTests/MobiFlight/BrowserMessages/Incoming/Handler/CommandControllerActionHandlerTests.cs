@@ -30,6 +30,7 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
                 new Mock<ProSimCacheInterface>().Object);
             mockExecutionManager.Setup(m => m.UpdateFirmwareAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
             mockExecutionManager.Setup(m => m.InstallFirmwareAsync(It.IsAny<string>(), It.IsAny<string>())).Returns(Task.CompletedTask);
+            mockExecutionManager.Setup(m => m.RemoveFirmwareAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
 
             handler = new CommandControllerActionHandler(() => mockExecutionManager.Object);
         }
@@ -90,6 +91,21 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
 
             // Assert
             mockExecutionManager.Verify(m => m.InstallFirmwareAsync("PORT-COM5", "MobiFlight Mega"), Times.Once);
+            mockExecutionManager.Verify(m => m.UpdateFirmwareAsync(It.IsAny<string>()), Times.Never);
+        }
+
+        #endregion
+
+        #region Remove firmware
+
+        [TestMethod]
+        public async Task HandleAsync_ShouldRemoveTheFirmware_WhenTheActionIsRemoveFirmware()
+        {
+            // Act
+            await handler.HandleAsync(new CommandControllerAction { Action = CommandControllerActionType.removeFirmware, Serial = "SN-1" });
+
+            // Assert
+            mockExecutionManager.Verify(m => m.RemoveFirmwareAsync("SN-1"), Times.Once);
             mockExecutionManager.Verify(m => m.UpdateFirmwareAsync(It.IsAny<string>()), Times.Never);
         }
 

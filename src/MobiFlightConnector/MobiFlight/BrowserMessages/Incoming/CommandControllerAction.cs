@@ -6,7 +6,8 @@ namespace MobiFlight.BrowserMessages.Incoming
     public enum CommandControllerActionType
     {
         updateFirmware,
-        installFirmware
+        installFirmware,
+        removeFirmware
     }
 
     /// <summary>

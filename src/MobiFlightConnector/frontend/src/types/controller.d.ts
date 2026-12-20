@@ -44,6 +44,8 @@ export type ControllerFirmware = {
   Latest: string | null
   /** Whether MobiFlight can update the firmware to a newer version */
   UpdateAvailable: boolean
+  /** Whether MobiFlight can remove the firmware, from the board definition */
+  CanResetBoard: boolean
 }
 
 /** A firmware job runs its steps one after the other; a failed job stays until the user tries again */
@@ -56,7 +58,10 @@ export type FirmwareJob = {
   Failed: boolean
 }
 
-export type FirmwareJobStep = "UpdateFirmware" | "InstallFirmware"
+export type FirmwareJobStep =
+  | "UpdateFirmware"
+  | "InstallFirmware"
+  | "RemoveFirmware"
 
 /** A firmware MobiFlight can install on a compatible microcontroller board */
 export type FirmwareOption = {

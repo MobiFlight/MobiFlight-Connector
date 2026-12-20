@@ -55,6 +55,12 @@
       "Remove": {
         "Title": "Diesen Controller entfernen?",
         "Description": "MobiFlight vergisst „{{name}}“ und seine Einstellungen. Wenn du ihn wieder verbindest, erscheint er als neuer Controller."
+      },
+      "RemoveFirmware": {
+        "Label": "Firmware entfernen",
+        "Title": "Firmware von {{name}} entfernen?",
+        "Description": "Die Gerätekonfiguration auf dem Controller geht verloren, und MobiFlight vergisst den Controller. Danach kannst du ihn mit anderer Software verwenden oder die Firmware wieder installieren.",
+        "Keep": "Firmware behalten"
       }
     },
     "Devices": {
@@ -78,6 +84,10 @@
         "InstallFirmware": {
           "Running": "Firmware wird installiert",
           "Failed": "Die Firmware konnte nicht installiert werden."
+        },
+        "RemoveFirmware": {
+          "Running": "Firmware wird entfernt",
+          "Failed": "Die Firmware konnte nicht entfernt werden."
         }
       }
     },

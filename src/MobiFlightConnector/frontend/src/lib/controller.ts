@@ -1,7 +1,11 @@
 import { ControllerType } from "@/types/config"
 import messageExchange from "@/lib/messageExchange"
 import { CommandControllerAction, CommandMainMenu } from "@/types/commands"
-import { ConnectionStatus, Controller } from "@/types/controller"
+import {
+  ConnectionStatus,
+  Controller,
+  FirmwareJobStep,
+} from "@/types/controller"
 
 /**
  * Derives the controller type from its serial.
@@ -58,6 +62,17 @@ export const updateFirmware = (serial: string) =>
     key: "CommandControllerAction",
     payload: { action: "updateFirmware", serial },
   } as CommandControllerAction)
+
+/** Starts a firmware job that removes the MobiFlight firmware; MobiFlight then forgets the controller */
+export const removeFirmware = (serial: string) =>
+  messageExchange.publish({
+    key: "CommandControllerAction",
+    payload: { action: "removeFirmware", serial },
+  } as CommandControllerAction)
+
+/** Runs a failed update or removal again. A failed install starts again in the install drawer. */
+export const retryFirmwareJob = (serial: string, step: FirmwareJobStep) =>
+  step === "RemoveFirmware" ? removeFirmware(serial) : updateFirmware(serial)
 
 /** Starts a firmware job that installs the firmware with this MobiFlight type on a compatible microcontroller board */
 export const installFirmware = (serial: string, mobiFlightType: string) =>

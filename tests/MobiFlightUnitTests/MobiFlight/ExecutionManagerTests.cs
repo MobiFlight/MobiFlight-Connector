@@ -3325,6 +3325,75 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public async Task RunRemoveJobAsync_ShouldForgetTheController_WhenTheFirmwareIsRemoved()
+        {
+            // Arrange
+            var json = "{}";
+            var store = new ControllerSettingsStore(() => json, updated => json = updated);
+            store.RegisterDetectedController("SN-1", "Overhead Panel", ControllerType.MobiFlight, []);
+            _executionManager.ControllerSettings = store;
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+
+            // Act
+            await _executionManager.RunRemoveJobAsync("SN-1", [new FirmwareJobStep("RemoveFirmware", () => Task.FromResult(true))]);
+
+            // Assert
+            Assert.IsFalse(store.GetAll().ContainsKey("SN-1"));
+            var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
+            Assert.IsEmpty(controllers.Where(c => c.Serial == "SN-1"));
+        }
+
+        [TestMethod]
+        public async Task RunRemoveJobAsync_ShouldKeepTheController_WhenRemovingTheFirmwareFails()
+        {
+            // Arrange
+            var json = "{}";
+            var store = new ControllerSettingsStore(() => json, updated => json = updated);
+            store.RegisterDetectedController("SN-1", "Overhead Panel", ControllerType.MobiFlight, []);
+            _executionManager.ControllerSettings = store;
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+
+            // Act
+            await _executionManager.RunRemoveJobAsync("SN-1", [new FirmwareJobStep("RemoveFirmware", () => Task.FromResult(false))]);
+
+            // Assert
+            Assert.IsTrue(store.GetAll().ContainsKey("SN-1"));
+            Assert.IsTrue(_executionManager.FirmwareJobs.GetJob("SN-1").Failed);
+        }
+
+        [TestMethod]
+        public async Task RemoveFirmwareAsync_ShouldNotStartAJob_WhenTheControllerIsUnknown()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+
+            // Act
+            await _executionManager.RemoveFirmwareAsync("SN-UNKNOWN");
+
+            // Assert
+            Assert.IsNull(_executionManager.FirmwareJobs.GetJob("SN-UNKNOWN"));
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public void CreateFirmware_ShouldOfferToRemoveTheFirmware_OnlyWhenTheBoardDefinitionAllowsIt(bool canResetBoard)
+        {
+            // Arrange
+            var module = new MobiFlightModuleInfo
+            {
+                Version = "3.1.4",
+                Board = new Board { Info = new Info { LatestFirmwareVersion = "3.1.4", CanResetBoard = canResetBoard } }
+            };
+
+            // Act
+            var firmware = ExecutionManager.CreateFirmware(module);
+
+            // Assert
+            Assert.AreEqual(canResetBoard, firmware.CanResetBoard);
+        }
+
+        [TestMethod]
         public async Task InstallFirmwareAsync_ShouldNotStartAJob_WhenNoCompatibleBoardIsAtThePort()
         {
             // Arrange
