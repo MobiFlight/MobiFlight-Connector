@@ -247,7 +247,7 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 - 2026-12-19.
 - **Changed 2026-12-20:** the device configuration step has these options:
   - **Build your own**: no predefined configuration. Offered unless the board definition turns it off, e.g. for a finished partner product; preselected wherever it's offered; the user switches actively to a predefined configuration.
-  - **A predefined configuration** that the board definition lists, for every firmware type. One is used without further input; with several, the user picks one. Example: the prototyping board from the MobiFlight shop runs MobiFlight firmware and ships four predefined configurations, one per board version.
+  - **A predefined configuration** that the board definition lists, for every firmware type. The first one is preselected; with several, the user can pick another. Example: the prototyping board from the MobiFlight shop runs MobiFlight firmware and ships four predefined configurations, one per board version.
   - Later: your own `.mfmc` files as more choices for MobiFlight firmware. Not needed for the first version: "Build your own", then load the file in the edit view (D32).
   - PO: "for the stock firmware it must be an option so start from scratch. For firmware for finished partner products, there must be an option to hide the option to start from scratch."
   - PO on the board definition flag: "we have the use case that somebody builds a custom firmware that ships with custom devices. And it is still up to the user to create his individual definitions. Only those “finished” partner products really benefit from removing the option."
