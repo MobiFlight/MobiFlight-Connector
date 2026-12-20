@@ -30,7 +30,8 @@ const FirmwareJobProgress = ({
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       <Progress
-        className="h-1.5 motion-safe:animate-pulse"
+        // only the filled part pulses, the indicator is the only child
+        className="h-1.5 *:motion-safe:animate-pulse"
         value={value}
         aria-label={label}
         getValueLabel={() => text}
