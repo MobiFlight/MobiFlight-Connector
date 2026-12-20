@@ -210,6 +210,8 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 **D39 Unclear boards are identified by picture in the same picker** (#3509). "We're not sure which board this is. Does it look like this, or like this?"
 - PO about MobiFlight legacy: "the wording is like ambiguous ports found or something, like it's very, very bad … everything in text, and later there's only a drop-down."
 - 2026-12-17.
+- Changed 2026-12-20: the firmware tiles show the board pictures, which covers this; no separate picture step. Boards that share a firmware share one picture.
+  - PO: "how would a user not know which board they have if we have these great pictures?"
 
 **D40 With only one fitting firmware, the picker looks the same, that option is preselected, and the user confirms.** The confirmation shows what gets flashed: controller, firmware, version.
 - 2026-12-18.
