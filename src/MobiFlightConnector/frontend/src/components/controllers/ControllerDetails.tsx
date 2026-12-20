@@ -230,7 +230,7 @@ const ControllerDetails = () => {
                   <FirmwareJobProgress
                     job={runningJob}
                     label={controller.Name}
-                    className="ml-1 w-72"
+                    className="w-72"
                   />
                 ) : failedJob ? (
                   <>
@@ -242,7 +242,6 @@ const ControllerDetails = () => {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="ml-1"
                       onClick={() => updateFirmware(controller.Serial)}
                     >
                       {t("ControllerManagement.FirmwareJob.TryAgain")}
@@ -259,7 +258,6 @@ const ControllerDetails = () => {
                     <Button
                       variant="secondary"
                       size="sm"
-                      className="ml-1"
                       onClick={() => updateFirmware(controller.Serial)}
                     >
                       <FirmwareActionIcon action="Update" />

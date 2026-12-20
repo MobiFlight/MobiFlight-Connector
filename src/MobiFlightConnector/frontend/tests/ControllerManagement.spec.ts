@@ -1008,6 +1008,19 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - List shows the version change only for outdated controllers", async ({
+    controllerManagementPage,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithOutdatedControllers()
+    const item = (name: string) =>
+      controllerManagementPage.getControllerItems().filter({ hasText: name })
+
+    await expect(item("Overhead Panel")).toContainText("2.5.1")
+    await expect(item("Overhead Panel")).toContainText("3.1.4")
+    await expect(item("Annunciator Panel")).not.toContainText("3.1.4")
+  })
+
   test("Controller Management - Update all starts a firmware update for every outdated controller", async ({
     controllerManagementPage,
     page,

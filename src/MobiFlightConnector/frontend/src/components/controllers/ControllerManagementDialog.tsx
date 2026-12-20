@@ -27,7 +27,7 @@ import {
 } from "@/lib/controller"
 import { cn } from "@/lib/utils"
 import { useControllerStore } from "@/stores/controllerStore"
-import { IconChevronLeft } from "@tabler/icons-react"
+import { IconArrowRight, IconChevronLeft } from "@tabler/icons-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useOutlet, useParams } from "react-router"
@@ -193,21 +193,34 @@ const ControllerManagementDialog = () => {
                             </Button>
                           ) : (
                             firmwareAction && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="relative"
-                                onClick={() =>
-                                  firmwareAction === "Update"
-                                    ? updateFirmware(controller.Serial)
-                                    : openClassicControllerSettings(
-                                        controller.Serial,
-                                      )
-                                }
-                              >
-                                <FirmwareActionIcon action={firmwareAction} />
-                                {firmwareActionLabel}
-                              </Button>
+                              <>
+                                {firmwareAction === "Update" && (
+                                  // the version change is only of interest while the firmware is outdated
+                                  <span className="text-muted-foreground flex flex-row items-center gap-1 text-xs">
+                                    {controller.Firmware?.Current}
+                                    <IconArrowRight
+                                      className="size-3"
+                                      aria-hidden="true"
+                                    />
+                                    {controller.Firmware?.Latest}
+                                  </span>
+                                )}
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="relative"
+                                  onClick={() =>
+                                    firmwareAction === "Update"
+                                      ? updateFirmware(controller.Serial)
+                                      : openClassicControllerSettings(
+                                          controller.Serial,
+                                        )
+                                  }
+                                >
+                                  <FirmwareActionIcon action={firmwareAction} />
+                                  {firmwareActionLabel}
+                                </Button>
+                              </>
                             )
                           )}
                           <div className="relative flex w-10 justify-end">
