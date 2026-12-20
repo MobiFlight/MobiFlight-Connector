@@ -83,11 +83,13 @@
         },
         "InstallFirmware": {
           "Running": "Firmware wird installiert",
-          "Failed": "Die Firmware konnte nicht installiert werden."
+          "Failed": "Die Firmware konnte nicht installiert werden.",
+          "Succeeded": "Firmware erfolgreich installiert"
         },
         "RemoveFirmware": {
           "Running": "Firmware wird entfernt",
-          "Failed": "Die Firmware konnte nicht entfernt werden."
+          "Failed": "Die Firmware konnte nicht entfernt werden.",
+          "Succeeded": "Firmware erfolgreich entfernt"
         }
       }
     },

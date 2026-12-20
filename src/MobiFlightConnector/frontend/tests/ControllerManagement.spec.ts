@@ -1257,6 +1257,56 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Show for a moment that a firmware job succeeded", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    const details = controllerManagementPage.getDetailsSection()
+    const item = (name: string) =>
+      controllerManagementPage.getControllerItems().filter({ hasText: name })
+
+    await test.step("Show the removed firmware, then offer to install it", async () => {
+      await controllerManagementPage.initWithOutdatedControllers()
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await expect(
+        page.getByRole("heading", { name: "Overhead Panel" }),
+      ).toBeVisible()
+      await controllerManagementPage.finishFirmwareRemoval()
+      await expect(details).toContainText("Successfully removed firmware")
+      await expect(item("Arduino Mega 2560")).toContainText(
+        "Successfully removed firmware",
+      )
+      // like the progress, the success takes the place of the actions
+      await expect(item("Arduino Mega 2560").getByRole("switch")).toHaveCount(0)
+      await expect(
+        details.getByRole("link", { name: "Install firmware" }),
+      ).toHaveCount(0)
+
+      // after a moment the controller shows its normal state again
+      await expect(
+        details.getByRole("link", { name: "Install firmware" }),
+      ).toBeVisible()
+      await expect(details).not.toContainText("Successfully removed firmware")
+      await expect(item("Arduino Mega 2560")).not.toContainText(
+        "Successfully removed firmware",
+      )
+      await expect(item("Arduino Mega 2560").getByRole("switch")).toBeVisible()
+    })
+
+    await test.step("Show the installed firmware in the list", async () => {
+      await controllerManagementPage.initWithCompatibleBoard()
+      await page.getByRole("link", { name: "Radio Panel" }).click()
+      await expect(
+        page.getByRole("heading", { name: "Radio Panel" }),
+      ).toBeVisible()
+      await controllerManagementPage.finishFirmwareInstall()
+      await expect(item("MobiFlight Mega")).toContainText(
+        "Successfully installed firmware",
+      )
+    })
+  })
+
   test("Controller Management - List shows the version change only for outdated controllers", async ({
     controllerManagementPage,
   }) => {

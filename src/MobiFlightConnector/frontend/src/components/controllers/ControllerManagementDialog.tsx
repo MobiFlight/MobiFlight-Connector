@@ -5,6 +5,7 @@ import ConnectionStatusBadge from "@/components/controllers/ConnectionStatusBadg
 import ControllerEnabledSwitch from "@/components/controllers/ControllerEnabledSwitch"
 import ControllerSupportSwitches from "@/components/controllers/ControllerSupportSwitches"
 import FirmwareJobProgress from "@/components/controllers/FirmwareJobProgress"
+import FirmwareJobSucceeded from "@/components/controllers/FirmwareJobSucceeded"
 import UpdateAllFirmwareButton from "@/components/controllers/UpdateAllFirmwareButton"
 import FirmwareActionIcon from "@/components/icons/FirmwareActionIcon"
 import ControllerIcon from "@/components/project/ControllerIcon"
@@ -27,6 +28,7 @@ import {
   updateFirmware,
 } from "@/lib/controller"
 import { useAppMessage } from "@/lib/hooks/appMessage"
+import { useSucceededFirmwareJobs } from "@/lib/hooks/useSucceededFirmwareJobs"
 import { cn } from "@/lib/utils"
 import { useControllerStore } from "@/stores/controllerStore"
 import { FirmwareJobFinished } from "@/types/messages"
@@ -38,6 +40,7 @@ import { Link, useNavigate, useOutlet, useParams } from "react-router"
 const ControllerManagementDialog = () => {
   const { t } = useTranslation("controller-management")
   const controllers = useControllerStore((state) => state.allControllers)
+  const succeededFirmwareJobs = useSucceededFirmwareJobs()
   const navigate = useNavigate()
   // The details of the selected controller slide in next to the list
   const { serial: selectedSerial } = useParams()
@@ -137,6 +140,7 @@ const ControllerManagementDialog = () => {
                   // While a job runs, the row shows only picture, name and type, and nothing in it can be changed
                   const runningJob = job && !job.Failed ? job : undefined
                   const failedJob = job?.Failed ? job : undefined
+                  const succeededStep = succeededFirmwareJobs[controller.Serial]
                   const installRoute = `/controllers/${encodeURIComponent(controller.Serial)}/install`
                   return (
                     <li
@@ -188,6 +192,12 @@ const ControllerManagementDialog = () => {
                           job={runningJob}
                           label={controller.Name}
                           className="w-72 shrink-0"
+                        />
+                      ) : succeededStep ? (
+                        // like the progress, the success takes the place of the actions until it's gone
+                        <FirmwareJobSucceeded
+                          step={succeededStep}
+                          className="shrink-0"
                         />
                       ) : (
                         <>

@@ -83,11 +83,13 @@
         },
         "InstallFirmware": {
           "Running": "installing the firmware",
-          "Failed": "Installing the firmware failed."
+          "Failed": "Installing the firmware failed.",
+          "Succeeded": "Successfully installed firmware"
         },
         "RemoveFirmware": {
           "Running": "removing the firmware",
-          "Failed": "Removing the firmware failed."
+          "Failed": "Removing the firmware failed.",
+          "Succeeded": "Successfully removed firmware"
         }
       }
     },

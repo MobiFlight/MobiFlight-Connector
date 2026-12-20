@@ -2,6 +2,7 @@ import ConfirmationDialog from "@/components/ConfirmationDialog"
 import ConnectionStatusBadge from "@/components/controllers/ConnectionStatusBadge"
 import ControllerEnabledSwitch from "@/components/controllers/ControllerEnabledSwitch"
 import FirmwareJobProgress from "@/components/controllers/FirmwareJobProgress"
+import FirmwareJobSucceeded from "@/components/controllers/FirmwareJobSucceeded"
 import DeviceIcon from "@/components/icons/DeviceIcon"
 import FirmwareActionIcon from "@/components/icons/FirmwareActionIcon"
 import TwoStateIcon from "@/components/icons/TwoStateIcon"
@@ -30,6 +31,7 @@ import {
 } from "@/lib/controller"
 import { createDeviceTestItem, useDeviceTest } from "@/lib/hooks/useDeviceTest"
 import { useInputEvents } from "@/lib/hooks/useInputEvents"
+import { useSucceededFirmwareJobs } from "@/lib/hooks/useSucceededFirmwareJobs"
 import messageExchange from "@/lib/messageExchange"
 import { cn } from "@/lib/utils"
 import { useControllerStore } from "@/stores/controllerStore"
@@ -123,6 +125,7 @@ const ControllerDetails = () => {
   const controller = useControllerStore((state) =>
     state.allControllers.find((c) => c.Serial === serial),
   )
+  const succeededFirmwareJobs = useSucceededFirmwareJobs()
   const isConnected =
     !!controller && getConnectionStatus(controller) !== "Disconnected"
   const inputStates = useInputEvents(controller?.Serial, isConnected)
@@ -201,6 +204,7 @@ const ControllerDetails = () => {
   const { FirmwareJob: job } = controller
   const runningJob = job && !job.Failed ? job : undefined
   const failedJob = job?.Failed ? job : undefined
+  const succeededStep = succeededFirmwareJobs[controller.Serial]
   const installRoute = `/controllers/${encodeURIComponent(controller.Serial)}/install`
   const metaInfo: { label: string; value: ReactNode }[] = [
     {
@@ -242,6 +246,8 @@ const ControllerDetails = () => {
                     label={controller.Name}
                     className="w-72"
                   />
+                ) : succeededStep ? (
+                  <FirmwareJobSucceeded step={succeededStep} />
                 ) : failedJob ? (
                   <>
                     <span className="text-destructive">
@@ -287,36 +293,38 @@ const ControllerDetails = () => {
                     </span>
                   </>
                 )}
-                {!runningJob && controller.Firmware.CanResetBoard && (
-                  <>
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={() => setIsRemoveFirmwareDialogOpen(true)}
-                    >
-                      {t("ControllerManagement.Details.RemoveFirmware.Label")}
-                    </Button>
-                    <ConfirmationDialog
-                      open={isRemoveFirmwareDialogOpen}
-                      onOpenChange={setIsRemoveFirmwareDialogOpen}
-                      title={t(
-                        "ControllerManagement.Details.RemoveFirmware.Title",
-                        { name: controller.Name },
-                      )}
-                      description={t(
-                        "ControllerManagement.Details.RemoveFirmware.Description",
-                      )}
-                      keepEditingLabel={t(
-                        "ControllerManagement.Details.RemoveFirmware.Keep",
-                      )}
-                      keepEditing={() => setIsRemoveFirmwareDialogOpen(false)}
-                      discardChangesLabel={t(
-                        "ControllerManagement.Details.RemoveFirmware.Label",
-                      )}
-                      discardChanges={removeControllerFirmware}
-                    />
-                  </>
-                )}
+                {!runningJob &&
+                  !succeededStep &&
+                  controller.Firmware.CanResetBoard && (
+                    <>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => setIsRemoveFirmwareDialogOpen(true)}
+                      >
+                        {t("ControllerManagement.Details.RemoveFirmware.Label")}
+                      </Button>
+                      <ConfirmationDialog
+                        open={isRemoveFirmwareDialogOpen}
+                        onOpenChange={setIsRemoveFirmwareDialogOpen}
+                        title={t(
+                          "ControllerManagement.Details.RemoveFirmware.Title",
+                          { name: controller.Name },
+                        )}
+                        description={t(
+                          "ControllerManagement.Details.RemoveFirmware.Description",
+                        )}
+                        keepEditingLabel={t(
+                          "ControllerManagement.Details.RemoveFirmware.Keep",
+                        )}
+                        keepEditing={() => setIsRemoveFirmwareDialogOpen(false)}
+                        discardChangesLabel={t(
+                          "ControllerManagement.Details.RemoveFirmware.Label",
+                        )}
+                        discardChanges={removeControllerFirmware}
+                      />
+                    </>
+                  )}
               </span>
             ),
           },
@@ -334,6 +342,8 @@ const ControllerDetails = () => {
                     label={controller.Name}
                     className="w-72"
                   />
+                ) : succeededStep ? (
+                  <FirmwareJobSucceeded step={succeededStep} />
                 ) : failedJob ? (
                   <>
                     <span className="text-destructive">
