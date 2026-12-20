@@ -252,6 +252,14 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
   - PO: "for the stock firmware it must be an option so start from scratch. For firmware for finished partner products, there must be an option to hide the option to start from scratch."
   - PO on the board definition flag: "we have the use case that somebody builds a custom firmware that ships with custom devices. And it is still up to the user to create his individual definitions. Only those “finished” partner products really benefit from removing the option."
   - PO on the prototyping board: "we ship a predefined device config so that the user doesn't have to set it up manually […] we never pre-select it for the user, even if there was only one... but we have 4 already."
+- **Changed 2026-12-20, after the first drawer:** how the drawer shows the device configurations:
+  - The section only appears when the selected firmware ships at least one predefined configuration. Without one, the controller starts with "Build your own", and there's nothing to ask.
+  - "Build your own" first, then the predefined configurations right away, in the order of the board definition. No extra choice "Use a predefined configuration" and nothing to expand. The board definitions in the repo show why: of 30, 18 have none, 5 have one, 4 have two (e.g. Captain and First Officer), and only the two Mega definitions have five.
+  - The list has the label "Predefined configurations", in the style of the device type groups in the details (smaller than the section headline). It shows whenever there are predefined configurations, so it also works directly under the section headline when "Build your own" isn't offered.
+  - A configuration with `"Featured": false` in the board definition goes into a collapsed "More configurations" area. A missing attribute counts as featured, so existing definitions show everything. The two v2.1 configurations of the Mega set it to false.
+  - The configurations aren't grouped by source: the firmware already says where they come from (MobiFlight, partner or community), and a configuration always ships with its firmware's board definition.
+  - Canvas board 8 still shows the extra choice; this replaces it.
+  - PO: "i don't want to necessarily display the 5 configs for the mega that only 10% of the user care about, and where 2 of them are already marked as legacy." and "i would use something like "featured" and when set to false they go into a "more"".
 
 **D75 "New controller found" opens the details of that controller.** The user then chooses: "Install firmware" opens the install drawer (D74), or the Enabled switch disables it, for a board that's not meant for MobiFlight.
 - PO: "it will open the controller management view, opens the detail view, and then it's gonna be showing something like install firmware […] because we want to leave the user the choice to say, ignore this one."
