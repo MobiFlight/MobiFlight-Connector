@@ -89,8 +89,9 @@ namespace MobiFlight
 
                 // Output and Error text is read asynchronously to avoid known deadlock issues. It appears
                 // all avrdude output is sent to stderr :(
-                process.OutputDataReceived += (sender, args) => Log.Instance.log(args.Data, LogSeverity.Debug);
-                process.ErrorDataReceived += (sender, args) => Log.Instance.log(args.Data, LogSeverity.Debug);
+                var output = new AvrDudeOutputLog();
+                process.OutputDataReceived += (sender, args) => output.Add(args.Data);
+                process.ErrorDataReceived += (sender, args) => output.Add(args.Data);
 
                 Log.Instance.log($"{process.StartInfo.FileName} {arguments}", LogSeverity.Debug);
 
@@ -100,6 +101,9 @@ namespace MobiFlight
 
                 if (process.WaitForExit(settings.Timeout))
                 {
+                    // waits for the last lines of the output, too
+                    process.WaitForExit();
+                    output.LogSkippedLines();
                     Log.Instance.log($"Firmware upload exit code: {process.ExitCode}.", LogSeverity.Debug);
                     if (process.ExitCode == 0) return;
 
@@ -108,6 +112,7 @@ namespace MobiFlight
                 else
                 {
                     process.Kill();
+                    output.LogSkippedLines();
                     message = $"avrdude timed out! Something went wrong when flashing with command \n {process.StartInfo.FileName} {arguments}.";
                 }
                 Log.Instance.log(message, LogSeverity.Error);
