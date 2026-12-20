@@ -18,7 +18,19 @@ namespace MobiFlight
     /// </summary>
     public class FirmwareJobRunner
     {
-        private readonly ConcurrentDictionary<string, FirmwareJob> jobs = new();
+        /// <summary>
+        /// A job with its steps, kept while it runs or failed, so that it can be tried again.
+        /// </summary>
+        private sealed class Job
+        {
+            public IReadOnlyList<FirmwareJobStep> Steps { get; init; }
+            public Func<string> CurrentSerial { get; init; }
+            public Action OnSucceeded { get; init; }
+            public int SucceededSteps { get; set; }
+            public FirmwareJob State { get; set; }
+        }
+
+        private readonly ConcurrentDictionary<string, Job> jobs = new();
         private readonly Action onJobsChanged;
         private readonly Action<bool> onRunningChanged;
         private int runningJobCount;
@@ -37,7 +49,7 @@ namespace MobiFlight
         public FirmwareJob GetJob(string serial)
         {
             if (serial is null) return null;
-            return jobs.TryGetValue(serial, out var job) ? job : null;
+            return jobs.TryGetValue(serial, out var job) ? job.State : null;
         }
 
         /// <summary>
@@ -45,8 +57,10 @@ namespace MobiFlight
         /// </summary>
         /// <param name="currentSerial">The serial of the controller after a step, if a step can change it,
         /// e.g. installing the firmware turns "PORT-COM5" into "SN-…". The job moves to that serial before the next step.</param>
+        /// <param name="onSucceeded">Called once every step succeeded,
+        /// also when that happens on a later try.</param>
         /// <returns><see langword="true"/> if every step succeeded.</returns>
-        public async Task<bool> RunAsync(string serial, IReadOnlyList<FirmwareJobStep> steps, Func<string> currentSerial = null)
+        public async Task<bool> RunAsync(string serial, IReadOnlyList<FirmwareJobStep> steps, Func<string> currentSerial = null, Action onSucceeded = null)
         {
             ArgumentException.ThrowIfNullOrEmpty(serial);
             ArgumentNullException.ThrowIfNull(steps);
@@ -58,11 +72,32 @@ namespace MobiFlight
                 return false;
             }
 
+            return await RunJobAsync(serial, new Job { Steps = steps, CurrentSerial = currentSerial, OnSucceeded = onSucceeded });
+        }
+
+        /// <summary>
+        /// Tries the failed job of the controller with this serial again.
+        /// The steps that succeeded before are skipped.
+        /// </summary>
+        /// <returns><see langword="true"/> if every step succeeded.</returns>
+        public async Task<bool> RetryAsync(string serial)
+        {
+            if (serial is null || !jobs.TryGetValue(serial, out var job) || !job.State.Failed)
+            {
+                Log.Instance.log($"No failed firmware job for {serial} to try again.", LogSeverity.Warn);
+                return false;
+            }
+
+            return await RunJobAsync(serial, job);
+        }
+
+        private async Task<bool> RunJobAsync(string serial, Job job)
+        {
             if (Interlocked.Increment(ref runningJobCount) == 1) onRunningChanged?.Invoke(true);
 
             try
             {
-                return await RunStepsAsync(serial, steps, currentSerial);
+                return await RunStepsAsync(serial, job);
             }
             finally
             {
@@ -70,27 +105,30 @@ namespace MobiFlight
             }
         }
 
-        private async Task<bool> RunStepsAsync(string serial, IReadOnlyList<FirmwareJobStep> steps, Func<string> currentSerial)
+        private async Task<bool> RunStepsAsync(string serial, Job job)
         {
-            for (var index = 0; index < steps.Count; index++)
+            var steps = job.Steps;
+            for (var index = job.SucceededSteps; index < steps.Count; index++)
             {
-                var job = new FirmwareJob { Step = steps[index].Name, StepNumber = index + 1, StepCount = steps.Count };
+                job.State = new FirmwareJob { Step = steps[index].Name, StepNumber = index + 1, StepCount = steps.Count };
                 jobs[serial] = job;
                 onJobsChanged?.Invoke();
 
                 if (!await RunStepAsync(serial, steps[index]))
                 {
-                    jobs[serial] = job with { Failed = true };
+                    job.State = job.State with { Failed = true };
                     onJobsChanged?.Invoke();
                     return false;
                 }
 
-                serial = MoveJob(serial, currentSerial?.Invoke());
+                job.SucceededSteps = index + 1;
+                serial = MoveJob(serial, job.CurrentSerial?.Invoke());
             }
 
             jobs.TryRemove(serial, out _);
             Log.Instance.log($"Firmware job for {serial} finished.", LogSeverity.Info);
             onJobsChanged?.Invoke();
+            job.OnSucceeded?.Invoke();
             return true;
         }
 

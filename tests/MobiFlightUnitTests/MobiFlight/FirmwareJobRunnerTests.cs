@@ -35,6 +35,19 @@ namespace MobiFlightUnitTests.MobiFlight
             });
         }
 
+        /// <summary>
+        /// A step that fails the first time and succeeds when it's tried again
+        /// </summary>
+        private FirmwareJobStep CreateStepThatFailsOnce(string name)
+        {
+            var tries = 0;
+            return new FirmwareJobStep(name, () =>
+            {
+                calls.Add(name);
+                return Task.FromResult(++tries > 1);
+            });
+        }
+
         #region Steps
 
         [TestMethod]
@@ -77,6 +90,32 @@ namespace MobiFlightUnitTests.MobiFlight
             // Assert
             Assert.IsFalse(result);
             Assert.IsTrue(runner.GetJob("SN-1").Failed);
+        }
+
+        [TestMethod]
+        public async Task RunAsync_ShouldCallOnSucceeded_WhenEveryStepSucceeds()
+        {
+            // Arrange
+            var succeeded = 0;
+
+            // Act
+            await runner.RunAsync("SN-1", [CreateStep("UpdateFirmware", true)], onSucceeded: () => succeeded++);
+
+            // Assert
+            Assert.AreEqual(1, succeeded);
+        }
+
+        [TestMethod]
+        public async Task RunAsync_ShouldNotCallOnSucceeded_WhenAStepFails()
+        {
+            // Arrange
+            var succeeded = 0;
+
+            // Act
+            await runner.RunAsync("SN-1", [CreateStep("UpdateFirmware", false)], onSucceeded: () => succeeded++);
+
+            // Assert
+            Assert.AreEqual(0, succeeded);
         }
 
         #endregion
@@ -167,7 +206,7 @@ namespace MobiFlightUnitTests.MobiFlight
         }
 
         [TestMethod]
-        public async Task RunAsync_ShouldReplaceTheJob_WhenTheFailedJobIsTriedAgain()
+        public async Task RunAsync_ShouldReplaceTheFailedJob_WhenANewJobStarts()
         {
             // Arrange
             await runner.RunAsync("SN-1", [CreateStep("UpdateFirmware", false)]);
@@ -205,6 +244,112 @@ namespace MobiFlightUnitTests.MobiFlight
 
             // Assert
             Assert.IsNull(job);
+        }
+
+        #endregion
+
+        #region Try again
+
+        [TestMethod]
+        public async Task RetryAsync_ShouldRunOnlyTheStepsThatDidNotSucceed_WhenTheFailedJobIsTriedAgain()
+        {
+            // Arrange
+            var succeeded = 0;
+            var steps = new[] { CreateStep("InstallFirmware", true), CreateStepThatFailsOnce("UploadDeviceConfiguration") };
+            await runner.RunAsync("SN-1", steps, onSucceeded: () => succeeded++);
+            calls.Clear();
+
+            // Act
+            var result = await runner.RetryAsync("SN-1");
+
+            // Assert
+            Assert.IsTrue(result);
+            CollectionAssert.AreEqual(new[] { "UploadDeviceConfiguration" }, calls);
+            Assert.AreEqual(1, succeeded);
+            Assert.IsNull(runner.GetJob("SN-1"));
+        }
+
+        [TestMethod]
+        public async Task RetryAsync_ShouldContinueOnTheNewSerial_WhenTheJobFailedAfterTheSerialChanged()
+        {
+            // Arrange
+            string controllerSerial = null;
+            var succeeded = 0;
+            var installFirmware = new FirmwareJobStep("InstallFirmware", () =>
+            {
+                controllerSerial = "SN-1";
+                return Task.FromResult(true);
+            });
+            var steps = new[] { installFirmware, CreateStepThatFailsOnce("UploadDeviceConfiguration") };
+            await runner.RunAsync("PORT-COM5", steps, () => controllerSerial, () => succeeded++);
+
+            // Act
+            var result = await runner.RetryAsync("SN-1");
+
+            // Assert
+            Assert.IsTrue(result);
+            Assert.AreEqual(1, succeeded);
+            Assert.IsNull(runner.GetJob("SN-1"));
+        }
+
+        [TestMethod]
+        public async Task RetryAsync_ShouldKeepTheFailedStep_WhenTheStepFailsAgain()
+        {
+            // Arrange
+            var succeeded = 0;
+            var steps = new[] { CreateStep("InstallFirmware", true), CreateStep("UploadDeviceConfiguration", false) };
+            await runner.RunAsync("SN-1", steps, onSucceeded: () => succeeded++);
+
+            // Act
+            var result = await runner.RetryAsync("SN-1");
+
+            // Assert
+            Assert.IsFalse(result);
+            Assert.AreEqual(0, succeeded);
+            Assert.AreEqual(
+                new FirmwareJob { Step = "UploadDeviceConfiguration", StepNumber = 2, StepCount = 2, Failed = true },
+                runner.GetJob("SN-1"));
+        }
+
+        [TestMethod]
+        public async Task RetryAsync_ShouldDoNothing_WhenTheControllerHasNoFailedJob()
+        {
+            // Act
+            var result = await runner.RetryAsync("SN-UNKNOWN");
+
+            // Assert
+            Assert.IsFalse(result);
+            Assert.IsEmpty(runningChanges);
+        }
+
+        [TestMethod]
+        public async Task RetryAsync_ShouldLeaveTheJobAlone_WhenTheJobStillRuns()
+        {
+            // Arrange
+            var firstStep = new TaskCompletionSource<bool>();
+            var job = runner.RunAsync("SN-1", [new FirmwareJobStep("UpdateFirmware", () => firstStep.Task)]);
+
+            // Act
+            var result = await runner.RetryAsync("SN-1");
+            firstStep.SetResult(true);
+            await job;
+
+            // Assert
+            Assert.IsFalse(result);
+            CollectionAssert.AreEqual(new[] { true, false }, runningChanges);
+        }
+
+        [TestMethod]
+        public async Task RetryAsync_ShouldReportRunning_WhileTheJobIsTriedAgain()
+        {
+            // Arrange
+            await runner.RunAsync("SN-1", [CreateStepThatFailsOnce("UpdateFirmware")]);
+
+            // Act
+            await runner.RetryAsync("SN-1");
+
+            // Assert
+            CollectionAssert.AreEqual(new[] { true, false, true, false }, runningChanges);
         }
 
         #endregion

@@ -448,9 +448,8 @@ namespace MobiFlight
         /// </summary>
         internal async Task RunUpdateJobAsync(string serial, IReadOnlyList<FirmwareJobStep> steps)
         {
-            if (!await FirmwareJobs.RunAsync(serial, steps)) return;
-
-            MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = serial, Step = FirmwareUpdateStep.Name });
+            await FirmwareJobs.RunAsync(serial, steps, onSucceeded: () =>
+                MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = serial, Step = FirmwareUpdateStep.Name }));
         }
 
         /// <summary>
@@ -528,15 +527,16 @@ namespace MobiFlight
         /// </summary>
         internal async Task RunRemoveJobAsync(string serial, string port, IReadOnlyList<FirmwareJobStep> steps)
         {
-            if (!await FirmwareJobs.RunAsync(serial, steps)) return;
-
-            ControllerSettings.Remove(serial);
-            PublishConnectedDevices();
-            MessageExchange.Instance.Publish(new FirmwareJobFinished
+            await FirmwareJobs.RunAsync(serial, steps, onSucceeded: () =>
             {
-                Serial = serial,
-                ControllerSerial = SerialNumber.CreatePortSerial(port),
-                Step = FirmwareUpdateStep.RemoveName
+                ControllerSettings.Remove(serial);
+                PublishConnectedDevices();
+                MessageExchange.Instance.Publish(new FirmwareJobFinished
+                {
+                    Serial = serial,
+                    ControllerSerial = SerialNumber.CreatePortSerial(port),
+                    Step = FirmwareUpdateStep.RemoveName
+                });
             });
         }
 
@@ -546,11 +546,10 @@ namespace MobiFlight
         /// </summary>
         internal async Task RunInstallJobAsync(string serial, MobiFlightModule module, IReadOnlyList<FirmwareJobStep> steps)
         {
-            // the firmware gives the board its serial, and the steps after it run for that serial
-            if (!await FirmwareJobs.RunAsync(serial, steps, () => module.Serial)) return;
-
+            // the firmware gives the board its serial, and the steps after it run for that serial;
             // the last step tells the frontend whether a device configuration was uploaded
-            MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = module.Serial, Step = steps[^1].Name });
+            await FirmwareJobs.RunAsync(serial, steps, () => module.Serial, onSucceeded: () =>
+                MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = module.Serial, Step = steps[^1].Name }));
         }
 
         /// <summary>
