@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/drawer"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import SectionHeadline from "@/components/wizard/common/SectionHeadline"
 import { installFirmware } from "@/lib/controller"
 import { useControllerStore } from "@/stores/controllerStore"
 import { ReactNode, useState } from "react"
@@ -41,14 +42,18 @@ const OptionCard = ({ value, title, description }: OptionCardProps) => (
 )
 
 type InstallSectionProps = {
-  number: number
   title: string
+  description: string
   children: ReactNode
 }
 
-const InstallSection = ({ number, title, children }: InstallSectionProps) => (
+const InstallSection = ({
+  title,
+  description,
+  children,
+}: InstallSectionProps) => (
   <section className="flex flex-col gap-3" aria-label={title}>
-    <h3 className="text-sm font-semibold">{`${number} · ${title}`}</h3>
+    <SectionHeadline title={title} description={description} />
     {children}
   </section>
 )
@@ -106,7 +111,7 @@ const InstallFirmwareDrawer = () => {
         className="data-[vaul-drawer-direction=right]:w-1/2 data-[vaul-drawer-direction=right]:sm:max-w-xl"
       >
         <DrawerHeader>
-          <DrawerTitle>
+          <DrawerTitle className="text-2xl">
             {t("ControllerManagement.Details.InstallFirmware")}
           </DrawerTitle>
           <DrawerDescription>
@@ -118,8 +123,8 @@ const InstallFirmwareDrawer = () => {
         </DrawerHeader>
         <div className="flex grow flex-col gap-8 overflow-y-auto px-4 py-2">
           <InstallSection
-            number={1}
             title={t("ControllerManagement.Install.Firmware.Title")}
+            description={t("ControllerManagement.Install.Firmware.Description")}
           >
             {firmwareOptions.length === 0 ? (
               <p className="text-muted-foreground text-sm">
@@ -147,8 +152,10 @@ const InstallFirmwareDrawer = () => {
             )}
           </InstallSection>
           <InstallSection
-            number={2}
             title={t("ControllerManagement.Install.DeviceConfiguration.Title")}
+            description={t(
+              "ControllerManagement.Install.DeviceConfiguration.Description",
+            )}
           >
             <RadioGroup
               value={deviceConfig}

@@ -103,11 +103,13 @@
       "Description": "Placa en {{port}} · {{name}}",
       "Firmware": {
         "Title": "Firmware",
+        "Description": "Solo se muestra el firmware compatible con esta placa.",
         "MobiFlight": "Firmware de MobiFlight",
         "None": "MobiFlight no tiene firmware para esta placa."
       },
       "DeviceConfiguration": {
         "Title": "Configuración de dispositivos",
+        "Description": "Empieza sin dispositivos o con una configuración incluida con el firmware.",
         "BuildYourOwn": {
           "Title": "Crear la tuya",
           "Hint": "Empieza sin dispositivos y añádelos tú mismo."

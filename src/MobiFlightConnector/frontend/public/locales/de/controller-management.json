@@ -103,11 +103,13 @@
       "Description": "Board an {{port}} · {{name}}",
       "Firmware": {
         "Title": "Firmware",
+        "Description": "Es wird nur Firmware angezeigt, die zu diesem Board passt.",
         "MobiFlight": "MobiFlight-Firmware",
         "None": "MobiFlight hat keine Firmware für dieses Board."
       },
       "DeviceConfiguration": {
         "Title": "Gerätekonfiguration",
+        "Description": "Ohne Geräte starten oder mit einer Konfiguration, die mit der Firmware mitgeliefert wird.",
         "BuildYourOwn": {
           "Title": "Selbst aufbauen",
           "Hint": "Ohne Geräte starten und sie selbst hinzufügen."
