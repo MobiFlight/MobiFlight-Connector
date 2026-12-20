@@ -646,6 +646,18 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        [DataRow(@"{ ""Name"": ""Prototyping Board"", ""File"": ""prototyping-board.mega.mfmc"" }", true)]
+        [DataRow(@"{ ""Name"": ""Prototyping Board - v2.1"", ""File"": ""prototyping-board.v2.1.mega.mfmc"", ""Featured"": false }", false)]
+        public void DeviceConfigFile_ShouldBeFeatured_UnlessTheBoardDefinitionSaysOtherwise(string json, bool featured)
+        {
+            // Act
+            var deviceConfig = Newtonsoft.Json.JsonConvert.DeserializeObject<DeviceConfigFile>(json);
+
+            // Assert
+            Assert.AreEqual(featured, deviceConfig.Featured);
+        }
+
+        [TestMethod]
         public void GetDeviceConfigFilePath_ShouldReturnNull_WhenTheBoardDefinitionDoesNotListTheFile()
         {
             // Arrange

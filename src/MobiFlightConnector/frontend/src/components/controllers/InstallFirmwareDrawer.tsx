@@ -1,6 +1,11 @@
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
+import {
   Drawer,
   DrawerContent,
   DrawerDescription,
@@ -13,6 +18,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import SectionHeadline from "@/components/wizard/common/SectionHeadline"
 import { installFirmware } from "@/lib/controller"
 import { useControllerStore } from "@/stores/controllerStore"
+import { DeviceConfigFile } from "@/types/controller"
+import { IconChevronDown } from "@tabler/icons-react"
 import { ReactNode, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router"
@@ -78,14 +85,26 @@ const InstallFirmwareDrawer = () => {
     (option) => option.MobiFlightType === mobiFlightType,
   )
   const deviceConfigs = firmware?.DeviceConfigs ?? []
+  const featuredDeviceConfigs = deviceConfigs.filter(
+    (config) => config.Featured,
+  )
+  const moreDeviceConfigs = deviceConfigs.filter((config) => !config.Featured)
+  const [isMoreOpen, setIsMoreOpen] = useState(false)
   const [selectedDeviceConfig, setSelectedDeviceConfig] =
     useState(BUILD_YOUR_OWN)
   // another firmware has other predefined configurations
-  const deviceConfig = deviceConfigs.some(
+  const deviceConfig = deviceConfigs.find(
     (config) => config.File === selectedDeviceConfig,
   )
-    ? selectedDeviceConfig
-    : BUILD_YOUR_OWN
+
+  const toOptionCard = (config: DeviceConfigFile) => (
+    <OptionCard
+      key={config.File}
+      value={config.File}
+      title={config.Name}
+      description={config.Description}
+    />
+  )
 
   const closeDrawer = () => navigate("..", { relative: "path", replace: true })
 
@@ -94,7 +113,7 @@ const InstallFirmwareDrawer = () => {
     installFirmware(
       controller.Serial,
       firmware.MobiFlightType,
-      deviceConfig === BUILD_YOUR_OWN ? undefined : deviceConfig,
+      deviceConfig?.File,
     )
     // the details show how the job goes
     closeDrawer()
@@ -151,44 +170,79 @@ const InstallFirmwareDrawer = () => {
               </RadioGroup>
             )}
           </InstallSection>
-          <InstallSection
-            title={t("ControllerManagement.Install.DeviceConfiguration.Title")}
-            description={t(
-              "ControllerManagement.Install.DeviceConfiguration.Description",
-            )}
-          >
-            <RadioGroup
-              value={deviceConfig}
-              onValueChange={setSelectedDeviceConfig}
+          {deviceConfigs.length > 0 && (
+            <InstallSection
+              title={t(
+                "ControllerManagement.Install.DeviceConfiguration.Title",
+              )}
+              description={t(
+                "ControllerManagement.Install.DeviceConfiguration.Description",
+              )}
             >
-              <OptionCard
-                value={BUILD_YOUR_OWN}
-                title={t(
-                  "ControllerManagement.Install.DeviceConfiguration.BuildYourOwn.Title",
-                )}
-                description={t(
-                  "ControllerManagement.Install.DeviceConfiguration.BuildYourOwn.Hint",
-                )}
-              />
-              {deviceConfigs.map((config) => (
+              <RadioGroup
+                value={deviceConfig?.File ?? BUILD_YOUR_OWN}
+                onValueChange={setSelectedDeviceConfig}
+              >
                 <OptionCard
-                  key={config.File}
-                  value={config.File}
-                  title={config.Name}
-                  description={config.Description}
+                  value={BUILD_YOUR_OWN}
+                  title={t(
+                    "ControllerManagement.Install.DeviceConfiguration.BuildYourOwn.Title",
+                  )}
+                  description={t(
+                    "ControllerManagement.Install.DeviceConfiguration.BuildYourOwn.Hint",
+                  )}
                 />
-              ))}
-            </RadioGroup>
-          </InstallSection>
+                <h4 className="text-muted-foreground mt-2 text-sm font-semibold">
+                  {t(
+                    "ControllerManagement.Install.DeviceConfiguration.Predefined",
+                  )}
+                </h4>
+                {featuredDeviceConfigs.map(toOptionCard)}
+                {moreDeviceConfigs.length > 0 && (
+                  <Collapsible
+                    open={isMoreOpen}
+                    onOpenChange={setIsMoreOpen}
+                    className="flex flex-col gap-2"
+                  >
+                    <CollapsibleTrigger asChild>
+                      <Button variant="ghost" size="sm" className="self-start">
+                        {t(
+                          "ControllerManagement.Install.DeviceConfiguration.More",
+                          { number: moreDeviceConfigs.length },
+                        )}
+                        <IconChevronDown
+                          className={isMoreOpen ? "rotate-180" : undefined}
+                          aria-hidden
+                        />
+                      </Button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="flex flex-col gap-2">
+                      {moreDeviceConfigs.map(toOptionCard)}
+                    </CollapsibleContent>
+                  </Collapsible>
+                )}
+              </RadioGroup>
+            </InstallSection>
+          )}
         </div>
         <DrawerFooter className="border-border flex-row items-center justify-between gap-4 border-t">
           <p className="text-muted-foreground text-sm">
             {firmware &&
-              t("ControllerManagement.Install.Summary", {
-                version: firmware.Version,
-                name: firmware.FriendlyName,
-                port: controller?.Port,
-              })}
+              (deviceConfig
+                ? t(
+                    "ControllerManagement.Install.Summary.WithDeviceConfiguration",
+                    {
+                      version: firmware.Version,
+                      name: firmware.FriendlyName,
+                      port: controller?.Port,
+                      deviceConfig: deviceConfig.Name,
+                    },
+                  )
+                : t("ControllerManagement.Install.Summary.Firmware", {
+                    version: firmware.Version,
+                    name: firmware.FriendlyName,
+                    port: controller?.Port,
+                  }))}
           </p>
           <div className="flex shrink-0 flex-row gap-2">
             <Button variant="outline" onClick={closeDrawer}>

@@ -20,6 +20,12 @@ namespace MobiFlight
         public string Description;
         public string File;
         public bool DefaultUpload = true;
+
+        /// <summary>
+        /// Whether the install drawer shows the device config right away;
+        /// if false, it's under "More configurations", e.g. for an older board version
+        /// </summary>
+        public bool Featured = true;
     }
 
     /// <summary>

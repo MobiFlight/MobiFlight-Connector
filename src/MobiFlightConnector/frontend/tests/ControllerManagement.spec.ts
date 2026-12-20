@@ -1007,7 +1007,7 @@ test.describe("Controller Management", () => {
     })
   })
 
-  test("Controller Management - Install drawer preselects the firmware and Build your own, and Install starts the job", async ({
+  test("Controller Management - Install drawer preselects the only firmware that fits, and Install starts the job", async ({
     controllerManagementPage,
     page,
   }) => {
@@ -1020,7 +1020,7 @@ test.describe("Controller Management", () => {
       exact: true,
     })
 
-    await test.step("Preselect the only firmware that fits and Build your own", async () => {
+    await test.step("Preselect the only firmware that fits", async () => {
       await controllerManagementPage.initWithCompatibleBoard()
       await page.getByRole("link", { name: "Arduino Mega 2560" }).click()
       await controllerManagementPage
@@ -1030,9 +1030,6 @@ test.describe("Controller Management", () => {
       await expect(drawer).toContainText("Board at COM3 · Arduino Mega 2560")
       await expect(
         drawer.getByRole("radio", { name: /Arduino Mega 2560/ }),
-      ).toBeChecked()
-      await expect(
-        drawer.getByRole("radio", { name: /Build your own/ }),
       ).toBeChecked()
       await expect(drawer).toContainText(
         "Installs MobiFlight firmware 3.1.4 on the Arduino Mega 2560 at COM3",
@@ -1073,7 +1070,7 @@ test.describe("Controller Management", () => {
         .getDetailsSection()
         .getByRole("link", { name: "Install firmware" })
         .click()
-      await expect(drawer.getByRole("radio", { checked: true })).toHaveCount(1)
+      await expect(drawer.getByRole("radio", { checked: true })).toHaveCount(0)
       await expect(installButton).toBeDisabled()
       await drawer.getByText("Arduino Nano").click()
       await expect(installButton).toBeEnabled()
@@ -1091,6 +1088,9 @@ test.describe("Controller Management", () => {
     await controllerManagementPage.gotoPage()
     await mobiFlightPage.trackCommand("CommandControllerAction")
     const drawer = controllerManagementPage.getInstallDrawer()
+    const deviceConfigurationSection = drawer.getByRole("region", {
+      name: "Device configuration",
+    })
     await controllerManagementPage.initWithCompatibleBoard([
       {
         MobiFlightType: "MobiFlight Mega",
@@ -1102,12 +1102,21 @@ test.describe("Controller Management", () => {
             Description:
               "The device definitions for the Prototyping Board from the Community Shop",
             File: "prototyping-board.mega.mfmc",
+            Featured: true,
           },
           {
             Name: "Prototyping Board - Multiplexer (SMD)",
             Description:
               "The device definitions, with SMD Multiplexer, for the Prototyping Board from the Community Shop",
             File: "prototyping-board.mega.multiplexer.smd.mfmc",
+            Featured: true,
+          },
+          {
+            Name: "Prototyping Board - v2.1",
+            Description:
+              "The device definitions for the Prototyping Board with version 2.1.x, now legacy",
+            File: "prototyping-board.v2.1.mega.mfmc",
+            Featured: false,
           },
         ],
       },
@@ -1123,24 +1132,45 @@ test.describe("Controller Management", () => {
       .getByRole("link", { name: "Install firmware" })
       .click()
 
-    await test.step("List the configurations of the selected firmware after Build your own", async () => {
-      await expect(
-        drawer.getByRole("radio", { name: /Prototyping/ }),
-      ).toHaveCount(0)
+    await test.step("Ask nothing about the device configuration when the firmware ships none", async () => {
+      await drawer.getByText("Arduino Nano", { exact: true }).click()
+      await expect(deviceConfigurationSection).toHaveCount(0)
+    })
+
+    await test.step("List the featured configurations after Build your own", async () => {
       await drawer.getByText("Arduino Mega 2560", { exact: true }).click()
       await expect(
-        drawer.getByRole("radio", { name: /Build your own/ }),
+        deviceConfigurationSection.getByRole("radio", {
+          name: /Build your own/,
+        }),
       ).toBeChecked()
       await expect(
-        drawer.getByRole("radio", { name: /Prototyping/ }),
+        deviceConfigurationSection.getByRole("heading", {
+          name: "Predefined configurations",
+        }),
+      ).toBeVisible()
+      await expect(
+        deviceConfigurationSection.getByRole("radio", { name: /Prototyping/ }),
       ).toHaveCount(2)
-      await expect(drawer).toContainText(
+      await expect(deviceConfigurationSection).toContainText(
         "The device definitions for the Prototyping Board from the Community Shop",
       )
     })
 
+    await test.step("Show the other configurations under More configurations", async () => {
+      await deviceConfigurationSection
+        .getByRole("button", { name: "More configurations (1)" })
+        .click()
+      await expect(
+        deviceConfigurationSection.getByRole("radio", { name: /Prototyping/ }),
+      ).toHaveCount(3)
+    })
+
     await test.step("Install the firmware with the selected configuration", async () => {
       await drawer.getByText("Prototyping Board", { exact: true }).click()
+      await expect(drawer).toContainText(
+        "Installs MobiFlight firmware 3.1.4 on the Arduino Mega 2560 at COM3, then uploads the device configuration “Prototyping Board”",
+      )
       await drawer.getByRole("button", { name: "Install", exact: true }).click()
       await expect
         .poll(async () => (await mobiFlightPage.getTrackedCommands())?.pop())

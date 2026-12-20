@@ -305,6 +305,13 @@
                 "title": "File",
                 "description": "The file name of the device config, without the path.",
                 "type": "string"
+              },
+              "Featured": {
+                "$id": "#root/Info/DeviceConfigs/items/Featured",
+                "title": "Featured",
+                "description": "Whether the install drawer shows the device config right away. If false, it's listed under \"More configurations\", e.g. for an older board version.",
+                "type": "boolean",
+                "default": true
               }
             }
           }

@@ -113,9 +113,14 @@
         "BuildYourOwn": {
           "Title": "Crear la tuya",
           "Hint": "Empieza sin dispositivos y añádelos tú mismo."
-        }
+        },
+        "Predefined": "Configuraciones predefinidas",
+        "More": "Más configuraciones ({{number}})"
       },
-      "Summary": "Instala el firmware de MobiFlight {{version}} en {{name}} ({{port}})",
+      "Summary": {
+        "Firmware": "Instala el firmware de MobiFlight {{version}} en {{name}} ({{port}})",
+        "WithDeviceConfiguration": "Instala el firmware de MobiFlight {{version}} en {{name}} ({{port}}) y después carga la configuración de dispositivos «{{deviceConfig}}»"
+      },
       "Install": "Instalar"
     },
     "DeviceConfiguration": {

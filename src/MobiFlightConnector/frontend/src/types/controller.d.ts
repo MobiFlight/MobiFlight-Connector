@@ -82,6 +82,8 @@ export type DeviceConfigFile = {
   Description?: string
   /** The file as the board definition lists it, e.g. "prototyping-board.mega.mfmc" */
   File: string
+  /** Whether the install drawer shows it right away; if false, it's under "More configurations" */
+  Featured: boolean
 }
 
 /** What MobiFlight sees of a controller; whether it is used is stored in Enabled */
