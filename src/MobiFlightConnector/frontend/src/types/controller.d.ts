@@ -72,8 +72,23 @@ export type FirmwareOption = {
   FriendlyName: string
   /** The firmware version that gets installed, e.g. "3.1.4" */
   Version: string
+  /** Whether the firmware comes from MobiFlight ("Core"), a partner or the community */
+  PartnerLevel: BoardPartnerLevel
+  /** The project of a partner or community firmware, with its links; missing for MobiFlight firmware */
+  Community?: Community
   /** The predefined device configurations of the board definition; missing if there are none */
   DeviceConfigs?: DeviceConfigFile[]
+}
+
+export type BoardPartnerLevel = "Core" | "Partner" | "Community"
+
+/** The project of a partner or community board definition */
+export type Community = {
+  /** The project's name, e.g. "CoreFlightTech" */
+  Project: string
+  Website?: string
+  Docs?: string
+  Support?: string
 }
 
 /** A predefined device configuration of a board definition, e.g. for the prototyping board */

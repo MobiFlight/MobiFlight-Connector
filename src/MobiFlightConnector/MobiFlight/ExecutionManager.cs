@@ -562,14 +562,12 @@ namespace MobiFlight
         }
 
         /// <summary>
-        /// The board definitions whose firmware MobiFlight can install: its own firmware. Partner and community firmware come later (issue #1694).
+        /// The board definitions whose firmware MobiFlight can install: MobiFlight, partner and community firmware (issue #1694)
         /// </summary>
         internal static List<Board> GetInstallableBoards(IEnumerable<Board> boards)
         {
             return boards
-                .Where(b => b.PartnerLevel == BoardPartnerLevel.Core
-                            && b.Info.CanInstallFirmware
-                            && !string.IsNullOrEmpty(b.Info.LatestFirmwareVersion))
+                .Where(b => b.Info.CanInstallFirmware && !string.IsNullOrEmpty(b.Info.LatestFirmwareVersion))
                 .ToList();
         }
 
@@ -584,6 +582,8 @@ namespace MobiFlight
                     MobiFlightType = b.Info.MobiFlightType,
                     FriendlyName = b.Info.FriendlyName,
                     Version = b.Info.LatestFirmwareVersion,
+                    PartnerLevel = b.PartnerLevel,
+                    Community = b.Info.Community,
                     DeviceConfigs = b.Info.DeviceConfigs
                 })
                 .ToList();

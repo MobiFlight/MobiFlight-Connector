@@ -3267,13 +3267,12 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
-        public void CreateFirmwareOptions_ShouldOfferTheMobiFlightFirmware_OnlyForCoreBoardsItCanInstall()
+        public void CreateFirmwareOptions_ShouldOfferOnlyTheFirmwareItCanInstall()
         {
             // Arrange
             List<Board> boards =
             [
                 CreateInstallableBoard("MobiFlight Mega", "Arduino Mega 2560"),
-                CreateInstallableBoard("Kav Mega", "Kav Simulations Mega", basePath: @"Community\kavSimulations"),
                 CreateInstallableBoard("MobiFlight Uno", "Arduino Uno", canInstallFirmware: false),
                 CreateInstallableBoard("MobiFlight Nano", "Arduino Nano", latestFirmwareVersion: null),
             ];
@@ -3283,8 +3282,25 @@ namespace MobiFlight.Tests
 
             // Assert
             CollectionAssert.AreEqual(
-                new List<FirmwareOption> { new() { MobiFlightType = "MobiFlight Mega", FriendlyName = "Arduino Mega 2560", Version = "3.1.4" } },
+                new List<FirmwareOption> { new() { MobiFlightType = "MobiFlight Mega", FriendlyName = "Arduino Mega 2560", Version = "3.1.4", PartnerLevel = BoardPartnerLevel.Core } },
                 options);
+        }
+
+        [TestMethod]
+        [DataRow(@"Community\kavSimulations", BoardPartnerLevel.Partner)]
+        [DataRow(@"Community\MadMonkey", BoardPartnerLevel.Community)]
+        public void CreateFirmwareOptions_ShouldOfferPartnerAndCommunityFirmware_WithItsProject(string basePath, BoardPartnerLevel partnerLevel)
+        {
+            // Arrange
+            var board = CreateInstallableBoard("Kav Mega", "Kav Mega", basePath: basePath);
+            board.Info.Community = new Community { Project = "KAV Simulations", Website = "https://jak-kav.co.uk/" };
+
+            // Act
+            var option = ExecutionManager.CreateFirmwareOptions([board]).Single();
+
+            // Assert
+            Assert.AreEqual(partnerLevel, option.PartnerLevel);
+            Assert.AreSame(board.Info.Community, option.Community);
         }
 
         [TestMethod]

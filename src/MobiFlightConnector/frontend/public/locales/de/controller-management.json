@@ -105,7 +105,15 @@
         "Title": "Firmware",
         "Description": "Es wird nur Firmware angezeigt, die zu diesem Board passt.",
         "MobiFlight": "MobiFlight-Firmware",
-        "None": "MobiFlight hat keine Firmware für dieses Board."
+        "None": "MobiFlight hat keine Firmware für dieses Board.",
+        "Partner": {
+          "Title": "Partnerprodukte",
+          "Intro": "Produkte von Firmen, die auf MobiFlight aufbauen. Wähle deins, wenn du eins gekauft hast."
+        },
+        "Community": {
+          "Title": "Community-Produkte",
+          "Intro": "Controller, die von der Community gebaut und geteilt werden."
+        }
       },
       "DeviceConfiguration": {
         "Title": "Gerätekonfiguration",

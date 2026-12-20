@@ -105,7 +105,15 @@
         "Title": "Firmware",
         "Description": "Only firmware that fits this board is shown.",
         "MobiFlight": "MobiFlight firmware",
-        "None": "MobiFlight has no firmware for this board."
+        "None": "MobiFlight has no firmware for this board.",
+        "Partner": {
+          "Title": "Partner products",
+          "Intro": "Products from companies that build on MobiFlight. Pick yours if you bought one."
+        },
+        "Community": {
+          "Title": "Community products",
+          "Intro": "Controllers built and shared by the community."
+        }
       },
       "DeviceConfiguration": {
         "Title": "Device configuration",

@@ -286,6 +286,7 @@ export class ControllerManagementPage {
         MobiFlightType: "MobiFlight Mega",
         FriendlyName: "Arduino Mega 2560",
         Version: "3.1.4",
+        PartnerLevel: "Core",
       },
     ],
     firmwareJob?: FirmwareJob,

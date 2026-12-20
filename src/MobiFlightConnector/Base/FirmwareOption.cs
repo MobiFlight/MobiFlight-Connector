@@ -1,4 +1,5 @@
 using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
 
 namespace MobiFlight.Base
 {
@@ -21,6 +22,19 @@ namespace MobiFlight.Base
         /// The firmware version that gets installed, e.g. "3.1.4"
         /// </summary>
         public string Version { get; init; }
+
+        /// <summary>
+        /// Whether the firmware comes from MobiFlight ("Core"), a partner or the community
+        /// </summary>
+        [JsonConverter(typeof(StringEnumConverter))]
+        public BoardPartnerLevel PartnerLevel { get; init; }
+
+        /// <summary>
+        /// The project of a partner or community firmware, e.g. "CoreFlightTech", with its links;
+        /// missing for MobiFlight firmware
+        /// </summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public Community Community { get; init; }
 
         /// <summary>
         /// The predefined device configurations of the board definition, e.g. the prototyping board;

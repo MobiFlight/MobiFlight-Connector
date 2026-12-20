@@ -204,6 +204,8 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 **D38 The firmware picker.** "Install firmware" always opens it. Three categories: **MobiFlight firmware**, **Partner products**, **Community products** (this also helps people discover community controllers). Microcontroller boards are shown with **pictures** and a small guide. If MobiFlight already knows the board type, the controller details show it right away.
 - PO: "Let's call it firmware picker: if MobiFlight already can determine the type of microcontroller board - then the controller details should show that information right away. On clicking upload firmware, the firmware picker always pops up and shows the categories."
 - 2026-12-17/18.
+- Changed 2026-12-20, with the partner and community firmware: the drawer only shows the categories that have firmware for this board, and no tabs at all if only MobiFlight firmware fits. Partner products are grouped by brand (the project of the board definition). Community products are one list.
+  - PO: "partner boards should have sections by partner brand and then their options."
 
 **D39 Unclear boards are identified by picture in the same picker** (#3509). "We're not sure which board this is. Does it look like this, or like this?"
 - PO about MobiFlight legacy: "the wording is like ambiguous ports found or something, like it's very, very bad … everything in text, and later there's only a drop-down."

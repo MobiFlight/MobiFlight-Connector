@@ -105,7 +105,15 @@
         "Title": "Firmware",
         "Description": "Solo se muestra el firmware compatible con esta placa.",
         "MobiFlight": "Firmware de MobiFlight",
-        "None": "MobiFlight no tiene firmware para esta placa."
+        "None": "MobiFlight no tiene firmware para esta placa.",
+        "Partner": {
+          "Title": "Productos de socios",
+          "Intro": "Productos de empresas que se basan en MobiFlight. Elige el tuyo si compraste uno."
+        },
+        "Community": {
+          "Title": "Productos de la comunidad",
+          "Intro": "Controladores construidos y compartidos por la comunidad."
+        }
       },
       "DeviceConfiguration": {
         "Title": "Configuración de dispositivos",
