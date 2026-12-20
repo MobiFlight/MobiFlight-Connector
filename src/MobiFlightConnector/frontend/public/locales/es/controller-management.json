@@ -87,6 +87,11 @@
           "Failed": "No se pudo instalar el firmware.",
           "Succeeded": "Firmware instalado correctamente"
         },
+        "UploadDeviceConfiguration": {
+          "Running": "cargando la configuración de dispositivos",
+          "Failed": "No se pudo cargar la configuración de dispositivos.",
+          "Succeeded": "Firmware y configuración de dispositivos instalados correctamente"
+        },
         "RemoveFirmware": {
           "Running": "eliminando el firmware",
           "Failed": "No se pudo eliminar el firmware.",

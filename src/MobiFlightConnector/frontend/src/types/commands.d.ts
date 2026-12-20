@@ -291,6 +291,11 @@ export interface CommandControllerAction extends CommandMessageBase {
         serial: string
         /** The MobiFlight type of the firmware to install, e.g. "MobiFlight Mega" */
         mobiFlightType: string
+        /**
+         * The device configuration to upload after the firmware, as the board definition lists it;
+         * missing to build your own
+         */
+        deviceConfig?: string
       }
 }
 

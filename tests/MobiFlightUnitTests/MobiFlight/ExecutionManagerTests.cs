@@ -3288,6 +3288,20 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public void CreateFirmwareOptions_ShouldOfferThePredefinedDeviceConfigurations_OfTheBoardDefinition()
+        {
+            // Arrange
+            var board = CreateInstallableBoard("MobiFlight Mega", "Arduino Mega 2560");
+            board.Info.DeviceConfigs = [new DeviceConfigFile { Name = "Prototyping Board", Description = "The prototyping board from the shop", File = "prototyping-board.mega.mfmc" }];
+
+            // Act
+            var options = ExecutionManager.CreateFirmwareOptions([board]);
+
+            // Assert
+            Assert.AreSame(board.Info.DeviceConfigs, options.Single().DeviceConfigs);
+        }
+
+        [TestMethod]
         public async Task RunUpdateJobAsync_ShouldPublishThatTheJobFinished_WhenTheJobSucceeds()
         {
             // Arrange
@@ -3338,6 +3352,28 @@ namespace MobiFlight.Tests
             Assert.AreEqual("PORT-COM5", finished.Serial);
             Assert.AreEqual("SN-NEW", finished.ControllerSerial);
             Assert.AreEqual("InstallFirmware", finished.Step);
+        }
+
+        [TestMethod]
+        public async Task RunInstallJobAsync_ShouldPublishTheLastStep_WhenTheJobUploadedADeviceConfiguration()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+            var module = new MobiFlightModule(new MobiFlightModuleInfo { Port = "COM5", Board = CreateBoard("Arduino Mega 2560") });
+            var installFirmware = new FirmwareJobStep("InstallFirmware", () =>
+            {
+                module.Serial = "SN-NEW";
+                return Task.FromResult(true);
+            });
+            var uploadDeviceConfiguration = new FirmwareJobStep("UploadDeviceConfiguration", () => Task.FromResult(true));
+
+            // Act
+            await _executionManager.RunInstallJobAsync("PORT-COM5", module, [installFirmware, uploadDeviceConfiguration]);
+
+            // Assert
+            var finished = GetPublishedMessages<FirmwareJobFinished>().Single();
+            Assert.AreEqual("SN-NEW", finished.ControllerSerial);
+            Assert.AreEqual("UploadDeviceConfiguration", finished.Step);
         }
 
         [TestMethod]

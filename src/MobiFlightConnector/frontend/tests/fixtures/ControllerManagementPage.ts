@@ -1,4 +1,9 @@
-import { Controller, FirmwareJob, FirmwareOption } from "@/types/controller"
+import {
+  Controller,
+  FirmwareJob,
+  FirmwareJobStep,
+  FirmwareOption,
+} from "@/types/controller"
 import { MobiFlightPage } from "./MobiFlightPage"
 import connectedControllers from "../data/connectedControllers.testdata.json" with { type: "json" }
 
@@ -318,9 +323,16 @@ export class ControllerManagementPage {
 
   /**
    * Publishes what the backend sends once the firmware is installed on the microcontroller board at COM3:
-   * the microcontroller board as a MobiFlight controller with its new serial, then the job that finished
+   * the microcontroller board as a MobiFlight controller with its new serial,
+   * then the job that finished.
+   * Its last step is "UploadDeviceConfiguration" if the install uploaded a device configuration.
    */
-  async finishFirmwareInstall() {
+  async finishFirmwareInstall(
+    step: Extract<
+      FirmwareJobStep,
+      "InstallFirmware" | "UploadDeviceConfiguration"
+    > = "InstallFirmware",
+  ) {
     await this.mobiFlightPage.publishMessage({
       key: "ConnectedControllers",
       payload: {
@@ -346,7 +358,7 @@ export class ControllerManagementPage {
       payload: {
         Serial: "PORT-COM3",
         ControllerSerial: "SN-NEW",
-        Step: "InstallFirmware",
+        Step: step,
       },
     })
   }

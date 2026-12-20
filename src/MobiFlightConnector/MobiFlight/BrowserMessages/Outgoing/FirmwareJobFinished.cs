@@ -18,7 +18,8 @@ namespace MobiFlight.BrowserMessages.Outgoing
         public string ControllerSerial { get; set; }
 
         /// <summary>
-        /// The step of the job, "UpdateFirmware", "InstallFirmware" or "RemoveFirmware"
+        /// The last step of the job: "UpdateFirmware", "InstallFirmware", "RemoveFirmware",
+        /// or "UploadDeviceConfiguration" after installing the firmware
         /// </summary>
         public string Step { get; set; }
     }

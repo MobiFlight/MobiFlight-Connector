@@ -1083,6 +1083,79 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Install drawer offers the predefined device configurations of the firmware", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandControllerAction")
+    const drawer = controllerManagementPage.getInstallDrawer()
+    await controllerManagementPage.initWithCompatibleBoard([
+      {
+        MobiFlightType: "MobiFlight Mega",
+        FriendlyName: "Arduino Mega 2560",
+        Version: "3.1.4",
+        DeviceConfigs: [
+          {
+            Name: "Prototyping Board",
+            Description:
+              "The device definitions for the Prototyping Board from the Community Shop",
+            File: "prototyping-board.mega.mfmc",
+          },
+          {
+            Name: "Prototyping Board - Multiplexer (SMD)",
+            Description:
+              "The device definitions, with SMD Multiplexer, for the Prototyping Board from the Community Shop",
+            File: "prototyping-board.mega.multiplexer.smd.mfmc",
+          },
+        ],
+      },
+      {
+        MobiFlightType: "MobiFlight Nano",
+        FriendlyName: "Arduino Nano",
+        Version: "3.1.4",
+      },
+    ])
+    await page.getByRole("link", { name: "Arduino Mega 2560" }).click()
+    await controllerManagementPage
+      .getDetailsSection()
+      .getByRole("link", { name: "Install firmware" })
+      .click()
+
+    await test.step("List the configurations of the selected firmware after Build your own", async () => {
+      await expect(
+        drawer.getByRole("radio", { name: /Prototyping/ }),
+      ).toHaveCount(0)
+      await drawer.getByText("Arduino Mega 2560", { exact: true }).click()
+      await expect(
+        drawer.getByRole("radio", { name: /Build your own/ }),
+      ).toBeChecked()
+      await expect(
+        drawer.getByRole("radio", { name: /Prototyping/ }),
+      ).toHaveCount(2)
+      await expect(drawer).toContainText(
+        "The device definitions for the Prototyping Board from the Community Shop",
+      )
+    })
+
+    await test.step("Install the firmware with the selected configuration", async () => {
+      await drawer.getByText("Prototyping Board", { exact: true }).click()
+      await drawer.getByRole("button", { name: "Install", exact: true }).click()
+      await expect
+        .poll(async () => (await mobiFlightPage.getTrackedCommands())?.pop())
+        .toMatchObject({
+          key: "CommandControllerAction",
+          payload: {
+            action: "installFirmware",
+            serial: "PORT-COM3",
+            mobiFlightType: "MobiFlight Mega",
+            deviceConfig: "prototyping-board.mega.mfmc",
+          },
+        })
+    })
+  })
+
   test("Controller Management - Install shows the job and offers to try again", async ({
     controllerManagementPage,
     page,
@@ -1146,6 +1219,22 @@ test.describe("Controller Management", () => {
         page.getByRole("heading", { name: "Edit device configuration" }),
       ).toBeVisible()
       await expect(page.getByText("MobiFlight Mega")).toBeVisible()
+    })
+
+    await test.step("Show the details when the install uploaded a device configuration", async () => {
+      await controllerManagementPage.gotoPage()
+      await controllerManagementPage.initWithCompatibleBoard()
+      await page.getByRole("link", { name: "Arduino Mega 2560" }).click()
+      await expect(
+        page.getByRole("heading", { name: "Arduino Mega 2560" }),
+      ).toBeVisible()
+      await controllerManagementPage.finishFirmwareInstall(
+        "UploadDeviceConfiguration",
+      )
+      await expect(page).toHaveURL(/\/controllers\/SN-NEW$/)
+      await expect(controllerManagementPage.getDetailsSection()).toContainText(
+        "Successfully installed firmware and device configuration",
+      )
     })
   })
 

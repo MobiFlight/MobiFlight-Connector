@@ -74,11 +74,23 @@ export const removeFirmware = (serial: string) =>
 export const retryFirmwareJob = (serial: string, step: FirmwareJobStep) =>
   step === "RemoveFirmware" ? removeFirmware(serial) : updateFirmware(serial)
 
-/** Starts a firmware job that installs the firmware with this MobiFlight type on a compatible microcontroller board */
-export const installFirmware = (serial: string, mobiFlightType: string) =>
+/**
+ * Starts a firmware job that installs the firmware with this MobiFlight type
+ * on a compatible microcontroller board, then the device configuration, if one is given
+ */
+export const installFirmware = (
+  serial: string,
+  mobiFlightType: string,
+  deviceConfig?: string,
+) =>
   messageExchange.publish({
     key: "CommandControllerAction",
-    payload: { action: "installFirmware", serial, mobiFlightType },
+    payload: {
+      action: "installFirmware",
+      serial,
+      mobiFlightType,
+      deviceConfig,
+    },
   } as CommandControllerAction)
 
 // Temporary until the firmware is managed in the controller management (issue #1694)

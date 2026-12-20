@@ -61,6 +61,7 @@ export type FirmwareJob = {
 export type FirmwareJobStep =
   | "UpdateFirmware"
   | "InstallFirmware"
+  | "UploadDeviceConfiguration"
   | "RemoveFirmware"
 
 /** A firmware MobiFlight can install on a compatible microcontroller board */
@@ -71,6 +72,16 @@ export type FirmwareOption = {
   FriendlyName: string
   /** The firmware version that gets installed, e.g. "3.1.4" */
   Version: string
+  /** The predefined device configurations of the board definition; missing if there are none */
+  DeviceConfigs?: DeviceConfigFile[]
+}
+
+/** A predefined device configuration of a board definition, e.g. for the prototyping board */
+export type DeviceConfigFile = {
+  Name: string
+  Description?: string
+  /** The file as the board definition lists it, e.g. "prototyping-board.mega.mfmc" */
+  File: string
 }
 
 /** What MobiFlight sees of a controller; whether it is used is stored in Enabled */

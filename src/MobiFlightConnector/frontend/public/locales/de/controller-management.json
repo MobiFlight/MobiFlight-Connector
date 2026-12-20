@@ -87,6 +87,11 @@
           "Failed": "Die Firmware konnte nicht installiert werden.",
           "Succeeded": "Firmware erfolgreich installiert"
         },
+        "UploadDeviceConfiguration": {
+          "Running": "Gerätekonfiguration wird hochgeladen",
+          "Failed": "Die Gerätekonfiguration konnte nicht hochgeladen werden.",
+          "Succeeded": "Firmware und Gerätekonfiguration erfolgreich installiert"
+        },
         "RemoveFirmware": {
           "Running": "Firmware wird entfernt",
           "Failed": "Die Firmware konnte nicht entfernt werden.",

@@ -1,3 +1,5 @@
+using Newtonsoft.Json;
+
 namespace MobiFlight.Base
 {
     /// <summary>
@@ -19,5 +21,12 @@ namespace MobiFlight.Base
         /// The firmware version that gets installed, e.g. "3.1.4"
         /// </summary>
         public string Version { get; init; }
+
+        /// <summary>
+        /// The predefined device configurations of the board definition, e.g. the prototyping board;
+        /// missing if there are none
+        /// </summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public DeviceConfigFile[] DeviceConfigs { get; init; }
     }
 }

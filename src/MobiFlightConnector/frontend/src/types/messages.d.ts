@@ -183,6 +183,7 @@ export interface FirmwareJobFinished {
   Serial: string
   /** The serial of the controller after the job, e.g. "SN-1a2-b3c" or "PORT-COM5", the same as Serial after an update */
   ControllerSerial: string
+  /** The last step of the job, "UploadDeviceConfiguration" after uploading a device configuration */
   Step: FirmwareJobStep
 }
 

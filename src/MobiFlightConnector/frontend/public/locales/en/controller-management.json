@@ -87,6 +87,11 @@
           "Failed": "Installing the firmware failed.",
           "Succeeded": "Successfully installed firmware"
         },
+        "UploadDeviceConfiguration": {
+          "Running": "uploading the device configuration",
+          "Failed": "Uploading the device configuration failed.",
+          "Succeeded": "Successfully installed firmware and device configuration"
+        },
         "RemoveFirmware": {
           "Running": "removing the firmware",
           "Failed": "Removing the firmware failed.",

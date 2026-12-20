@@ -16,7 +16,7 @@ import { ReactNode, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router"
 
-/** The device configuration a new controller starts with. Predefined configurations come later (issue #1694). */
+/** The device configuration without devices */
 const BUILD_YOUR_OWN = "BuildYourOwn"
 
 type OptionCardProps = {
@@ -69,16 +69,28 @@ const InstallFirmwareDrawer = () => {
     (firmwareOptions.length === 1
       ? firmwareOptions[0].MobiFlightType
       : undefined)
-  const [deviceConfiguration, setDeviceConfiguration] = useState(BUILD_YOUR_OWN)
   const firmware = firmwareOptions.find(
     (option) => option.MobiFlightType === mobiFlightType,
   )
+  const deviceConfigs = firmware?.DeviceConfigs ?? []
+  const [selectedDeviceConfig, setSelectedDeviceConfig] =
+    useState(BUILD_YOUR_OWN)
+  // another firmware has other predefined configurations
+  const deviceConfig = deviceConfigs.some(
+    (config) => config.File === selectedDeviceConfig,
+  )
+    ? selectedDeviceConfig
+    : BUILD_YOUR_OWN
 
   const closeDrawer = () => navigate("..", { relative: "path", replace: true })
 
   const install = () => {
     if (!controller || !firmware) return
-    installFirmware(controller.Serial, firmware.MobiFlightType)
+    installFirmware(
+      controller.Serial,
+      firmware.MobiFlightType,
+      deviceConfig === BUILD_YOUR_OWN ? undefined : deviceConfig,
+    )
     // the details show how the job goes
     closeDrawer()
   }
@@ -139,8 +151,8 @@ const InstallFirmwareDrawer = () => {
             title={t("ControllerManagement.Install.DeviceConfiguration.Title")}
           >
             <RadioGroup
-              value={deviceConfiguration}
-              onValueChange={setDeviceConfiguration}
+              value={deviceConfig}
+              onValueChange={setSelectedDeviceConfig}
             >
               <OptionCard
                 value={BUILD_YOUR_OWN}
@@ -151,6 +163,14 @@ const InstallFirmwareDrawer = () => {
                   "ControllerManagement.Install.DeviceConfiguration.BuildYourOwn.Hint",
                 )}
               />
+              {deviceConfigs.map((config) => (
+                <OptionCard
+                  key={config.File}
+                  value={config.File}
+                  title={config.Name}
+                  description={config.Description}
+                />
+              ))}
             </RadioGroup>
           </InstallSection>
         </div>

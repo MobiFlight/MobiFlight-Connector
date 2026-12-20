@@ -492,7 +492,7 @@ namespace MobiFlight
         }
 
         /// <summary>
-        /// The steps that install the firmware, then the device configuration, if one was chosen (D74)
+        /// The steps that install the firmware, then the device configuration, if one was chosen
         /// </summary>
         /// <returns>The steps, or null if the board definition doesn't list the device configuration</returns>
         internal List<FirmwareJobStep> CreateInstallSteps(MobiFlightModule module, string deviceConfig)
@@ -508,7 +508,7 @@ namespace MobiFlight
         }
 
         /// <summary>
-        /// Removes the MobiFlight firmware from a MobiFlight controller, as a firmware job (issue #1694, D37).
+        /// Removes the MobiFlight firmware from a MobiFlight controller, as a firmware job (issue #1694).
         /// The user is done with the controller in MobiFlight, so MobiFlight forgets it once the firmware is removed.
         /// </summary>
         public virtual async Task RemoveFirmwareAsync(string serial)
@@ -549,7 +549,8 @@ namespace MobiFlight
             // the firmware gives the board its serial, and the steps after it run for that serial
             if (!await FirmwareJobs.RunAsync(serial, steps, () => module.Serial)) return;
 
-            MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = module.Serial, Step = FirmwareUpdateStep.InstallName });
+            // the last step tells the frontend whether a device configuration was uploaded
+            MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = module.Serial, Step = steps[^1].Name });
         }
 
         /// <summary>
@@ -570,7 +571,13 @@ namespace MobiFlight
         internal static List<FirmwareOption> CreateFirmwareOptions(IEnumerable<Board> boards)
         {
             return GetInstallableBoards(boards)
-                .Select(b => new FirmwareOption { MobiFlightType = b.Info.MobiFlightType, FriendlyName = b.Info.FriendlyName, Version = b.Info.LatestFirmwareVersion })
+                .Select(b => new FirmwareOption
+                {
+                    MobiFlightType = b.Info.MobiFlightType,
+                    FriendlyName = b.Info.FriendlyName,
+                    Version = b.Info.LatestFirmwareVersion,
+                    DeviceConfigs = b.Info.DeviceConfigs
+                })
                 .ToList();
         }
 
