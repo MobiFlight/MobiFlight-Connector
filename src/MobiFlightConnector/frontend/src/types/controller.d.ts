@@ -76,6 +76,8 @@ export type FirmwareOption = {
   PartnerLevel: BoardPartnerLevel
   /** The project of a partner or community firmware, with its links; missing for MobiFlight firmware */
   Community?: Community
+  /** The picture of the board, e.g. "/Boards/mobiflight_mega.png"; missing if it has none */
+  ImageUrl?: string
   /** The predefined device configurations of the board definition; missing if there are none */
   DeviceConfigs?: DeviceConfigFile[]
 }

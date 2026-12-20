@@ -562,6 +562,16 @@ namespace MobiFlight
         }
 
         /// <summary>
+        /// The URL under which the frontend loads a file of the app folder, e.g. "/Boards/mobiflight_mega.png"
+        /// </summary>
+        /// <returns>The URL, or null if there's no file</returns>
+        internal static string GetImageUrl(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            return "/" + path.Replace('\\', '/');
+        }
+
+        /// <summary>
         /// The board definitions whose firmware MobiFlight can install: MobiFlight, partner and community firmware (issue #1694)
         /// </summary>
         internal static List<Board> GetInstallableBoards(IEnumerable<Board> boards)
@@ -584,6 +594,7 @@ namespace MobiFlight
                     Version = b.Info.LatestFirmwareVersion,
                     PartnerLevel = b.PartnerLevel,
                     Community = b.Info.Community,
+                    ImageUrl = GetImageUrl(b.Info.BoardPicturePath),
                     DeviceConfigs = b.Info.DeviceConfigs
                 })
                 .ToList();

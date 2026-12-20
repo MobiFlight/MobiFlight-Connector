@@ -37,6 +37,12 @@ namespace MobiFlight.Base
         public Community Community { get; init; }
 
         /// <summary>
+        /// The picture of the board, e.g. "/Boards/mobiflight_mega.png"; missing if it has none
+        /// </summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string ImageUrl { get; init; }
+
+        /// <summary>
         /// The predefined device configurations of the board definition, e.g. the prototyping board;
         /// missing if there are none
         /// </summary>

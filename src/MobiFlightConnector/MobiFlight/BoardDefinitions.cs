@@ -119,6 +119,7 @@ namespace MobiFlight
                     if (File.Exists(logoPath))
                     {
                         board.Info.BoardPicture = Image.FromFile(logoPath);
+                        board.Info.BoardPicturePath = logoPath;
                     }
 
                     // check if we have a more board specific picture
@@ -126,6 +127,7 @@ namespace MobiFlight
                     if (File.Exists(logoPath))
                     {
                         board.Info.BoardPicture = Image.FromFile(logoPath);
+                        board.Info.BoardPicturePath = logoPath;
                     }
 
                     var boardIconPath = $@"{boardPath}\board-logo.png";

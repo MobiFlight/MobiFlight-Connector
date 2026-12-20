@@ -3304,6 +3304,23 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        [DataRow(@"Boards\mobiflight_mega.png", "/Boards/mobiflight_mega.png")]
+        [DataRow(@"Community\CoreFlightTech\boards\coreflighttech_fcu_mega.png", "/Community/CoreFlightTech/boards/coreflighttech_fcu_mega.png")]
+        [DataRow(null, null)]
+        public void CreateFirmwareOptions_ShouldOfferTheBoardPictureAsUrl(string boardPicturePath, string imageUrl)
+        {
+            // Arrange
+            var board = CreateInstallableBoard("MobiFlight Mega", "Arduino Mega 2560");
+            board.Info.BoardPicturePath = boardPicturePath;
+
+            // Act
+            var option = ExecutionManager.CreateFirmwareOptions([board]).Single();
+
+            // Assert
+            Assert.AreEqual(imageUrl, option.ImageUrl);
+        }
+
+        [TestMethod]
         public void CreateFirmwareOptions_ShouldOfferThePredefinedDeviceConfigurations_OfTheBoardDefinition()
         {
             // Arrange

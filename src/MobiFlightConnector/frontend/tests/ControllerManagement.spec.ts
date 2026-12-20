@@ -1098,6 +1098,7 @@ test.describe("Controller Management", () => {
         FriendlyName: "Arduino Mega 2560",
         Version: "3.1.4",
         PartnerLevel: "Core",
+        ImageUrl: "/Boards/mobiflight_mega.png",
       },
       {
         MobiFlightType: "CoreFlightTech FCU",
@@ -1139,6 +1140,9 @@ test.describe("Controller Management", () => {
       await expect(
         drawer.getByRole("radio", { name: /Arduino Mega 2560/ }),
       ).toBeChecked()
+      await expect(
+        drawer.getByRole("img", { name: "Arduino Mega 2560" }),
+      ).toHaveAttribute("src", "/Boards/mobiflight_mega.png")
     })
 
     await test.step("Group the partner products by brand", async () => {

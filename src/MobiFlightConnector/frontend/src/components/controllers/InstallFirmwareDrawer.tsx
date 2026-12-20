@@ -39,26 +39,36 @@ type OptionCardProps = {
   value: string
   title: string
   description?: ReactNode
+  /** Shown above the radio button, e.g. the picture of the board */
+  picture?: ReactNode
 }
 
 /** A radio button shown as a card, so the whole card can be selected */
-const OptionCard = ({ value, title, description }: OptionCardProps) => (
-  <Label className="border-border hover:bg-muted/40 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5 flex cursor-pointer flex-row items-start gap-3 rounded-md border p-3">
-    <RadioGroupItem value={value} className="mt-0.5" />
-    <span className="flex flex-col gap-1">
-      <span className="font-semibold">{title}</span>
-      {description && (
-        <span className="text-muted-foreground flex flex-row items-center gap-2 text-xs font-normal">
-          {description}
-        </span>
-      )}
+const OptionCard = ({
+  value,
+  title,
+  description,
+  picture,
+}: OptionCardProps) => (
+  <Label className="border-border hover:bg-muted/40 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5 flex cursor-pointer flex-col gap-3 rounded-md border p-3">
+    {picture}
+    <span className="flex flex-row items-start gap-3">
+      <RadioGroupItem value={value} className="mt-0.5" />
+      <span className="flex flex-col gap-1">
+        <span className="font-semibold">{title}</span>
+        {description && (
+          <span className="text-muted-foreground flex flex-row items-center gap-2 text-xs font-normal">
+            {description}
+          </span>
+        )}
+      </span>
     </span>
   </Label>
 )
 
 /** A small headline inside a list of options */
 const OptionsHeadline = ({ children }: { children: ReactNode }) => (
-  <h4 className="text-muted-foreground mt-2 text-sm font-semibold">
+  <h4 className="text-muted-foreground col-span-full mt-2 text-sm font-semibold">
     {children}
   </h4>
 )
@@ -133,6 +143,15 @@ const InstallFirmwareDrawer = () => {
           <Badge variant="secondary">{option.Version}</Badge>
         </>
       }
+      picture={
+        option.ImageUrl && (
+          <img
+            src={option.ImageUrl}
+            alt={option.FriendlyName}
+            className="bg-muted aspect-video w-full rounded-sm object-contain p-2"
+          />
+        )
+      }
     />
   )
 
@@ -147,9 +166,10 @@ const InstallFirmwareDrawer = () => {
       <RadioGroup
         value={mobiFlightType ?? ""}
         onValueChange={setSelectedMobiFlightType}
+        className="grid-cols-2 gap-3"
       >
         {partnerLevel !== "Core" && (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground col-span-full text-sm">
             {t(`ControllerManagement.Install.Firmware.${partnerLevel}.Intro`)}
           </p>
         )}

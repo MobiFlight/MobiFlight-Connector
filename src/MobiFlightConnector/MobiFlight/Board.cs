@@ -232,6 +232,13 @@ namespace MobiFlight
         public Image BoardPicture;
 
         /// <summary>
+        /// The file of <see cref="BoardPicture"/>, relative to the app folder,
+        /// e.g. "Boards\mobiflight_mega.png"; null if the board has no picture
+        /// </summary>
+        [JsonIgnore]
+        public string BoardPicturePath;
+
+        /// <summary>
         /// Provides the name of the firmware file for a given firmware version.
         /// </summary>
         /// <param name="latestFirmwareVersion">The version of the firmware, for example "1.14.0".</param>
