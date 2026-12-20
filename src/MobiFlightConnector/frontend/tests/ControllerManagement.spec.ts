@@ -1162,6 +1162,10 @@ test.describe("Controller Management", () => {
       await expect(drawer).toContainText(
         "Controllers built and shared by the community.",
       )
+      // boards without a picture show the MobiFlight logo instead
+      await expect(
+        drawer.getByRole("img", { name: "Mobiflight GenericI2C Mega" }),
+      ).toBeVisible()
       await drawer
         .getByRole("radio", { name: /MobiFlight GenericI2C Mega/ })
         .click()

@@ -1,3 +1,4 @@
+import IconBrandMobiFlightLogo from "@/components/icons/IconBrandMobiFlightLogo"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -144,12 +145,21 @@ const InstallFirmwareDrawer = () => {
         </>
       }
       picture={
-        option.ImageUrl && (
+        option.ImageUrl ? (
           <img
             src={option.ImageUrl}
             alt={option.FriendlyName}
             className="bg-muted aspect-video w-full rounded-sm object-contain p-2"
           />
+        ) : (
+          // placeholder until the board has a picture of its own
+          <span
+            role="img"
+            aria-label={option.FriendlyName}
+            className="bg-muted flex aspect-video w-full items-center justify-center rounded-sm p-2"
+          >
+            <IconBrandMobiFlightLogo className="h-full w-auto" />
+          </span>
         )
       }
     />
