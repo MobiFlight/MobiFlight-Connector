@@ -73,7 +73,7 @@ UC1–UC8 are part of the controller management. UC9–UC12 are separate topics,
 3. "Install firmware" opens the **install drawer**. It asks everything before anything is flashed:
    - **Which board**, with pictures ("Does it look like this, or like this?") and "Not sure". Only when MobiFlight isn't sure. → P1.3, M1.1
    - **Which firmware**: MobiFlight firmware / Partner products / Community products, every option with a picture. If only one fits, it's preselected. → P1.4
-   - **Which device configuration**, only when the product ships several (UC2).
+   - **Which device configuration**: "Build your own" (preselected, unless the board definition turns it off) or one of the predefined configurations (UC2).
    - What gets installed ("MobiFlight 2.5.1 on the Arduino Mega 2560 at COM5") and **Install**.
 4. Install closes the drawer and starts **one job** for this controller. Its steps run one after the other; a step runs only if the one before succeeded. While it runs, the controller's row shows only picture, name and type, plus a progress bar and the current step ("Step 1 of 2 · installing the firmware"); the details show the same progress. Nothing blocks; other controllers can be installed meanwhile. → P1.5
    - Failure: the row and the details name the failed step, with "Try again". Nothing is rolled back.

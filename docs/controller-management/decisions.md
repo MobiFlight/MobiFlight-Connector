@@ -230,14 +230,14 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 **D43 Ready-made configs load automatically** once the firmware is installed and the controller is identified as a specific partner or community product. The user doesn't pick it.
 - PO, rejecting a "review first, then Apply" proposal: "i think that's a step back. The user should not even have to select the default config."
 - 2026-12-18.
-- **Changed 2026-12-19:** with several bundled configurations (e.g. the versions of the prototyping board, or the captain and first officer side of a panel), the user picks one (D74).
+- **Changed 2026-12-19:** with several bundled configurations (e.g. the captain and first officer side of a panel), the user picks one (D74).
 
 **D44 The avrdude path is no longer a user setting**; the copy bundled with MobiFlight is used.
 - PO: "the path doesn't have to be configurable. so we can drop it from the settings."
 - 2026-12-15.
 
 **D74 Installing firmware: ask everything first, then one job runs the steps.**
-- A drawer gathers every choice before anything is flashed: which board (only if MobiFlight isn't sure), which firmware, which device configuration, and a confirmation of what gets installed. One bundled configuration needs no question; with several, the user picks one; MobiFlight firmware has none.
+- A drawer gathers every choice before anything is flashed: which board (only if MobiFlight isn't sure), which firmware, which device configuration, and a confirmation of what gets installed. One bundled configuration needs no question; with several, the user picks one.
 - Confirming closes the drawer and starts one job for that controller. The job runs its steps one after the other; a step runs only if the step before it succeeded. Progress and result show on the controller's row and in its details.
 - The steps are reusable: install = firmware + device configuration; update = firmware; Apply in the edit view = device configuration. Boards whose configuration is built into the firmware (D72) skip the configuration step.
 - Each confirmation starts its own job, so several controllers can be installed one after another without waiting, and without an "Install all". Pro Micros wait for each other (#1149). "Update all" starts one job per outdated controller.
@@ -245,6 +245,13 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 - PO: "I like the reusability of the steps. That when you upload like firmware installation and device configuration upload are two different things. Yes, they can go together, but they can also go individually." and "If we need something from you, like you have to help us take a choice, we ask you. If there's only one option, we don't have to ask you."
 - PO: "We gather all the input configuration settings and whatnot, and then once everything is provided by the user […] we have one job, and the job has different steps, and they run one after the other, and only if […] the predecessor […] actually was successful."
 - 2026-12-19.
+- **Changed 2026-12-20:** the device configuration step has these options:
+  - **Build your own**: no predefined configuration. Offered unless the board definition turns it off, e.g. for a finished partner product; preselected wherever it's offered; the user switches actively to a predefined configuration.
+  - **A predefined configuration** that the board definition lists, for every firmware type. One is used without further input; with several, the user picks one. Example: the prototyping board from the MobiFlight shop runs MobiFlight firmware and ships four predefined configurations, one per board version.
+  - Later: your own `.mfmc` files as more choices for MobiFlight firmware. Not needed for the first version: "Build your own", then load the file in the edit view (D32).
+  - PO: "for the stock firmware it must be an option so start from scratch. For firmware for finished partner products, there must be an option to hide the option to start from scratch."
+  - PO on the board definition flag: "we have the use case that somebody builds a custom firmware that ships with custom devices. And it is still up to the user to create his individual definitions. Only those “finished” partner products really benefit from removing the option."
+  - PO on the prototyping board: "we ship a predefined device config so that the user doesn't have to set it up manually […] we never pre-select it for the user, even if there was only one... but we have 4 already."
 
 **D75 "New controller found" opens the details of that controller.** The user then chooses: "Install firmware" opens the install drawer (D74), or the Enabled switch disables it, for a board that's not meant for MobiFlight.
 - PO: "it will open the controller management view, opens the detail view, and then it's gonna be showing something like install firmware […] because we want to leave the user the choice to say, ignore this one."
