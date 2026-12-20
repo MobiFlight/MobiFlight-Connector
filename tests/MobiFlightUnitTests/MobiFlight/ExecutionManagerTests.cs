@@ -3392,6 +3392,31 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public async Task RetryFirmwareJobAsync_ShouldPublishThatTheJobFinished_WhenTheFailedStepSucceedsOnTheNextTry()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+            var module = new MobiFlightModule(new MobiFlightModuleInfo { Port = "COM5", Board = CreateBoard("Arduino Mega 2560") });
+            var installFirmware = new FirmwareJobStep("InstallFirmware", () =>
+            {
+                module.Serial = "SN-NEW";
+                return Task.FromResult(true);
+            });
+            var uploads = 0;
+            var uploadDeviceConfiguration = new FirmwareJobStep("UploadDeviceConfiguration", () => Task.FromResult(++uploads > 1));
+            await _executionManager.RunInstallJobAsync("PORT-COM5", module, [installFirmware, uploadDeviceConfiguration]);
+
+            // Act
+            await _executionManager.RetryFirmwareJobAsync("SN-NEW");
+
+            // Assert
+            var finished = GetPublishedMessages<FirmwareJobFinished>().Single();
+            Assert.AreEqual("SN-NEW", finished.ControllerSerial);
+            Assert.AreEqual("UploadDeviceConfiguration", finished.Step);
+            Assert.IsNull(_executionManager.FirmwareJobs.GetJob("SN-NEW"));
+        }
+
+        [TestMethod]
         public async Task RunRemoveJobAsync_ShouldForgetTheController_WhenTheFirmwareIsRemoved()
         {
             // Arrange

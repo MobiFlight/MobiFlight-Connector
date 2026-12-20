@@ -40,6 +40,9 @@ namespace MobiFlight.BrowserMessages.Incoming.Handler
                     case CommandControllerActionType.removeFirmware:
                         await execManager.RemoveFirmwareAsync(message.Serial);
                         break;
+                    case CommandControllerActionType.retryFirmwareJob:
+                        await execManager.RetryFirmwareJobAsync(message.Serial);
+                        break;
                 }
             }
             catch (Exception ex)

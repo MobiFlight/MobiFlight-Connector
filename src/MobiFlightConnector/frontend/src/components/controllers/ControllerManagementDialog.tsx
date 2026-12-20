@@ -233,10 +233,7 @@ const ControllerManagementDialog = () => {
                                   size="sm"
                                   className="relative"
                                   onClick={() =>
-                                    retryFirmwareJob(
-                                      controller.Serial,
-                                      failedJob.Step,
-                                    )
+                                    retryFirmwareJob(controller.Serial)
                                   }
                                 >
                                   {t(

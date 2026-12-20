@@ -1337,7 +1337,10 @@ test.describe("Controller Management", () => {
       })
       await expect(details).toContainText("Removing the firmware failed.")
       await details.getByRole("button", { name: "Try again" }).click()
-      await expect.poll(lastCommand).toMatchObject(removeCommand)
+      await expect.poll(lastCommand).toMatchObject({
+        key: "CommandControllerAction",
+        payload: { action: "retryFirmwareJob", serial: "SN-OVERHEAD" },
+      })
     })
   })
 
@@ -1576,7 +1579,7 @@ test.describe("Controller Management", () => {
       const command = commands?.pop()
       expect(command?.key).toBe("CommandControllerAction")
       expect(command?.payload).toEqual({
-        action: "updateFirmware",
+        action: "retryFirmwareJob",
         serial: "SN-OVERHEAD",
       })
     })
@@ -1620,7 +1623,25 @@ test.describe("Controller Management", () => {
       const command = commands?.pop()
       expect(command?.key).toBe("CommandControllerAction")
       expect(command?.payload).toEqual({
-        action: "updateFirmware",
+        action: "retryFirmwareJob",
+        serial: "SN-OVERHEAD",
+      })
+    })
+
+    await test.step("Try again after the device configuration failed to upload", async () => {
+      await controllerManagementPage.initWithOutputControllers({
+        Step: "UploadDeviceConfiguration",
+        StepNumber: 2,
+        StepCount: 2,
+        Failed: true,
+      })
+      await expect(details.getByRole("definition")).toContainText([
+        "2.5.1Uploading the device configuration failed.Try again",
+      ])
+      await details.getByRole("button", { name: "Try again" }).click()
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(command?.payload).toEqual({
+        action: "retryFirmwareJob",
         serial: "SN-OVERHEAD",
       })
     })

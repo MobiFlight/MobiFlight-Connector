@@ -7,7 +7,8 @@ namespace MobiFlight.BrowserMessages.Incoming
     {
         updateFirmware,
         installFirmware,
-        removeFirmware
+        removeFirmware,
+        retryFirmwareJob
     }
 
     /// <summary>

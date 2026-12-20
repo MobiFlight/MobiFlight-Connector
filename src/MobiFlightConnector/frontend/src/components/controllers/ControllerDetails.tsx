@@ -261,9 +261,7 @@ const ControllerDetails = () => {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() =>
-                        retryFirmwareJob(controller.Serial, failedJob.Step)
-                      }
+                      onClick={() => retryFirmwareJob(controller.Serial)}
                     >
                       {t("ControllerManagement.FirmwareJob.TryAgain")}
                     </Button>

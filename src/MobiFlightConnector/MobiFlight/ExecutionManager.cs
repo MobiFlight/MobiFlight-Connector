@@ -553,6 +553,15 @@ namespace MobiFlight
         }
 
         /// <summary>
+        /// Tries the failed firmware job of the controller with this serial again.
+        /// The steps that succeeded before are skipped.
+        /// </summary>
+        public virtual Task RetryFirmwareJobAsync(string serial)
+        {
+            return FirmwareJobs.RetryAsync(serial);
+        }
+
+        /// <summary>
         /// The board definitions whose firmware MobiFlight can install: its own firmware. Partner and community firmware come later (issue #1694).
         /// </summary>
         internal static List<Board> GetInstallableBoards(IEnumerable<Board> boards)

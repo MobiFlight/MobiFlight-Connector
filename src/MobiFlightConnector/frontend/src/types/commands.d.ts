@@ -283,7 +283,7 @@ export interface CommandControllerAction extends CommandMessageBase {
   key: "CommandControllerAction"
   payload:
     | {
-        action: "updateFirmware" | "removeFirmware"
+        action: "updateFirmware" | "removeFirmware" | "retryFirmwareJob"
         serial: string
       }
     | {
