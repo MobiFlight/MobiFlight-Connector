@@ -92,6 +92,7 @@ Instructions for building high-quality ReactJS applications with modern patterns
 ### Internationalization
 - Use `react-i18next` with `useTranslation()` hook
 - Translation keys follow dot notation: `"Namespace.Section.Key"`
+- Group keys that belong together in a nested object instead of repeating a name part: `"BuildYourOwn": { "Title": …, "Hint": … }`, not `"BuildYourOwn"` and `"BuildYourOwnHint"`
 - Translation files in `public/locales/{lang}/{namespace}.json`
 - Namespaces: `translation` (default), `wizard` (config wizard, `ConfigWizard.*` keys), `settings` (settings dialog, `Settings.*` keys), `controller-management` (controller management view, `ControllerManagement.*` keys), `feed`
 - Universal labels shared across the app go into `translation`; feature-specific labels go into the feature namespace
