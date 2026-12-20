@@ -85,7 +85,7 @@
       "Description": "Placa en {{port}} · {{name}}",
       "Firmware": {
         "Title": "Firmware",
-        "MobiFlight": "Firmware de MobiFlight {{version}}",
+        "MobiFlight": "Firmware de MobiFlight",
         "None": "MobiFlight no tiene firmware para esta placa."
       },
       "DeviceConfiguration": {

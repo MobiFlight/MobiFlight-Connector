@@ -85,7 +85,7 @@
       "Description": "Board an {{port}} · {{name}}",
       "Firmware": {
         "Title": "Firmware",
-        "MobiFlight": "MobiFlight-Firmware {{version}}",
+        "MobiFlight": "MobiFlight-Firmware",
         "None": "MobiFlight hat keine Firmware für dieses Board."
       },
       "DeviceConfiguration": {

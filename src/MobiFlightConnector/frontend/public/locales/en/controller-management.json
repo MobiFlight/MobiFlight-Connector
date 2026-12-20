@@ -85,7 +85,7 @@
       "Description": "Board at {{port}} · {{name}}",
       "Firmware": {
         "Title": "Firmware",
-        "MobiFlight": "MobiFlight firmware {{version}}",
+        "MobiFlight": "MobiFlight firmware",
         "None": "MobiFlight has no firmware for this board."
       },
       "DeviceConfiguration": {

@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Drawer,
@@ -21,7 +22,7 @@ const BUILD_YOUR_OWN = "BuildYourOwn"
 type OptionCardProps = {
   value: string
   title: string
-  description?: string
+  description?: ReactNode
 }
 
 /** A radio button shown as a card, so the whole card can be selected */
@@ -31,7 +32,7 @@ const OptionCard = ({ value, title, description }: OptionCardProps) => (
     <span className="flex flex-col gap-1">
       <span className="font-semibold">{title}</span>
       {description && (
-        <span className="text-muted-foreground text-xs font-normal">
+        <span className="text-muted-foreground flex flex-row items-center gap-2 text-xs font-normal">
           {description}
         </span>
       )}
@@ -121,13 +122,13 @@ const InstallFirmwareDrawer = () => {
                   <OptionCard
                     key={option.MobiFlightType}
                     value={option.MobiFlightType}
-                    title={t(
-                      "ControllerManagement.Install.Firmware.MobiFlight",
-                      {
-                        version: option.Version,
-                      },
-                    )}
-                    description={option.FriendlyName}
+                    title={option.FriendlyName}
+                    description={
+                      <>
+                        {t("ControllerManagement.Install.Firmware.MobiFlight")}
+                        <Badge variant="secondary">{option.Version}</Badge>
+                      </>
+                    }
                   />
                 ))}
               </RadioGroup>

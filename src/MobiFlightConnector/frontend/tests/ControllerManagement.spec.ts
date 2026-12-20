@@ -1029,7 +1029,7 @@ test.describe("Controller Management", () => {
         .click()
       await expect(drawer).toContainText("Board at COM3 · Arduino Mega 2560")
       await expect(
-        drawer.getByRole("radio", { name: /MobiFlight firmware 3\.1\.4/ }),
+        drawer.getByRole("radio", { name: /Arduino Mega 2560/ }),
       ).toBeChecked()
       await expect(
         drawer.getByRole("radio", { name: /Build your own/ }),
