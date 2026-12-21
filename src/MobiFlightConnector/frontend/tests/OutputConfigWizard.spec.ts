@@ -222,7 +222,7 @@ test.describe("General Output Config Wizard Tests", () => {
     page,
   }) => {
     await initOutputTestData(configListPage, page)
-    const row = await configListPage.getConfigItemRow(ROW.Output)
+    const row = configListPage.getConfigItemRow(ROW.Output)
     const dialog = page.getByTestId("configwizard-dialog")
 
     await expect(dialog).not.toBeVisible()
@@ -235,7 +235,7 @@ test.describe("General Output Config Wizard Tests", () => {
     page,
   }) => {
     await initOutputTestData(configListPage, page)
-    const row = await configListPage.getConfigItemRow(ROW.Output)
+    const row = configListPage.getConfigItemRow(ROW.Output)
     const dialog = page.getByTestId("configwizard-dialog")
 
     await expect(dialog).not.toBeVisible()
@@ -274,7 +274,7 @@ test.describe("General Output Config Wizard Tests", () => {
     page,
   }) => {
     await initOutputTestData(configListPage, page)
-    const row = await configListPage.getConfigItemRow(ROW.SevenSegment)
+    const row = configListPage.getConfigItemRow(ROW.SevenSegment)
     const dialog = page.getByTestId("configwizard-dialog")
 
     await row.getByRole("button", { name: "Open menu" }).first().click()

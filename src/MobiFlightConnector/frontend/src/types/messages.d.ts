@@ -39,6 +39,7 @@ export type AppMessageKey =
   | "ConfigListUndoState"
   | "ProfileMoveUndone"
   | "LcdDisplayPreview"
+  | "InputEvent"
 
 export type AppMessagePayload =
   | StatusBarUpdate
@@ -67,6 +68,7 @@ export type AppMessagePayload =
   | ConfigListUndoState
   | ProfileMoveUndone
   | LcdDisplayPreview
+  | InputEvent
 
 // LcdDisplayPreview
 // is sent from the backend as the answer to CommandLcdDisplayPreview
@@ -213,3 +215,16 @@ export type VJoyDefinitionsUpdate = {
 // but we are using it in the tests
 // for mocking the chrome API
 export type Message = AppMessagePayload
+
+// InputEvent
+// is sent from the backend for every input event
+// of the controller set with CommandWatchController
+export interface InputEvent {
+  Serial: string
+  DeviceName: string
+  InputType: string
+  /** The event of a button or encoder, e.g. PRESS or LEFT_FAST */
+  Event: string | null
+  /** The raw value; the position of an analog input or axis */
+  Value: number
+}

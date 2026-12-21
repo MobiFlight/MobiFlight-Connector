@@ -12,6 +12,8 @@ import { Route, Routes, useLocation } from "react-router"
 import StartupProgress from "@/components/StartupProgress"
 import AboutModal from "./components/modals/Aboutmodal"
 import SettingsModal from "./components/modals/SettingsModal"
+import ControllerDetails from "@/components/controllers/ControllerDetails"
+import ControllerManagementDialog from "@/components/controllers/ControllerManagementDialog"
 
 export function AppRoutes() {
   const location = useLocation()
@@ -34,6 +36,12 @@ export function AppRoutes() {
         </Route>
         <Route path="/config/:configId?" element={<App />}>
           <Route index element={<ConfigListPage />} />
+        </Route>
+        <Route path="/controllers" element={<App />}>
+          <Route element={<ControllerManagementDialog />}>
+            <Route index element={null} />
+            <Route path=":serial" element={<ControllerDetails />} />
+          </Route>
         </Route>
         <Route index path="/index.html" element={<App />} />
 

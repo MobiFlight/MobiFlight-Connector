@@ -477,6 +477,25 @@ namespace MobiFlight.UI.Tests
 
         #endregion
 
+        #region Classic controller settings
+        [TestMethod]
+        [DataRow("PORT-COM3", "COM3")]
+        [DataRow("SN-NOT-CONNECTED", null)]
+        [DataRow("JS-1", null)]
+        [DataRow(null, null)]
+        public void FindControllerForSettingsDialog_ShouldSelectTheControllerByItsPort_WhenItCanBeFound(string serial, string expectedPort)
+        {
+            // Arrange
+            _mainForm.InitializeExecutionManager();
+
+            // Act
+            var controller = _mainForm.FindControllerForSettingsDialog(serial);
+
+            // Assert
+            Assert.AreEqual(expectedPort, controller?.Port);
+        }
+        #endregion
+
         #region Controller Binding Updates when config changes
         [TestMethod]
         public void ControllerBindings_UpdateWhenConfigChanges()

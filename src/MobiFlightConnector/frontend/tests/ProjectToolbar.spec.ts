@@ -1,4 +1,4 @@
-import { Locator } from "@playwright/test"
+import { Locator, Page } from "@playwright/test"
 import { test, expect } from "./fixtures"
 import { ConfigFile } from "../src/types"
 
@@ -521,5 +521,262 @@ test.describe("Test profile tabs overflow features", () => {
 
     await expect(firstTab).toBeInViewport()
     await expect(thirdTab).not.toBeInViewport()
+  })
+})
+
+test.describe("Profile tabs drag and drop", () => {
+  test.beforeEach(async ({ configListPage }) => {
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+  })
+
+  const startTabDrag = async (page: Page, tab: Locator) => {
+    const box = (await tab.getByRole("button").first().boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2 + 10, box.y + box.height / 2, {
+      steps: 3,
+    })
+    // Wait until the drag is active
+    await expect(
+      page.getByRole("tablist").locator('[role="tab"][data-dnd-dragging]'),
+    ).toBeVisible()
+  }
+
+  const moveOverTab = async (page: Page, tab: Locator) => {
+    const box = (await tab.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+      steps: 10,
+    })
+  }
+
+  test("Dragging the first tab onto the last tab moves it to the end", async ({
+    configListPage,
+    page,
+  }) => {
+    const tabs = page.getByRole("tablist").getByRole("tab")
+    await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true")
+    await configListPage.mobiFlightPage.trackCommand("CommandFileContextMenu")
+
+    await test.step("The tabs in between move aside while dragging", async () => {
+      await startTabDrag(page, tabs.nth(0))
+      await moveOverTab(page, tabs.nth(2))
+      await expect(tabs.nth(1)).toHaveAttribute("style", /translate3d\(-/)
+      await expect(tabs.nth(2)).toHaveAttribute("style", /translate3d\(-/)
+    })
+
+    await test.step("Dropping sends the move to the backend", async () => {
+      await page.mouse.up()
+
+      const postedCommands =
+        await configListPage.mobiFlightPage.getTrackedCommands()
+      const lastCommand = postedCommands!
+        .filter((c) => c.key === "CommandFileContextMenu")
+        .pop()
+      expect(lastCommand.payload.action).toEqual("move")
+      expect(lastCommand.payload.index).toEqual(0)
+      expect(lastCommand.payload.targetIndex).toEqual(2)
+      expect(lastCommand.payload.file.Label).toEqual("Config 1 - Normal label")
+    })
+
+    await test.step("The new order shows right away and the moved tab stays active", async () => {
+      await expect(tabs.nth(0)).toHaveAttribute(
+        "title",
+        "Config 2 - Normal label",
+      )
+      await expect(tabs.nth(1)).toHaveAttribute(
+        "title",
+        "Config 3 - Normal label",
+      )
+      await expect(tabs.nth(2)).toHaveAttribute(
+        "title",
+        "Config 1 - Normal label",
+      )
+      await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "true")
+      await expect(tabs.nth(1)).not.toHaveAttribute("style", /translate3d/)
+    })
+  })
+
+  test("Dragging the last tab onto the first tab moves it to the start", async ({
+    configListPage,
+    page,
+  }) => {
+    const tabs = page.getByRole("tablist").getByRole("tab")
+    await configListPage.mobiFlightPage.trackCommand("CommandFileContextMenu")
+
+    await startTabDrag(page, tabs.nth(2))
+    await moveOverTab(page, tabs.nth(0))
+    await expect(tabs.nth(0)).toHaveAttribute("style", /translate3d\([1-9]/)
+    await page.mouse.up()
+
+    const postedCommands =
+      await configListPage.mobiFlightPage.getTrackedCommands()
+    const lastCommand = postedCommands!
+      .filter((c) => c.key === "CommandFileContextMenu")
+      .pop()
+    expect(lastCommand.payload.action).toEqual("move")
+    expect(lastCommand.payload.index).toEqual(2)
+    expect(lastCommand.payload.targetIndex).toEqual(0)
+
+    await expect(tabs.nth(0)).toHaveAttribute(
+      "title",
+      "Config 3 - Normal label",
+    )
+    // The active tab was pushed one slot to the right
+    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true")
+  })
+
+  test("Dropping a tab outside the tab bar keeps the order", async ({
+    configListPage,
+    page,
+  }) => {
+    const tabs = page.getByRole("tablist").getByRole("tab")
+    await configListPage.mobiFlightPage.trackCommand("CommandFileContextMenu")
+
+    await startTabDrag(page, tabs.nth(0))
+    await moveOverTab(page, tabs.nth(2))
+    await expect(tabs.nth(1)).toHaveAttribute("style", /translate3d\(-/)
+    const row = (await page.getByRole("row").nth(3).boundingBox())!
+    await page.mouse.move(row.x + 200, row.y + row.height / 2, { steps: 10 })
+    await expect(tabs.nth(1)).not.toHaveAttribute("style", /translate3d/)
+    await page.mouse.up()
+
+    const postedCommands =
+      await configListPage.mobiFlightPage.getTrackedCommands()
+    expect(
+      postedCommands!.filter((c) => c.key === "CommandFileContextMenu"),
+    ).toHaveLength(0)
+    await expect(tabs.nth(0)).toHaveAttribute(
+      "title",
+      "Config 1 - Normal label",
+    )
+    await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true")
+  })
+
+  test("Pressing Escape while dragging a tab keeps the order", async ({
+    configListPage,
+    page,
+  }) => {
+    const tabs = page.getByRole("tablist").getByRole("tab")
+    await configListPage.mobiFlightPage.trackCommand("CommandFileContextMenu")
+
+    await startTabDrag(page, tabs.nth(0))
+    await moveOverTab(page, tabs.nth(2))
+    await expect(tabs.nth(1)).toHaveAttribute("style", /translate3d\(-/)
+    await page.keyboard.press("Escape")
+    await page.mouse.up()
+
+    const postedCommands =
+      await configListPage.mobiFlightPage.getTrackedCommands()
+    expect(
+      postedCommands!.filter((c) => c.key === "CommandFileContextMenu"),
+    ).toHaveLength(0)
+    await expect(tabs.nth(0)).toHaveAttribute(
+      "title",
+      "Config 1 - Normal label",
+    )
+    await expect(tabs.nth(1)).not.toHaveAttribute("style", /translate3d/)
+  })
+
+  test("Clicking a tab still selects it and does not move it", async ({
+    configListPage,
+    page,
+  }) => {
+    const tabs = page.getByRole("tablist").getByRole("tab")
+    await configListPage.mobiFlightPage.trackCommand("CommandFileContextMenu")
+
+    await tabs.nth(1).getByRole("button").first().click()
+    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true")
+    await expect(tabs.nth(1)).toHaveAttribute(
+      "title",
+      "Config 2 - Normal label",
+    )
+
+    const postedCommands =
+      await configListPage.mobiFlightPage.getTrackedCommands()
+    expect(
+      postedCommands!.filter((c) => c.key === "CommandFileContextMenu"),
+    ).toHaveLength(0)
+  })
+
+  test("Dropping a tab past the last tab moves it to the end", async ({
+    page,
+  }) => {
+    const tabArea = page.getByRole("tablist")
+    const tabs = tabArea.getByRole("tab")
+    const area = (await tabArea.boundingBox())!
+
+    await startTabDrag(page, tabs.nth(0))
+    await page.mouse.move(area.x + area.width - 5, area.y + area.height / 2, {
+      steps: 10,
+    })
+    await page.mouse.up()
+
+    await expect(tabs.nth(0)).toHaveAttribute(
+      "title",
+      "Config 2 - Normal label",
+    )
+    await expect(tabs.nth(2)).toHaveAttribute(
+      "title",
+      "Config 1 - Normal label",
+    )
+  })
+
+  test("Dropping a tab before the first tab moves it to the start", async ({
+    page,
+  }) => {
+    const tabs = page.getByRole("tablist").getByRole("tab")
+    const firstTab = (await tabs.nth(0).boundingBox())!
+
+    await startTabDrag(page, tabs.nth(2))
+    await page.mouse.move(0, firstTab.y + firstTab.height / 2, { steps: 10 })
+    await page.mouse.up()
+
+    await expect(tabs.nth(0)).toHaveAttribute(
+      "title",
+      "Config 3 - Normal label",
+    )
+    await expect(tabs.nth(1)).toHaveAttribute(
+      "title",
+      "Config 1 - Normal label",
+    )
+  })
+
+  test("A dragged tab stays inside the tab area and is not see-through", async ({
+    page,
+  }) => {
+    const tabArea = page.getByRole("tablist")
+    const draggedTab = tabArea.locator('[role="tab"][data-dnd-dragging]')
+    const tabs = tabArea.getByRole("tab")
+    const area = (await tabArea.boundingBox())!
+    const viewport = page.viewportSize()!
+
+    await startTabDrag(page, tabs.nth(1))
+
+    await test.step("The dragged tab has a solid background", async () => {
+      await expect(draggedTab).toHaveCSS("opacity", "1")
+    })
+
+    await test.step("Moving far to the left stops at the left edge", async () => {
+      await page.mouse.move(0, area.y + area.height / 2, { steps: 10 })
+      await expect
+        .poll(async () => (await draggedTab.boundingBox())!.x)
+        .toBeGreaterThanOrEqual(area.x - 1)
+    })
+
+    await test.step("Moving far to the right stops at the right edge", async () => {
+      await page.mouse.move(viewport.width - 1, area.y + area.height / 2, {
+        steps: 10,
+      })
+      await expect
+        .poll(async () => {
+          const box = (await draggedTab.boundingBox())!
+          return box.x + box.width
+        })
+        .toBeLessThanOrEqual(area.x + area.width + 1)
+    })
+
+    await page.keyboard.press("Escape")
+    await page.mouse.up()
   })
 })

@@ -31,6 +31,9 @@
       "Selected": "{{items}} seleccionados",
       "Clear": "Borrar filtros",
       "NoResultsFound": "No se encontraron resultados."
+    },
+    "Filter": {
+      "All": "Todos"
     }
   },
   "MainMenu": {
@@ -94,6 +97,7 @@
     "ShiftRegister": "Output Shift Register",
     "CustomDevice": "Custom Device",
     "InputShiftRegister": "Input Shift Register",
+    "InputMultiplexer": "Input Multiplexer",
     "Button": "Button",
     "Encoder": "Encoder",
     "AnalogInput": "Analog Input",
@@ -101,6 +105,17 @@
     "OutputConfigItem": "Configuración de salida",
     "InputConfigItem": "Configuración de entrada",
     "InputAction": "Acción de entrada"
+  },
+  "InputEvent": {
+    "PRESS": "Presionar",
+    "RELEASE": "Soltar",
+    "LONG_RELEASE": "Soltar prolongado",
+    "HOLD": "Mantener",
+    "REPEAT": "Repetir",
+    "LEFT": "Izquierda",
+    "LEFT_FAST": "Rápido izquierda",
+    "RIGHT": "Derecha",
+    "RIGHT_FAST": "Rápido derecha"
   },
   "Project": {
     "Label": "Proyecto",
@@ -422,6 +437,7 @@
     "General": {
       "GoBack": "Volver",
       "Cancel": "Cancelar",
+      "Remove": "Eliminar",
       "Close": "Cerrar",
       "Save": "Guardar",
       "Done": "Listo",

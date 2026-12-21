@@ -58,6 +58,7 @@ namespace MobiFlight
 
         public const string TYPE_COMPATIBLE = "Compatible";
         public const string TYPE_BUSYPORT = "Busy";
+        public const string TYPE_IGNORED = "Ignored";
         public const string TYPE_UNKNOWN = "Unknown";
         public static string SerialPrefix = "SN-";
 

@@ -1,0 +1,71 @@
+import { ControllerType } from "@/types/config"
+import messageExchange from "@/lib/messageExchange"
+import { CommandMainMenu } from "@/types/commands"
+import { ConnectionStatus, Controller } from "@/types/controller"
+
+/**
+ * Derives the controller type from its serial.
+ * Serials without a known prefix belong to Arcaze controllers (see SerialNumber.cs).
+ * "PORT-" identifies a serial port without MobiFlight firmware, e.g. a compatible board or an ignored port.
+ */
+export const getControllerType = (serial?: string | null): ControllerType => {
+  if (!serial) return "Unknown"
+  if (serial.startsWith("PORT-")) return "SerialPort"
+  if (serial.includes("SN-")) return "MobiFlight"
+  if (serial.includes("JS-")) return "Joystick"
+  if (serial.includes("MI-")) return "Midi"
+  return "Arcaze"
+}
+
+/** Arcaze controllers can't be disabled yet (issue #1694) */
+export const canBeDisabled = (serial?: string | null) =>
+  ["MobiFlight", "Joystick", "Midi", "SerialPort"].includes(
+    getControllerType(serial),
+  )
+
+/**
+ * The highest value an analog input or axis sends: HID controller axes 0–65535,
+ * MobiFlight analog inputs 0–1023, MIDI knobs and faders are scaled to 0–1023 by the backend.
+ */
+export const getAnalogInputMaxValue = (serial?: string | null) =>
+  getControllerType(serial) === "Joystick" ? 65535 : 1023
+
+/** Controllers outside the controller list have no status; they are detected */
+export const getConnectionStatus = (
+  controller: Partial<Controller>,
+): ConnectionStatus => controller.ConnectionStatus ?? "Detected"
+
+/** What the user can do about the firmware of a controller */
+export type FirmwareAction = "Update" | "Install"
+
+export const getFirmwareAction = (
+  controller: Partial<Controller>,
+): FirmwareAction | undefined => {
+  if (controller.Firmware?.UpdateAvailable) return "Update"
+  // a compatible board at a serial port that can be used once it has the MobiFlight firmware
+  if (
+    getControllerType(controller.Serial) === "SerialPort" &&
+    getConnectionStatus(controller) === "Detected" &&
+    controller.Enabled !== false
+  )
+    return "Install"
+  return undefined
+}
+
+// Temporary until the firmware is managed in the controller management (issue #1694)
+/** Opens the classic controller settings, with the controller selected if a serial is given */
+export const openClassicControllerSettings = (serial?: string) =>
+  messageExchange.publish({
+    key: "CommandMainMenu",
+    payload: { action: "extras.serials", options: { serial } },
+  } as CommandMainMenu)
+
+// Output shift register pins are stored with this prefix, e.g. "Output 0|Output 3"
+const SHIFT_REGISTER_PIN_PREFIX = "Output"
+
+/** The pins of an output shift register as they are stored in a config: "Output 0" … "Output {pinCount - 1}" */
+export const getShiftRegisterPins = (pinCount: number) =>
+  Array.from(
+    { length: pinCount },
+    (_, index) => `${SHIFT_REGISTER_PIN_PREFIX} ${index}`,
+  )

@@ -336,9 +336,24 @@ namespace MobiFlight.UI
             });
 
             var commandUpdateSettingsHandler = new CommandUpdateSettingsHandler(() => execManager);
-            MessageExchange.Instance.Subscribe<CommandUpdateSettings>((message) =>
+            // OnUiThread: restarting the HID and MIDI managers must run on the UI thread.
+            MessageExchange.Instance.SubscribeOnUiThread<CommandUpdateSettings>((message) =>
             {
                 commandUpdateSettingsHandler.Handle(message);
+            });
+
+            var commandUpdateControllerSettingsHandler = new CommandUpdateControllerSettingsHandler(() => execManager);
+            // OnUiThread: same manager restarts as for CommandUpdateSettings.
+            MessageExchange.Instance.SubscribeOnUiThread<CommandUpdateControllerSettings>((message) =>
+            {
+                commandUpdateControllerSettingsHandler.Handle(message);
+            });
+
+            var commandRemoveControllerHandler = new CommandRemoveControllerHandler(() => execManager);
+            // OnUiThread: like CommandUpdateControllerSettings, it publishes the controller list again.
+            MessageExchange.Instance.SubscribeOnUiThread<CommandRemoveController>((message) =>
+            {
+                commandRemoveControllerHandler.Handle(message);
             });
 
             // OnUiThread: SetTitle touches Form.Text.
@@ -696,7 +711,6 @@ namespace MobiFlight.UI
             execManager.StartJoystickManager();
             execManager.StartMidiBoardManager();
 
-            execManager.SettingsDialogRequested += ExecManager_SettingsDialogRequested;
         }
 
         private void ExecManager_OnProjectChanged(object sender, Project e)
@@ -736,29 +750,6 @@ namespace MobiFlight.UI
             UpdateAllConnectionIcons();
         }
 
-        private void ExecManager_SettingsDialogRequested(object sender, EventArgs e)
-        {
-            // Show a modal dialog after the current event handler is completed, to avoid potential reentrancy caused by running a nested message loop in the WebView2 event handler.
-            System.Threading.SynchronizationContext.Current.Post((_) =>
-            {
-
-                if (sender is MobiFlightModuleInfo)
-                {
-                    ShowSettingsDialog("mobiFlightTabPage", sender as MobiFlightModuleInfo, null, null);
-                    return;
-                }
-
-                if (sender is string)
-                {
-                    ShowSettingsDialog(sender as string, null, null, null);
-                    return;
-                }
-
-                // open the settings dialog without pre-selecting anything.
-                ShowSettingsDialog(null, null, null, null);
-            }, null);
-        }
-
         private void RefreshConnectedDevicesIcon()
         {
             if (hasConnectedJoysticks || hasConnectedMidiBoards || hasConnectedModules)
@@ -788,7 +779,6 @@ namespace MobiFlight.UI
             if (joysticks.Count == 0)
             {
                 var item = new ToolStripMenuItem(i18n._tr("uiNone"));
-                item.Click += peripheralsToolStripMenuItemClick;
                 joysticksToolStripMenuItem.DropDownItems.Add(item);
 
                 hasConnectedJoysticks = false;
@@ -798,7 +788,6 @@ namespace MobiFlight.UI
                 foreach (var joystick in joysticks)
                 {
                     var item = new ToolStripMenuItem(joystick.Name);
-                    item.Click += peripheralsToolStripMenuItemClick;
                     joysticksToolStripMenuItem.DropDownItems.Add(item);
                 }
 
@@ -820,7 +809,6 @@ namespace MobiFlight.UI
                 {
                     Enabled = true
                 };
-                item.Click += peripheralsToolStripMenuItemClick;
                 MIDIDevicesToolStripMenuItem.DropDownItems.Add(item);
 
                 hasConnectedMidiBoards = false;
@@ -830,7 +818,6 @@ namespace MobiFlight.UI
                 foreach (var device in devices)
                 {
                     var item = new ToolStripMenuItem(device.Name);
-                    item.Click += peripheralsToolStripMenuItemClick;
                     MIDIDevicesToolStripMenuItem.DropDownItems.Add(item);
                 }
 
@@ -974,16 +961,6 @@ namespace MobiFlight.UI
             UpdateFsuipcStatusIcon();
             UpdateProSimStatusIcon();
             UpdateSeparatorInStatusMenu();
-        }
-
-        private void ConfigPanel_SettingsDialogRequested(object sender, EventArgs e)
-        {
-            MobiFlightModule module = (sender as MobiFlightModule);
-            MobiFlightModuleInfo moduleInfo = null;
-
-            if (module != null) moduleInfo = module.ToMobiFlightModuleInfo();
-
-            ShowSettingsDialog("mobiFlightTabPage", moduleInfo, null, null);
         }
 
         private void OnConfigItemHasChanged(object sender, EventArgs e)
@@ -1257,9 +1234,6 @@ namespace MobiFlight.UI
                     break;
                 case "ArcazeTabPage":
                     dlg.tabControl1.SelectedTab = dlg.ArcazeTabPage;
-                    break;
-                case "peripheralsTabPage":
-                    dlg.tabControl1.SelectedTab = dlg.peripheralsTabPage;
                     break;
             }
             if (SelectedBoard != null)
@@ -1914,11 +1888,6 @@ namespace MobiFlight.UI
             MobiFlightModuleInfo moduleInfo = (sender as ToolStripMenuItem).Tag as MobiFlightModuleInfo;
 
             ShowSettingsDialog("mobiFlightTabPage", moduleInfo, null, null);
-        }
-
-        private void peripheralsToolStripMenuItemClick(object sender, EventArgs e)
-        {
-            ShowSettingsDialog("peripheralsTabPage", null, null, null);
         }
 
         /// <summary>
@@ -2729,9 +2698,32 @@ namespace MobiFlight.UI
             }
         }
 
-        public void ShowControllersSettingsDialog()
+        /// <summary>
+        /// Opens the classic controller settings, with the controller of the given serial selected if it can be found (issue #1694).
+        /// </summary>
+        public void ShowControllersSettingsDialog(string serial = null)
         {
-            ShowSettingsDialog("mobiFlightTabPage", null, null, null);
+            ShowSettingsDialog("mobiFlightTabPage", FindControllerForSettingsDialog(serial), null, null);
+        }
+
+        /// <summary>
+        /// The classic settings select a controller by its port, like the "settings" action of a config.
+        /// Null if the controller is unknown or not connected, so the settings open without a selection.
+        /// </summary>
+        internal MobiFlightModuleInfo FindControllerForSettingsDialog(string serial)
+        {
+            // serial ports without MobiFlight firmware have no serial of their own, their serial names the port
+            if (SerialNumber.IsPortSerial(serial))
+            {
+                return new MobiFlightModuleInfo { Port = SerialNumber.GetPort(serial) };
+            }
+
+            if (SerialNumber.IsMobiFlightSerial(serial))
+            {
+                return execManager?.getMobiFlightModuleCache().GetModuleBySerial(serial)?.ToMobiFlightModuleInfo();
+            }
+
+            return null;
         }
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)

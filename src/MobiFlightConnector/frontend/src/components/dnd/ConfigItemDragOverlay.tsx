@@ -4,6 +4,7 @@ import { isOverTable } from "@/lib/dnd-kit/is-over-table"
 import { useConfigItemDragContext } from "@/lib/hooks/useConfigItemDragContext"
 import ConfigItemTabDragOverlay from "./ConfigItemTabDragOverlay"
 import { cn } from "@/lib/utils"
+import { PROFILE_TAB_DRAG_TYPE } from "@/lib/dnd/profileTab"
 import ConfigItemTableDragOverlay from "./ConfigItemTableDragOverlay"
 
 export function ConfigItemDragOverlay() {
@@ -23,7 +24,11 @@ export function ConfigItemDragOverlay() {
   const isInsideTable = dragState?.ui.isDragging ? pointerOverTable : true
 
   return (
-    <DragOverlay className="cursor-grabbing">
+    // Profile tabs have no overlay
+    <DragOverlay
+      className="cursor-grabbing"
+      disabled={(source) => source?.type === PROFILE_TAB_DRAG_TYPE}
+    >
       {isDraggingWithItems && (
         <div>
           {isInsideTable ? (

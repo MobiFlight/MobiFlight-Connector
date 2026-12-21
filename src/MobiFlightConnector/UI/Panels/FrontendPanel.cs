@@ -51,6 +51,10 @@ namespace MobiFlight.UI.Panels
             // MainForm's constructor already set the WebSocket publisher on MessageExchange.
             await InitializeWebView(FrontendWebView, "/start", injectWsUrl: true);
 
+            // A Ctrl, Shift or middle click on a link would open the app in a new window
+            // without the setup above, where it doesn't work. External links open in the system browser.
+            FrontendWebView.CoreWebView2.NewWindowRequested += (sender, e) => e.Handled = true;
+
             // Auth WebView stays on postMessage - see docs/architecture/frontend-backend-messaging.md.
             new WebViewMessageReceiver(UserAuthenticationWebView).MessageReceived
                 += MessageExchange.Instance.PublishReceivedMessage;

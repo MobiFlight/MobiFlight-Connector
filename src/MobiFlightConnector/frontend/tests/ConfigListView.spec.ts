@@ -360,7 +360,7 @@ test.describe("Confirm content and basic functions are working", () => {
     await configListPage.gotoPage()
     await configListPage.mobiFlightPage.initWithTestData("inputaction")
 
-    const originalRow = await configListPage.getConfigItemRow(1)
+    const originalRow = configListPage.getConfigItemRow(1)
     await originalRow.getByRole("button", { name: "Open menu" }).first().click()
 
     const contextMenu = page.getByTestId("config-item-context-menu")
@@ -375,7 +375,7 @@ test.describe("Confirm content and basic functions are working", () => {
       .getByTestId("configwizard-dialog-footer")
       .getByRole("button", { name: "Close" })
       .click()
-    const duplicatedRow = await configListPage.getConfigItemRow(2)
+    const duplicatedRow = configListPage.getConfigItemRow(2)
     await expect(duplicatedRow).toHaveAttribute("data-state", "selected")
   })
 
@@ -1740,13 +1740,12 @@ test.describe("Controller device labels are displayed correctly", () => {
   })
 })
 
-test("Confirm `Controller Settings` link is working", async ({
+test("Confirm controller link opens the controller details", async ({
   configListPage,
   page,
 }) => {
   await configListPage.gotoPage()
   await configListPage.mobiFlightPage.initWithTestData()
-  await configListPage.mobiFlightPage.trackCommand("CommandConfigContextMenu")
 
   const firstRow = page.getByRole("row").nth(1)
   const controllerSettingsButton = firstRow.getByRole("link").first()
@@ -1760,9 +1759,10 @@ test("Confirm `Controller Settings` link is working", async ({
   await expect(controllerSettingsButton).toHaveCSS("opacity", "1")
   await controllerSettingsButton.click()
 
-  const postedCommands =
-    await configListPage.mobiFlightPage.getTrackedCommands()
-  expect(postedCommands!.pop().key).toEqual("CommandConfigContextMenu")
+  await expect(page).toHaveURL(/\/controllers\/SN-5FC-1CF$/)
+  await expect(
+    page.getByRole("heading", { name: "ProtoBoard-v2" }),
+  ).toBeVisible()
 })
 
 test("Confirm Raw and Final Value update correctly", async ({
@@ -1782,6 +1782,41 @@ test("Confirm Raw and Final Value update correctly", async ({
   await configListPage.updateConfigItemRawAndFinalValue(0, "4321", "8765")
   await expect(rawValue).toHaveText("4321")
   await expect(finalValue).toHaveText("8765")
+})
+
+test("Confirm Raw Value of input configs shows the event or the value", async ({
+  configListPage,
+  page,
+}) => {
+  await configListPage.gotoPage()
+  await configListPage.mobiFlightPage.initWithTestData()
+
+  // rows start after the header row; test data items 7-9 are a button, an encoder and an analog input
+  const rawValueOf = (itemIndex: number) =>
+    page
+      .getByRole("row")
+      .nth(itemIndex + 1)
+      .getByTestId("raw-value")
+
+  await test.step("Show the event of a button as a label", async () => {
+    await configListPage.updateConfigItemRawAndFinalValue(7, "PRESS", "0")
+    await expect(rawValueOf(7)).toHaveText("Press")
+
+    await rawValueOf(7).getByText("Press").hover()
+    await expect(
+      configListPage.mobiFlightPage.getTooltipByText("Press"),
+    ).toBeVisible()
+  })
+
+  await test.step("Show the event of an encoder as a label", async () => {
+    await configListPage.updateConfigItemRawAndFinalValue(8, "LEFT_FAST", "1")
+    await expect(rawValueOf(8)).toHaveText("Left fast")
+  })
+
+  await test.step("Show only the value of an analog input", async () => {
+    await configListPage.updateConfigItemRawAndFinalValue(9, "512", "512")
+    await expect(rawValueOf(9)).toHaveText("512")
+  })
 })
 
 test.describe("Responsiveness: Full Screen", () => {
@@ -1896,10 +1931,12 @@ test.describe("Selection: Select / Deselect actions", () => {
     await configListPage.mobiFlightPage.initWithTestData()
     await configListPage.mobiFlightPage.trackCommand("CommandConfigBulkAction")
 
-    const firstRow = page.getByRole("row").nth(1)
+    // We have to use the name cell key to click on the row for selection
+    // Simply using the row would click the link to open controller management view
+    const firstRowNameCell = configListPage.getClickableConfigListRowCell(1)
     const selectionButton = page.getByRole("button", { name: "rows selected" })
 
-    await firstRow.click()
+    await firstRowNameCell.click()
     await expect(selectionButton).toHaveText("1 rows selected")
   })
 
@@ -1911,14 +1948,14 @@ test.describe("Selection: Select / Deselect actions", () => {
     await configListPage.mobiFlightPage.initWithTestData()
     await configListPage.mobiFlightPage.trackCommand("CommandConfigBulkAction")
 
-    const firstRow = page.getByRole("row").nth(1)
-    const fourthRow = page.getByRole("row").nth(4)
+    const firstRowNameCell = configListPage.getClickableConfigListRowCell(1)
+    const fourthRowNameCell = configListPage.getClickableConfigListRowCell(4)
     const selectionButton = page.getByRole("button", { name: "rows selected" })
 
-    await firstRow.click()
+    await firstRowNameCell.click()
     await expect(selectionButton).toHaveText("1 rows selected")
     await page.keyboard.down("Shift")
-    await fourthRow.click()
+    await fourthRowNameCell.click()
     await page.keyboard.up("Shift")
     await expect(selectionButton).toHaveText("4 rows selected")
   })
@@ -1931,8 +1968,8 @@ test.describe("Selection: Select / Deselect actions", () => {
     await configListPage.mobiFlightPage.initWithTestData()
     await configListPage.mobiFlightPage.trackCommand("CommandConfigBulkAction")
 
-    const firstRow = page.getByRole("row").nth(1)
-    const fourthRow = page.getByRole("row").nth(4)
+    const firstRowNameCell = configListPage.getClickableConfigListRowCell(1)
+    const fourthRowNameCell = configListPage.getClickableConfigListRowCell(4)
     const selectionButton = page.getByRole("button", { name: "rows selected" })
     const selectionDeleteButton = page.getByRole("option", {
       name: "Delete selected",
@@ -1944,9 +1981,9 @@ test.describe("Selection: Select / Deselect actions", () => {
       name: "Clear selection",
     })
 
-    await firstRow.click()
+    await firstRowNameCell.click()
     await page.keyboard.down("Shift")
-    await fourthRow.click()
+    await fourthRowNameCell.click()
     await page.keyboard.up("Shift")
     await selectionButton.click()
 
@@ -1963,16 +2000,16 @@ test.describe("Selection: Select / Deselect actions", () => {
     await configListPage.mobiFlightPage.initWithTestData()
     await configListPage.mobiFlightPage.trackCommand("CommandConfigBulkAction")
 
-    const firstRow = page.getByRole("row").nth(1)
-    const fourthRow = page.getByRole("row").nth(4)
+    const firstRowNameCell = configListPage.getClickableConfigListRowCell(1)
+    const fourthRowNameCell = configListPage.getClickableConfigListRowCell(4)
     const selectionButton = page.getByRole("button", { name: "rows selected" })
     const selectionDeleteButton = page.getByRole("option", {
       name: "Delete selected",
     })
 
-    await firstRow.click()
+    await firstRowNameCell.click()
     await page.keyboard.down("Shift")
-    await fourthRow.click()
+    await fourthRowNameCell.click()
     await page.keyboard.up("Shift")
     await selectionButton.click()
 
@@ -1994,16 +2031,16 @@ test.describe("Selection: Select / Deselect actions", () => {
     await configListPage.mobiFlightPage.initWithTestData()
     await configListPage.mobiFlightPage.trackCommand("CommandConfigBulkAction")
 
-    const firstRow = page.getByRole("row").nth(1)
-    const fourthRow = page.getByRole("row").nth(4)
+    const firstRowNameCell = configListPage.getClickableConfigListRowCell(1)
+    const fourthRowNameCell = configListPage.getClickableConfigListRowCell(4)
     const selectionButton = page.getByRole("button", { name: "rows selected" })
     const selectionToggleButton = page.getByRole("option", {
       name: "Toggle selected",
     })
 
-    await firstRow.click()
+    await firstRowNameCell.click()
     await page.keyboard.down("Shift")
-    await fourthRow.click()
+    await fourthRowNameCell.click()
     await page.keyboard.up("Shift")
     await selectionButton.click()
 
@@ -2025,9 +2062,9 @@ test.describe("Selection: Select / Deselect actions", () => {
         "CommandConfigBulkAction",
       )
 
-      await page.getByRole("row").nth(1).click()
+      await configListPage.getClickableConfigListRowCell(1).click()
       await page.keyboard.down("Shift")
-      await page.getByRole("row").nth(4).click()
+      await configListPage.getClickableConfigListRowCell(4).click()
       await page.keyboard.up("Shift")
     })
 

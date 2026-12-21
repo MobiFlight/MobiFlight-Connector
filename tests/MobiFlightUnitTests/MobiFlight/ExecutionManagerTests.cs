@@ -3,6 +3,7 @@ using MobiFlight.Base;
 using MobiFlight.BrowserMessages;
 using MobiFlight.BrowserMessages.Incoming;
 using MobiFlight.BrowserMessages.Outgoing;
+using MobiFlight.Controllers;
 using MobiFlight.Execution;
 using MobiFlight.FSUIPC;
 using MobiFlight.InputConfig;
@@ -2554,6 +2555,127 @@ namespace MobiFlight.Tests
             Assert.AreSame(profileC, project.ConfigFiles[2]);
         }
 
+        private Project CreateProjectWithThreeProfiles(
+            out ConfigFile profileA,
+            out ConfigFile profileB,
+            out ConfigFile profileC)
+        {
+            profileA = new ConfigFile { Label = "Profile A" };
+            profileB = new ConfigFile { Label = "Profile B" };
+            profileC = new ConfigFile { Label = "Profile C" };
+
+            var project = new Project();
+            project.ConfigFiles.Add(profileA);
+            project.ConfigFiles.Add(profileB);
+            project.ConfigFiles.Add(profileC);
+
+            _executionManager.Project = project;
+            return project;
+        }
+
+        [TestMethod]
+        public void CommandFileContextMenu_ProfileMoveToIndex_MovesProfileAndCanBeUndone()
+        {
+            // Arrange
+            var project = CreateProjectWithThreeProfiles(
+                out var profileA, out var profileB, out var profileC);
+            _executionManager.ActiveConfigIndex = 0;
+
+            // Act: drag Profile A from the first to the last position
+            MessageExchange.Instance.Publish(
+                new CommandFileContextMenu
+                {
+                    Action = CommandFileContextMenuAction.move,
+                    Index = 0,
+                    TargetIndex = 2,
+                    File = profileA
+                }
+            );
+
+            // Assert
+            Assert.AreSame(profileB, project.ConfigFiles[0]);
+            Assert.AreSame(profileC, project.ConfigFiles[1]);
+            Assert.AreSame(profileA, project.ConfigFiles[2]);
+
+            var history = GetPublishedMessages<ConfigListUndoState>().Last();
+            CollectionAssert.AreEqual(
+                new[] { "ProfileMoved" },
+                history.History
+            );
+
+            // Simulate frontend selecting the moved profile.
+            MessageExchange.Instance.Publish(
+                new CommandActiveConfigFile
+                {
+                    index = 2
+                }
+            );
+
+            // Undo restores the original order
+            MessageExchange.Instance.Publish(
+                new CommandUndoConfigList { Steps = 1 }
+            );
+            Assert.AreSame(profileA, project.ConfigFiles[0]);
+            Assert.AreSame(profileB, project.ConfigFiles[1]);
+            Assert.AreSame(profileC, project.ConfigFiles[2]);
+        }
+
+        [TestMethod]
+        public void CommandFileContextMenu_ProfileMoveToIndex_MovesProfileToTheLeft()
+        {
+            // Arrange
+            var project = CreateProjectWithThreeProfiles(
+                out var profileA, out var profileB, out var profileC);
+
+            // Act: drag Profile C from the last to the first position
+            MessageExchange.Instance.Publish(
+                new CommandFileContextMenu
+                {
+                    Action = CommandFileContextMenuAction.move,
+                    Index = 2,
+                    TargetIndex = 0,
+                    File = profileC
+                }
+            );
+
+            // Assert
+            Assert.AreSame(profileC, project.ConfigFiles[0]);
+            Assert.AreSame(profileA, project.ConfigFiles[1]);
+            Assert.AreSame(profileB, project.ConfigFiles[2]);
+        }
+
+        [TestMethod]
+        [DataRow(null, DisplayName = "Missing target index")]
+        [DataRow(1, DisplayName = "Same index")]
+        [DataRow(-1, DisplayName = "Target index below range")]
+        [DataRow(3, DisplayName = "Target index above range")]
+        public void CommandFileContextMenu_ProfileMoveToIndex_IgnoresInvalidTargetIndex(int? targetIndex)
+        {
+            // Arrange
+            var project = CreateProjectWithThreeProfiles(
+                out var profileA, out var profileB, out var profileC);
+
+            // Act
+            MessageExchange.Instance.Publish(
+                new CommandFileContextMenu
+                {
+                    Action = CommandFileContextMenuAction.move,
+                    Index = 1,
+                    TargetIndex = targetIndex,
+                    File = profileB
+                }
+            );
+
+            // Assert: order unchanged, nothing recorded for undo
+            Assert.AreSame(profileA, project.ConfigFiles[0]);
+            Assert.AreSame(profileB, project.ConfigFiles[1]);
+            Assert.AreSame(profileC, project.ConfigFiles[2]);
+            Assert.IsFalse(
+                GetPublishedMessages<ConfigListUndoState>()
+                    .Any(state => state.History?.Contains("ProfileMoved") == true)
+            );
+        }
+
         [TestMethod]
         public void ExecuteTestOn_AppliesActiveModifiersToTestValue()
         {
@@ -2964,5 +3086,179 @@ namespace MobiFlight.Tests
             Assert.IsFalse(history.CanUndo);
             Assert.HasCount(0, history.History);
         }
+
+        #region PublishConnectedDevices
+
+        [TestMethod]
+        public void PublishConnectedDevices_ShouldListKnownControllersAsDisconnected_WhenTheyAreNotDetected()
+        {
+            // Arrange
+            var json = "{}";
+            var store = new ControllerSettingsStore(() => json, updated => json = updated);
+            store.RegisterDetectedController("JS-1", "Alpha Flight Controls", ControllerType.Joystick, []);
+            store.RegisterDetectedController("MI-1", "X-TOUCH MINI", ControllerType.Midi, []);
+            store.SetEnabled("MI-1", false);
+            _executionManager.ControllerSettings = store;
+
+            // Act
+            _executionManager.PublishConnectedDevices();
+
+            // Assert
+            var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
+            var joystick = controllers.Single(c => c.Serial == "JS-1");
+            Assert.AreEqual("Alpha Flight Controls", joystick.Name);
+            Assert.AreEqual(ConnectionStatus.Disconnected, joystick.ConnectionStatus);
+            Assert.IsTrue(joystick.Enabled);
+
+            var midiBoard = controllers.Single(c => c.Serial == "MI-1");
+            Assert.AreEqual(ConnectionStatus.Disconnected, midiBoard.ConnectionStatus);
+            Assert.IsFalse(midiBoard.Enabled);
+        }
+
+        [TestMethod]
+        public void PublishConnectedDevices_ShouldListNoDisconnectedControllers_WhenNoneWereSeenBefore()
+        {
+            // Arrange
+            var json = "{}";
+            _executionManager.ControllerSettings = new ControllerSettingsStore(() => json, updated => json = updated);
+
+            // Act
+            _executionManager.PublishConnectedDevices();
+
+            // Assert
+            var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
+            Assert.IsEmpty(controllers.Where(c => c.ConnectionStatus == ConnectionStatus.Disconnected));
+        }
+
+        [TestMethod]
+        public void CreatePortControllers_ShouldListCompatibleIgnoredAndBusyPorts_WhenTheyHaveNoMobiFlightFirmware()
+        {
+            // Arrange
+            List<MobiFlightModuleInfo> detectedModules =
+            [
+                new() { Port = "COM3", Type = "Arduino Mega 2560", Name = "Arduino Mega 2560", Board = CreateBoard("Arduino Mega 2560"), HardwareId = @"USB\VID_2341&PID_0042\7533131313335190D0C1" },
+                new() { Port = "COM7", Type = MobiFlightModule.TYPE_IGNORED, Name = "Ignored Device at Port COM7", Board = CreateBoard("Arduino Pro Micro") },
+                new() { Port = "COM4", Type = "MobiFlight Mega", Name = "My Board", Serial = "SN-1", Version = "2.5.0" },
+                new() { Port = "COM5", Type = MobiFlightModule.TYPE_BUSYPORT, Name = "Controller in use by other app", Board = CreateBoard("Arduino Nano"), ConnectionStatus = ConnectionStatus.Busy },
+                new() { Port = "COM6", Type = MobiFlightModule.TYPE_BUSYPORT, Name = "Controller not responding", Board = CreateBoard("Arduino Uno"), ConnectionStatus = ConnectionStatus.NotResponding },
+                new() { Port = "E:\\", Type = "Raspberry Pi Pico", Name = "Raspberry Pi Pico" },
+            ];
+
+            // Act
+            var controllers = ExecutionManager.CreatePortControllers(detectedModules, new Dictionary<string, ControllerSettingsEntry>());
+
+            // Assert
+            Assert.HasCount(4, controllers);
+
+            var compatible = controllers.Single(c => c.Serial == "PORT-COM3");
+            Assert.AreEqual("Arduino Mega 2560", compatible.Name);
+            Assert.AreEqual("COM3", compatible.Port);
+            Assert.AreEqual(ConnectionStatus.Detected, compatible.ConnectionStatus);
+            Assert.IsTrue(compatible.Enabled);
+            Assert.AreEqual("2341", compatible.VendorId);
+            Assert.AreEqual("0042", compatible.ProductId);
+
+            var ignored = controllers.Single(c => c.Serial == "PORT-COM7");
+            Assert.AreEqual("Arduino Pro Micro", ignored.Name);
+            Assert.AreEqual("COM7", ignored.Port);
+            Assert.AreEqual(ConnectionStatus.Detected, ignored.ConnectionStatus);
+            Assert.IsFalse(ignored.Enabled);
+            Assert.IsNull(ignored.VendorId);
+            Assert.IsNull(ignored.ProductId);
+
+            var busy = controllers.Single(c => c.Serial == "PORT-COM5");
+            Assert.AreEqual("Arduino Nano", busy.Name);
+            Assert.AreEqual(ConnectionStatus.Busy, busy.ConnectionStatus);
+            Assert.IsTrue(busy.Enabled);
+
+            var notResponding = controllers.Single(c => c.Serial == "PORT-COM6");
+            Assert.AreEqual("Arduino Uno", notResponding.Name);
+            Assert.AreEqual(ConnectionStatus.NotResponding, notResponding.ConnectionStatus);
+            Assert.IsTrue(notResponding.Enabled);
+        }
+
+        [TestMethod]
+        [DataRow(0x2341, "2341")]
+        [DataRow(0x42, "0042")]
+        [DataRow(0, null)]
+        public void ToUsbIdHex_ShouldFormatTheIdLikeTheSerialPortMonitor(int id, string expected)
+        {
+            Assert.AreEqual(expected, ExecutionManager.ToUsbIdHex(id));
+        }
+
+        [TestMethod]
+        [DataRow("VID_2341&PID_0042&REV_0100&MI_00", "Overhead Panel")]
+        [DataRow("VID_1B4F&PID_9206", "Arduino Mega 2560")]
+        [DataRow(null, "Arduino Mega 2560")]
+        public void CreatePortControllers_ShouldShowTheLastSeenBoard_WhenTheSameKindOfBoardIsAtTheIgnoredPort(string connectedHardwareId, string expectedName)
+        {
+            // Arrange
+            List<MobiFlightModuleInfo> detectedModules =
+            [
+                new() { Port = "COM7", Type = MobiFlightModule.TYPE_IGNORED, HardwareId = connectedHardwareId, Board = CreateBoard("Arduino Mega 2560") },
+            ];
+            var knownControllers = new Dictionary<string, ControllerSettingsEntry>
+            {
+                ["PORT-COM7"] = new() { Name = "Overhead Panel", Type = ControllerType.MobiFlight, Enabled = false, VendorId = "2341", ProductId = "0042" }
+            };
+
+            // Act
+            var controllers = ExecutionManager.CreatePortControllers(detectedModules, knownControllers);
+
+            // Assert
+            Assert.AreEqual(expectedName, controllers.Single().Name);
+        }
+
+        [TestMethod]
+        public void PublishConnectedDevices_ShouldListIgnoredPortAsDisconnected_WhenItsBoardIsNotConnected()
+        {
+            // Arrange
+            var json = "{}";
+            var store = new ControllerSettingsStore(() => json, updated => json = updated);
+            store.RememberIgnoredPort("PORT-COM7", "Overhead Panel", "2341", "0042");
+            _executionManager.ControllerSettings = store;
+
+            // Act
+            _executionManager.PublishConnectedDevices();
+
+            // Assert
+            var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
+            var ignoredPort = controllers.Single(c => c.Serial == "PORT-COM7");
+            Assert.AreEqual("Overhead Panel", ignoredPort.Name);
+            Assert.AreEqual("COM7", ignoredPort.Port);
+            Assert.AreEqual(ConnectionStatus.Disconnected, ignoredPort.ConnectionStatus);
+            Assert.IsFalse(ignoredPort.Enabled);
+        }
+
+        private static Board CreateBoard(string friendlyName)
+        {
+            return new Board { Info = new Info { FriendlyName = friendlyName } };
+        }
+
+        [TestMethod]
+        [DataRow("2.5.0", "3.1.4", true, true)]
+        [DataRow("3.1.4", "3.1.4", true, false)]
+        [DataRow("0.0.123", "3.1.4", true, false)]
+        [DataRow("2.5.0", "3.1.4", false, false)]
+        [DataRow("2.5.0", null, true, false)]
+        public void CreateFirmware_ShouldOfferAnUpdate_OnlyWhenTheBoardCanBeUpdatedToANewerVersion(string current, string latest, bool canInstallFirmware, bool expectedUpdateAvailable)
+        {
+            // Arrange
+            var module = new MobiFlightModuleInfo
+            {
+                Version = current,
+                Board = new Board { Info = new Info { LatestFirmwareVersion = latest, CanInstallFirmware = canInstallFirmware } }
+            };
+
+            // Act
+            var firmware = ExecutionManager.CreateFirmware(module);
+
+            // Assert
+            Assert.AreEqual(current, firmware.Current);
+            Assert.AreEqual(latest, firmware.Latest);
+            Assert.AreEqual(expectedUpdateAvailable, firmware.UpdateAvailable);
+        }
+
+        #endregion
     }
 }

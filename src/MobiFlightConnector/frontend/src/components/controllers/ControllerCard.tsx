@@ -40,7 +40,7 @@ const ControllerCard = ({
         </div>
       </div>
       <div className="3xl:h-48 relative h-32 w-full overflow-hidden rounded-md">
-        {controller.firmwareUpdate && (
+        {controller.Firmware?.UpdateAvailable && (
           <div className="absolute inset-0 flex items-center justify-center">
             <Button className="shadow-md">Update available!</Button>
           </div>
@@ -55,25 +55,25 @@ const ControllerCard = ({
           alt={controller.Name}
           className={cn(
             "h-full w-full rounded-md object-scale-down",
-            controller.Connected ? "" : "opacity-60",
+            controller.ConnectionStatus !== "Disconnected" ? "" : "opacity-60",
           )}
         />
       </div>
       <p className="text-muted-foreground flex flex-col gap-2 text-sm">
         <span className="flex flex-row items-center gap-1">
-          {controller.Connected ? (
+          {controller.ConnectionStatus !== "Disconnected" ? (
             <IconPlug className="h-6" />
           ) : (
             <IconPlugOff className="h-6" />
           )}
-          {controller.Connected ? "Connected" : "Disconnected"}
+          {controller.ConnectionStatus !== "Disconnected" ? "Connected" : "Disconnected"}
         </span>
         {/* <span className="flex flex-row items-center justify-between">
           <div className="flex flex-row items-center gap-1">
             <IconSettings className="text-muted-foreground h-6" />
             Settings
           </div>
-          {!controller.Connected && (
+          {controller.ConnectionStatus === "Disconnected" && (
             <span
               className="flex flex-row items-center"
               role="button"

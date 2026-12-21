@@ -9,7 +9,6 @@ namespace MobiFlight.BrowserMessages.Incoming
         delete,
         duplicate,
         test,
-        settings,
         toggle,
         testStart,
         testStop

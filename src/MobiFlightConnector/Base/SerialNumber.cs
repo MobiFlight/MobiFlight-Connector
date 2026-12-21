@@ -8,6 +8,26 @@ namespace MobiFlight.Base
         public const string NOT_SET = "-";
         public const string SerialSeparator = "/ ";
 
+        /// <summary>
+        /// Identifies a serial port without MobiFlight firmware in the controller list, e.g. "PORT-COM7" (issue #1694)
+        /// </summary>
+        public const string PortSerialPrefix = "PORT-";
+
+        public static string CreatePortSerial(string port)
+        {
+            return PortSerialPrefix + port;
+        }
+
+        public static bool IsPortSerial(string serial)
+        {
+            return !string.IsNullOrEmpty(serial) && serial.StartsWith(PortSerialPrefix);
+        }
+
+        public static string GetPort(string portSerial)
+        {
+            return IsPortSerial(portSerial) ? portSerial.Substring(PortSerialPrefix.Length) : null;
+        }
+
         public static string ExtractSerial(String s)
         {
             string[] serialSeparator = { SerialSeparator };

@@ -1,21 +1,53 @@
 import { ControllerType } from "./config"
 
-export type OutputDeviceType = "Output" | "LedModule" | "LcdDisplay" | "Servo" | "Stepper" | "ShiftRegister" | "CustomDevice"
+export type OutputDeviceType =
+  | "Output"
+  | "LedModule"
+  | "LcdDisplay"
+  | "Servo"
+  | "Stepper"
+  | "ShiftRegister"
+  | "CustomDevice"
 export type InputDeviceType = "Button" | "Encoder" | "AnalogInput"
 
 export type Controller = {
   Name: string
   Vendor: string
-  ProductId: string
-  VendorId: string
+  /** USB product id as hex, e.g. "0042" */
+  ProductId?: string
+  /** USB vendor id as hex, e.g. "2341" */
+  VendorId?: string
   Type: ControllerType
-  Connected: boolean
+  /** Undefined means detected */
+  ConnectionStatus?: ConnectionStatus
+  /** Undefined means enabled */
+  Enabled?: boolean
+  /** For serial ports without MobiFlight firmware */
+  Port?: string
   Serial: string
   ImageUrl: string | null
   certified: boolean
-  firmwareUpdate?: boolean
+  /** For MobiFlight controllers */
+  Firmware?: ControllerFirmware
   Devices: DeviceReference[]
 }
+
+/** The firmware of a MobiFlight controller */
+export type ControllerFirmware = {
+  /** The version the firmware reports, e.g. "2.5.1" */
+  Current: string | null
+  /** The latest version for this board, from its board definition */
+  Latest: string | null
+  /** Whether MobiFlight can update the firmware to a newer version */
+  UpdateAvailable: boolean
+}
+
+/** What MobiFlight sees of a controller; whether it is used is stored in Enabled */
+export type ConnectionStatus =
+  | "Detected"
+  | "Disconnected"
+  | "Busy"
+  | "NotResponding"
 
 export type ControllerBinding = {
   BoundController: Partial<Controller> | null
@@ -57,8 +89,11 @@ export type DeviceReference = {
   Capabilities?: DeviceCapability | null
 }
 
-export type ControllerBindingStatus = "Match" | "AutoBind" | "Missing" | "RequiresManualBind"
-
+export type ControllerBindingStatus =
+  | "Match"
+  | "AutoBind"
+  | "Missing"
+  | "RequiresManualBind"
 
 export type vJoyDefinition = {
   Id: number

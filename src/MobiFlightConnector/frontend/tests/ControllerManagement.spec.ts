@@ -1,0 +1,1129 @@
+import { test, expect } from "./fixtures"
+import {
+  CommandConfigContextMenu,
+  CommandProjectToolbar,
+  CommandRemoveController,
+  CommandWatchController,
+} from "@/types/commands"
+import {
+  CustomDeviceConfig,
+  OutputConfig,
+  ShiftRegisterConfig,
+} from "@/types/config"
+
+test.describe("Controller Management", () => {
+  test("Controller Management - Lists connected controllers sorted by name with their type", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.mobiFlightPage.initWithConnectedControllers()
+
+    await test.step("Show headline and tagline", async () => {
+      await expect(
+        page.getByRole("heading", { name: "Controller Management" }),
+      ).toBeVisible()
+      await expect(
+        page.getByText("Manage all controllers connected to MobiFlight."),
+      ).toBeVisible()
+    })
+
+    await test.step("List every controller sorted by name", async () => {
+      await expect(controllerManagementPage.getControllerItems()).toHaveText([
+        /Alpha Flight Controls Lite/,
+        /Bravo Throttle Quadrant/,
+        /MFG Crosswind V2\/3/,
+        /miniCOCKPIT miniFCU/,
+        /Octavi/,
+        /ProtoBoard-v2/,
+        /Throttle B/,
+      ])
+    })
+
+    await test.step("Show the controller type of each controller", async () => {
+      const items = controllerManagementPage.getControllerItems()
+      await expect(
+        items.filter({ hasText: "Alpha Flight Controls Lite" }),
+      ).toContainText("HID controller")
+      await expect(items.filter({ hasText: "ProtoBoard-v2" })).toContainText(
+        "MobiFlight",
+      )
+      await expect(items.filter({ hasText: "Throttle B" })).toContainText(
+        "Arcaze",
+      )
+    })
+  })
+
+  test("Controller Management - Filter controllers by name", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.mobiFlightPage.initWithConnectedControllers()
+
+    const searchInput = page.getByRole("textbox", {
+      name: "Search controllers...",
+    })
+    const items = controllerManagementPage.getControllerItems()
+
+    await test.step("Matching is case-insensitive and partial", async () => {
+      await searchInput.fill("throttle")
+      await expect(items).toHaveText([/Bravo Throttle Quadrant/, /Throttle B/])
+    })
+
+    await test.step("Show a hint when nothing matches", async () => {
+      await searchInput.fill("does not exist")
+      await expect(items).toHaveCount(0)
+      await expect(
+        page.getByText("No controllers match your filter."),
+      ).toBeVisible()
+    })
+
+    await test.step("Clearing the search shows all controllers", async () => {
+      await searchInput.fill("")
+      await expect(items).toHaveCount(7)
+    })
+  })
+
+  test("Controller Management - Filter controllers by type", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.mobiFlightPage.initWithConnectedControllers()
+
+    const items = controllerManagementPage.getControllerItems()
+    const filterButton = (name: string) =>
+      page.getByRole("button", { name, exact: true })
+
+    await test.step("All is active by default", async () => {
+      await expect(filterButton("All")).toHaveAttribute("aria-pressed", "true")
+      await expect(items).toHaveCount(7)
+    })
+
+    await test.step("Types without controllers are disabled", async () => {
+      await expect(filterButton("MIDI")).toBeDisabled()
+    })
+
+    await test.step("Show only MobiFlight controllers", async () => {
+      await filterButton("MobiFlight").click()
+      await expect(items).toHaveText([/miniCOCKPIT miniFCU/, /ProtoBoard-v2/])
+    })
+
+    await test.step("Show only HID controllers", async () => {
+      await filterButton("HID").click()
+      await expect(items).toHaveCount(4)
+      await expect(items.filter({ hasText: "ProtoBoard-v2" })).toHaveCount(0)
+    })
+
+    await test.step("Combine type filter with search", async () => {
+      await page
+        .getByRole("textbox", { name: "Search controllers..." })
+        .fill("throttle")
+      await expect(items).toHaveText([/Bravo Throttle Quadrant/])
+    })
+  })
+
+  test("Controller Management - Main menu opens the page and back returns", async ({
+    configListPage,
+    page,
+  }) => {
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+
+    await test.step("Open the page via Extras menu", async () => {
+      await page
+        .getByRole("menubar")
+        .getByRole("menuitem", { name: "Extras" })
+        .click()
+      await page
+        .getByRole("menuitem", { name: "Controller Management", exact: true })
+        .click()
+
+      await expect(page).toHaveURL(/\/controllers$/)
+      await expect(
+        page.getByRole("heading", { name: "Controller Management" }),
+      ).toBeVisible()
+    })
+
+    await test.step("Go back to the previous page", async () => {
+      await page.getByRole("button", { name: "Go back" }).click()
+      await expect(page).toHaveURL(/\/config$/)
+    })
+  })
+
+  test("Controller Management - Classic settings button opens the legacy dialog", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const mobiFlightPage = controllerManagementPage.mobiFlightPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandMainMenu")
+
+    await page
+      .getByRole("button", { name: "Open classic controller settings" })
+      .click()
+
+    const trackedCommands = await mobiFlightPage.getTrackedCommands()
+    const lastCommand = trackedCommands?.pop()
+    expect(lastCommand?.key).toBe("CommandMainMenu")
+    expect(lastCommand?.payload.action).toBe("extras.serials")
+  })
+
+  test("Controller Management - Support switches reflect and update settings", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const mobiFlightPage = controllerManagementPage.mobiFlightPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.sendSettings({
+      EnableJoystickSupport: true,
+      EnableMidiSupport: false,
+    })
+    await mobiFlightPage.trackCommand("CommandUpdateSettings")
+
+    const hidSwitch = page.getByRole("switch", {
+      name: "HID controller support",
+    })
+    const midiSwitch = page.getByRole("switch", {
+      name: "MIDI controller support",
+    })
+
+    await test.step("Show the current settings", async () => {
+      await expect(hidSwitch).toBeChecked()
+      await expect(midiSwitch).not.toBeChecked()
+    })
+
+    await test.step("Turn off HID controller support", async () => {
+      await hidSwitch.click()
+      await expect(hidSwitch).not.toBeChecked()
+
+      const lastCommand = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(lastCommand?.key).toBe("CommandUpdateSettings")
+      expect(lastCommand?.payload.Settings.EnableJoystickSupport).toBe(false)
+      expect(lastCommand?.payload.Settings.EnableMidiSupport).toBe(false)
+    })
+
+    await test.step("Turn on MIDI controller support", async () => {
+      await midiSwitch.click()
+      await expect(midiSwitch).toBeChecked()
+
+      const lastCommand = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(lastCommand?.payload.Settings.EnableJoystickSupport).toBe(false)
+      expect(lastCommand?.payload.Settings.EnableMidiSupport).toBe(true)
+    })
+  })
+
+  test("Controller Management - Show the connection status of every controller", async ({
+    controllerManagementPage,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+
+    const items = controllerManagementPage.getControllerItems()
+    await expect(items).toHaveCount(13)
+
+    await test.step("Detected controllers show their status", async () => {
+      const regular = items.filter({ hasText: "ProtoBoard-v2" })
+      await expect(regular).toContainText("Detected")
+    })
+
+    await test.step("Disabled controllers are still detected", async () => {
+      const disabled = items.filter({ hasText: "BU0836 Interface" })
+      await expect(disabled).toContainText("Detected")
+      await expect(disabled).not.toContainText("Disabled")
+    })
+
+    await test.step("Mark a disconnected controller", async () => {
+      const disconnected = items.filter({ hasText: "X-TOUCH MINI" })
+      await expect(disconnected).toContainText("Disconnected")
+      await expect(disconnected).not.toContainText("Detected")
+    })
+
+    await test.step("Show serial ports without MobiFlight firmware with their port", async () => {
+      const compatible = items.filter({ hasText: "Arduino Mega 2560" })
+      await expect(compatible).toContainText("COM3")
+      await expect(compatible).toContainText("Compatible controller")
+      await expect(compatible).toContainText("Detected")
+
+      const ignored = items.filter({ hasText: "Arduino Pro Micro" })
+      await expect(ignored).toContainText("COM7")
+      await expect(ignored).toContainText("Detected")
+    })
+
+    await test.step("Mark serial ports that MobiFlight can't use right now", async () => {
+      const busy = items.filter({ hasText: "Arduino Nano" })
+      await expect(busy).toContainText("COM9")
+      await expect(busy).toContainText("In use")
+      await expect(
+        busy.getByRole("switch", { name: "Enable Arduino Nano" }),
+      ).toBeChecked()
+
+      const notResponding = items.filter({ hasText: "Arduino Uno" })
+      await expect(notResponding).toContainText("COM11")
+      await expect(notResponding).toContainText("Not responding")
+    })
+  })
+
+  test("Controller Management - Enable switch sends the new state per controller", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const mobiFlightPage = controllerManagementPage.mobiFlightPage
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+    await mobiFlightPage.trackCommand("CommandUpdateControllerSettings")
+
+    const enableSwitch = (name: string) =>
+      page.getByRole("switch", { name: `Enable ${name}`, exact: true })
+    // Commands arrive asynchronously, so poll until the expected one is there
+    const lastCommand = async () =>
+      (await mobiFlightPage.getTrackedCommands())?.pop()
+
+    await test.step("Enable a disabled HID controller", async () => {
+      await expect(enableSwitch("BU0836 Interface")).not.toBeChecked()
+      await enableSwitch("BU0836 Interface").click()
+
+      await expect.poll(lastCommand).toEqual({
+        key: "CommandUpdateControllerSettings",
+        payload: { Serial: "JS-disabled-1", Enabled: true },
+      })
+    })
+
+    await test.step("Disable an enabled HID controller", async () => {
+      await expect(enableSwitch("Alpha Flight Controls Lite")).toBeChecked()
+      await enableSwitch("Alpha Flight Controls Lite").click()
+
+      await expect
+        .poll(async () => (await lastCommand())?.payload)
+        .toEqual({
+          Serial: "JS-c0875190-3b89-11ed-8007-444553540000",
+          Enabled: false,
+        })
+    })
+
+    await test.step("Disconnected MIDI controllers can be disabled too", async () => {
+      await expect(enableSwitch("X-TOUCH MINI")).toBeChecked()
+    })
+
+    await test.step("Disable a MobiFlight controller", async () => {
+      await expect(enableSwitch("ProtoBoard-v2")).toBeChecked()
+      await enableSwitch("ProtoBoard-v2").click()
+
+      await expect
+        .poll(async () => (await lastCommand())?.payload)
+        .toEqual({
+          Serial: "SN-5FC-1CF",
+          Enabled: false,
+        })
+    })
+
+    await test.step("Enable an ignored port", async () => {
+      await expect(enableSwitch("Arduino Pro Micro")).not.toBeChecked()
+      await enableSwitch("Arduino Pro Micro").click()
+
+      await expect
+        .poll(async () => (await lastCommand())?.payload)
+        .toEqual({
+          Serial: "PORT-COM7",
+          Enabled: true,
+        })
+    })
+
+    await test.step("Arcaze controllers have no switch yet", async () => {
+      await expect(enableSwitch("Throttle B")).toHaveCount(0)
+    })
+  })
+
+  test("Controller Management - Disabled and disconnected controllers are not offered for configs", async ({
+    configListPage,
+    controllerManagementPage,
+    page,
+  }) => {
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+    await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+
+    await configListPage.mobiFlightPage.openControllerBindingsDialog()
+
+    await expect(
+      page
+        .getByRole("dialog", { name: "Controller Bindings" })
+        .getByText("7 Controllers connected to PC"),
+    ).toBeVisible()
+  })
+
+  test("Controller Management - Details show meta info and devices of a controller", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.mobiFlightPage.initWithConnectedControllers()
+
+    await test.step("Open the details next to the list", async () => {
+      await page.getByRole("link", { name: "Bravo Throttle Quadrant" }).click()
+
+      await expect(page).toHaveURL(/\/controllers\/JS-87654321$/)
+      await expect(
+        page.getByRole("heading", { name: "Bravo Throttle Quadrant" }),
+      ).toBeVisible()
+      await expect(
+        page.getByRole("switch", { name: "Enable Bravo Throttle Quadrant" }),
+      ).toHaveCount(2)
+    })
+
+    await test.step("Keep the list visible and mark the selected controller", async () => {
+      const items = controllerManagementPage.getControllerItems()
+      await expect(items).toHaveCount(7)
+      await expect(
+        items.filter({ hasText: "Bravo Throttle Quadrant" }),
+      ).toHaveAttribute("aria-current", "true")
+      await expect(
+        items.filter({ hasText: "Alpha Flight Controls Lite" }),
+      ).not.toHaveAttribute("aria-current")
+    })
+
+    await test.step("Show the meta info", async () => {
+      const details = controllerManagementPage.getDetailsSection()
+      await expect(details.getByRole("term")).toHaveText([
+        "Type",
+        "Serial",
+        "Enabled",
+        "Status",
+      ])
+      await expect(details.getByRole("definition")).toHaveText([
+        "HID controller",
+        "JS-87654321",
+        "",
+        "Detected",
+      ])
+      // long serials are cut off, the tooltip shows the whole serial
+      await expect(details.getByTitle("JS-87654321")).toHaveText("JS-87654321")
+      await expect(
+        details.getByRole("switch", { name: "Enable Bravo Throttle Quadrant" }),
+      ).toBeChecked()
+    })
+
+    await test.step("List the devices grouped by type, inputs first", async () => {
+      await expect(
+        controllerManagementPage.getDevicesSection().getByRole("heading", {
+          level: 4,
+        }),
+      ).toHaveText(["Button (5)", "Output (1)", "LCD Display (1)"])
+      await expect(
+        controllerManagementPage.getDeviceList("Button").getByRole("listitem"),
+      ).toHaveText([
+        "Button 1",
+        "Mode - ALT",
+        "Button 12",
+        "Button 2",
+        "Button 11",
+      ])
+      await expect(
+        controllerManagementPage
+          .getDeviceList("LCD Display")
+          .getByRole("listitem"),
+      ).toContainText(["AP Display - HDG"])
+    })
+
+    await test.step("Switch to another controller", async () => {
+      await page.getByRole("link", { name: "ProtoBoard-v2" }).click()
+
+      await expect(page).toHaveURL(/\/controllers\/SN-5FC-1CF$/)
+      await expect(
+        page.getByRole("heading", { name: "ProtoBoard-v2" }),
+      ).toBeVisible()
+    })
+
+    await test.step("Close the details", async () => {
+      await page.getByRole("button", { name: "Close" }).click()
+
+      await expect(page).toHaveURL(/\/controllers$/)
+      await expect(controllerManagementPage.getDetailsSection()).toHaveCount(0)
+      await expect(controllerManagementPage.getControllerItems()).toHaveCount(7)
+    })
+  })
+
+  test("Controller Management - Details list the pins of every output shift register as outputs", async ({
+    controllerManagementPage,
+  }) => {
+    await controllerManagementPage.gotoDetailsPage("SN-ANNUNCIATOR")
+    await controllerManagementPage.initWithOutputShiftRegisterController()
+
+    await test.step("Show one section per shift register, after the outputs", async () => {
+      await expect(
+        controllerManagementPage.getDevicesSection().getByRole("heading", {
+          level: 4,
+        }),
+      ).toHaveText([
+        "Output (1)",
+        'Output Shift Register "Annunciators" (16)',
+        'Output Shift Register "Warnings" (8)',
+      ])
+    })
+
+    await test.step("List the pins with the names the output config uses", async () => {
+      await expect(
+        controllerManagementPage
+          .getDeviceList('Output Shift Register "Warnings"')
+          .getByRole("listitem"),
+      ).toContainText([
+        "Output 0",
+        "Output 1",
+        "Output 2",
+        "Output 3",
+        "Output 4",
+        "Output 5",
+        "Output 6",
+        "Output 7",
+      ])
+    })
+  })
+
+  test("Controller Management - Details watch the input events of the selected controller", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandWatchController")
+    await controllerManagementPage.initWithInputControllers()
+
+    const lastWatchedSerial = async () =>
+      (
+        (
+          await mobiFlightPage.getTrackedCommands()
+        )?.pop() as CommandWatchController
+      )?.payload.serial
+
+    await test.step("Watch the controller when its details open", async () => {
+      await page.getByRole("link", { name: "Radio Panel" }).click()
+      await expect.poll(lastWatchedSerial).toBe("SN-RADIO")
+    })
+
+    await test.step("Watch the other controller when switching", async () => {
+      await page.getByRole("link", { name: "Yoke" }).click()
+      await expect.poll(lastWatchedSerial).toBe("JS-YOKE")
+    })
+
+    await test.step("Stop watching when the details close", async () => {
+      await page.getByRole("button", { name: "Close" }).click()
+      await expect.poll(lastWatchedSerial).toBe("")
+    })
+  })
+
+  test("Controller Management - Details show the last event of buttons and encoders", async ({
+    controllerManagementPage,
+  }) => {
+    await controllerManagementPage.gotoDetailsPage("SN-RADIO")
+    await controllerManagementPage.initWithInputControllers()
+
+    const button = controllerManagementPage.getDeviceItem("Button", "Swap")
+    const encoder = controllerManagementPage.getDeviceItem(
+      "Encoder",
+      "COM1 Freq",
+    )
+
+    await test.step("Light up a pressed button with its event", async () => {
+      await controllerManagementPage.publishInputEvent(
+        "SN-RADIO",
+        "Swap",
+        "Button",
+        "PRESS",
+        0,
+      )
+      await expect(button).toHaveAttribute("data-active", "true")
+      await expect(button).toContainText("Press")
+    })
+
+    await test.step("Keep the last event after the highlight ends", async () => {
+      await expect(button).not.toHaveAttribute("data-active")
+      await expect(button).toContainText("Press")
+    })
+
+    await test.step("Show the event of a turned encoder", async () => {
+      await controllerManagementPage.publishInputEvent(
+        "SN-RADIO",
+        "COM1 Freq",
+        "Encoder",
+        "LEFT_FAST",
+        1,
+      )
+      await expect(encoder).toContainText("Left fast")
+    })
+
+    await test.step("Ignore events of other controllers", async () => {
+      await controllerManagementPage.publishInputEvent(
+        "JS-YOKE",
+        "Swap",
+        "Button",
+        "RELEASE",
+        1,
+      )
+      await controllerManagementPage.publishInputEvent(
+        "SN-RADIO",
+        "COM1 Freq",
+        "Encoder",
+        "RIGHT",
+        2,
+      )
+      await expect(encoder).toContainText("Right")
+      await expect(button).toContainText("Press")
+      await expect(button).not.toContainText("Release")
+    })
+  })
+
+  test("Controller Management - Details show the position of analog inputs as a bar", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoDetailsPage("SN-RADIO")
+    await controllerManagementPage.initWithInputControllers()
+
+    await test.step("Show the middle position before the first move", async () => {
+      await expect(
+        page.getByRole("progressbar", { name: "Volume" }),
+      ).toHaveAttribute("aria-valuenow", "50")
+    })
+
+    await test.step("Fill the bar of a MobiFlight analog input at 1023", async () => {
+      await controllerManagementPage.publishInputEvent(
+        "SN-RADIO",
+        "Volume",
+        "AnalogInput",
+        null,
+        1023,
+      )
+      await expect(
+        page.getByRole("progressbar", { name: "Volume" }),
+      ).toHaveAttribute("aria-valuenow", "100")
+    })
+
+    await test.step("Use the full range of a HID controller axis", async () => {
+      await page.getByRole("link", { name: "Yoke" }).click()
+      await expect(page.getByRole("heading", { name: "Yoke" })).toBeVisible()
+      const axis = page.getByRole("progressbar", { name: "Axis X" })
+
+      await controllerManagementPage.publishInputEvent(
+        "JS-YOKE",
+        "Axis X",
+        "AnalogInput",
+        null,
+        65535,
+      )
+      await expect(axis).toHaveAttribute("aria-valuenow", "100")
+
+      await controllerManagementPage.publishInputEvent(
+        "JS-YOKE",
+        "Axis X",
+        "AnalogInput",
+        null,
+        0,
+      )
+      await expect(axis).toHaveAttribute("aria-valuenow", "0")
+    })
+  })
+
+  test("Controller Management - Details test every output with a test value per device type", async ({
+    controllerManagementPage,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoDetailsPage("SN-OVERHEAD")
+    await mobiFlightPage.trackCommand("CommandConfigContextMenu")
+    await controllerManagementPage.initWithOutputControllers()
+
+    const lastTestCommand = async () =>
+      (
+        (
+          await mobiFlightPage.getTrackedCommands()
+        )?.pop() as CommandConfigContextMenu
+      )?.payload
+
+    const outputs = [
+      { typeLabel: "Output", device: "Beacon", type: "Output", value: 255 },
+      {
+        typeLabel: "7-Segment Display",
+        device: "Altitude:1",
+        type: "LedModule",
+        value: "1234567890",
+      },
+      {
+        typeLabel: "LCD Display",
+        device: "Radio LCD",
+        type: "LcdDisplay",
+        value: "1234567890",
+      },
+      { typeLabel: "Servo", device: "Flaps", type: "Servo", value: 255 },
+      { typeLabel: "Stepper", device: "Gauge", type: "Stepper", value: 500 },
+      {
+        typeLabel: 'Output Shift Register "Warnings"',
+        device: "Output 3",
+        type: "ShiftRegister",
+        value: 1,
+      },
+      {
+        typeLabel: "Custom Device",
+        device: "GNC255",
+        type: "CustomDevice",
+        value: 1,
+      },
+    ]
+
+    for (const { typeLabel, device, type, value } of outputs) {
+      await test.step(`Test the ${type} with its test value`, async () => {
+        await controllerManagementPage
+          .getDeviceItem(typeLabel, device)
+          .getByRole("button", { name: "Test" })
+          .click()
+        const payload = await lastTestCommand()
+        expect(payload.action).toBe("testStart")
+        expect(payload.item.Controller?.Serial).toBe("SN-OVERHEAD")
+        expect(payload.item.Device?.Type).toBe(type)
+        const testValue = payload.item.TestValue
+        expect(
+          typeof value === "string" ? testValue?.String : testValue?.Float64,
+        ).toBe(value)
+      })
+    }
+
+    await test.step("Test the clicked pin of an output shift register", async () => {
+      await controllerManagementPage
+        .getDeviceItem('Output Shift Register "Warnings"', "Output 3")
+        .getByRole("button", { name: "Test" })
+        .click()
+      const device = (await lastTestCommand()).item
+        .Device as ShiftRegisterConfig
+      expect(device.Address).toBe("Warnings")
+      expect(device.Pin).toBe("Output 3")
+    })
+
+    await test.step("Send the first message of a custom device", async () => {
+      await controllerManagementPage
+        .getDeviceItem("Custom Device", "GNC255")
+        .getByRole("button", { name: "Test" })
+        .click()
+      const device = (await lastTestCommand()).item.Device as CustomDeviceConfig
+      expect(device.CustomName).toBe("GNC255")
+      expect(device.MessageType).toBe(1)
+    })
+
+    await test.step("Offer no test for inputs", async () => {
+      await controllerManagementPage.gotoDetailsPage("SN-RADIO")
+      await controllerManagementPage.initWithInputControllers()
+      await expect(
+        controllerManagementPage.getDeviceItem("Button", "Swap"),
+      ).toBeVisible()
+      await expect(
+        controllerManagementPage
+          .getDevicesSection()
+          .getByRole("button", { name: "Test" }),
+      ).toHaveCount(0)
+    })
+  })
+
+  test("Controller Management - Details stop the device test", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandConfigContextMenu")
+    await controllerManagementPage.initWithOutputControllers()
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+
+    const beacon = controllerManagementPage.getDeviceItem("Output", "Beacon")
+    const lastTestCommand = async () =>
+      (
+        (
+          await mobiFlightPage.getTrackedCommands()
+        )?.pop() as CommandConfigContextMenu
+      )?.payload
+    const lastTestAction = async () => {
+      const payload = await lastTestCommand()
+      return `${payload?.action} ${payload?.item.Name}`
+    }
+
+    await test.step("Turn the test button into a stop button while testing", async () => {
+      await beacon.getByRole("button", { name: "Test" }).click()
+      await expect(beacon).toHaveAttribute("data-testing", "true")
+      await beacon.getByRole("button", { name: "Stop" }).click()
+      await expect(beacon).not.toHaveAttribute("data-testing")
+      await expect.poll(lastTestAction).toBe("testStop Beacon")
+    })
+
+    await test.step("Test only one device at a time", async () => {
+      await beacon.getByRole("button", { name: "Test" }).click()
+      await controllerManagementPage
+        .getDeviceItem("Servo", "Flaps")
+        .getByRole("button", { name: "Test" })
+        .click()
+      await expect(beacon).not.toHaveAttribute("data-testing")
+      await expect(
+        controllerManagementPage.getDeviceItem("Servo", "Flaps"),
+      ).toHaveAttribute("data-testing", "true")
+    })
+
+    await test.step("Stop the test when switching to another controller", async () => {
+      await page.getByRole("link", { name: "Throttle" }).click()
+      await expect.poll(lastTestAction).toBe("testStop Flaps")
+    })
+
+    await test.step("Test an output of a HID controller", async () => {
+      await controllerManagementPage
+        .getDeviceItem("Output", "Gear LED")
+        .getByRole("button", { name: "Test" })
+        .click()
+      await expect.poll(lastTestAction).toBe("testStart Gear LED")
+      const payload = await lastTestCommand()
+      expect(payload.item.Controller?.Serial).toBe("JS-THROTTLE")
+      expect((payload.item.Device as OutputConfig).Pin).toBe("Gear LED")
+    })
+
+    await test.step("Stop the test when the details close", async () => {
+      await page.getByRole("button", { name: "Close" }).click()
+      await expect.poll(lastTestAction).toBe("testStop Gear LED")
+    })
+  })
+
+  test("Controller Management - Details stop a running project before a device test", async ({
+    controllerManagementPage,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoDetailsPage("SN-OVERHEAD")
+    await mobiFlightPage.trackCommand("CommandProjectToolbar")
+    await controllerManagementPage.initWithOutputControllers()
+    const testButton = controllerManagementPage
+      .getDeviceItem("Output", "Beacon")
+      .getByRole("button", { name: "Test" })
+    const stopCommands = async () =>
+      ((await mobiFlightPage.getTrackedCommands()) ?? []).filter(
+        (command: CommandProjectToolbar) => command.payload.action === "stop",
+      )
+
+    await test.step("Leave a stopped project alone", async () => {
+      await testButton.click()
+      expect(await stopCommands()).toHaveLength(0)
+      await controllerManagementPage
+        .getDeviceItem("Output", "Beacon")
+        .getByRole("button", { name: "Stop" })
+        .click()
+    })
+
+    await test.step("Stop a running project and tell the user", async () => {
+      await controllerManagementPage.updateExecutionState(true, false)
+      await testButton.click()
+      expect(await stopCommands()).toHaveLength(1)
+      await expect(
+        mobiFlightPage.page.getByText("Project stopped"),
+      ).toBeVisible()
+      await expect(
+        mobiFlightPage.page.getByText(
+          'We stopped project execution so you can test the device. Hit "Run" again when you are ready.',
+        ),
+      ).toBeVisible()
+    })
+
+    await test.step("Stop the test mode of a project as well", async () => {
+      await controllerManagementPage
+        .getDeviceItem("Output", "Beacon")
+        .getByRole("button", { name: "Stop" })
+        .click()
+      await controllerManagementPage.updateExecutionState(false, true)
+      await testButton.click()
+      expect(await stopCommands()).toHaveLength(2)
+    })
+  })
+
+  test("Controller Management - Details of a disconnected controller show a hint instead of devices", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoDetailsPage("MI-disconnected-1")
+    await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+
+    await expect(
+      page.getByRole("heading", { name: "X-TOUCH MINI" }),
+    ).toBeVisible()
+    await expect(
+      controllerManagementPage.getDetailsSection().getByRole("definition"),
+    ).toContainText(["MIDI controller", "Disconnected"])
+    await expect(
+      controllerManagementPage
+        .getDevicesSection()
+        .getByText("Connect the controller to see its devices."),
+    ).toBeVisible()
+  })
+
+  test("Controller Management - Details show the firmware of MobiFlight controllers", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithOutputControllers()
+    const details = controllerManagementPage.getDetailsSection()
+
+    await test.step("Show the version and an available update", async () => {
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await expect(details.getByRole("term")).toContainText(["Firmware"])
+      await expect(details.getByRole("definition")).toContainText([
+        "2.5.1Update available: 3.1.4",
+      ])
+    })
+
+    await test.step("Show no firmware for other controller types", async () => {
+      await page.getByRole("link", { name: "Throttle" }).click()
+      await expect(
+        page.getByRole("heading", { name: "Throttle" }),
+      ).toBeVisible()
+      await expect(details.getByRole("term")).not.toContainText(["Firmware"])
+    })
+  })
+
+  test("Controller Management - Details open the classic settings to update or install the firmware", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandMainMenu")
+    const details = controllerManagementPage.getDetailsSection()
+    // the classic controller settings open with the controller selected
+    const lastSerial = async () => {
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      return command?.payload.action === "extras.serials"
+        ? command.payload.options?.serial
+        : undefined
+    }
+
+    await test.step("Update the firmware of a MobiFlight controller", async () => {
+      await controllerManagementPage.initWithOutputControllers()
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await details.getByRole("button", { name: "Update firmware" }).click()
+      await expect.poll(lastSerial).toBe("SN-OVERHEAD")
+    })
+
+    await test.step("Install the firmware on a compatible board", async () => {
+      await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+      await page.getByRole("link", { name: "Arduino Mega 2560" }).click()
+      await details.getByRole("button", { name: "Install firmware" }).click()
+      await expect.poll(lastSerial).toBe("PORT-COM3")
+    })
+
+    await test.step("Offer no install for disabled or busy ports", async () => {
+      for (const name of ["Arduino Pro Micro", "Arduino Nano"]) {
+        await page.getByRole("link", { name }).click()
+        await expect(page.getByRole("heading", { name })).toBeVisible()
+        await expect(
+          details.getByRole("button", { name: "Install firmware" }),
+        ).toHaveCount(0)
+      }
+    })
+  })
+
+  test("Controller Management - Details explain how to free a port that is in use", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+    const details = controllerManagementPage.getDetailsSection()
+    const hint = "Another application is using"
+
+    await test.step("Explain the fix for a port in use", async () => {
+      await page.getByRole("link", { name: "Arduino Nano" }).click()
+      await expect(details.getByRole("definition")).toContainText([
+        "Another application is using the port. Close that application, then reconnect the controller.",
+      ])
+    })
+
+    await test.step("Show no hint for a controller that is not responding", async () => {
+      await page.getByRole("link", { name: "Arduino Uno" }).click()
+      await expect(
+        page.getByRole("heading", { name: "Arduino Uno" }),
+      ).toBeVisible()
+      await expect(details).not.toContainText(hint)
+    })
+  })
+
+  test("Controller Management - List offers to update or install the firmware", async ({
+    controllerManagementPage,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandMainMenu")
+    const item = (name: string) =>
+      controllerManagementPage.getControllerItems().filter({ hasText: name })
+    // the classic controller settings open with the controller selected
+    const lastSerial = async () => {
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      return command?.payload.action === "extras.serials"
+        ? command.payload.options?.serial
+        : undefined
+    }
+
+    await test.step("Update the firmware of a MobiFlight controller", async () => {
+      await controllerManagementPage.initWithOutputControllers()
+      const button = item("Overhead Panel").getByRole("button", {
+        name: "Update firmware",
+      })
+      await button.click()
+      await expect.poll(lastSerial).toBe("SN-OVERHEAD")
+      await expect(
+        item("Throttle").getByRole("button", { name: "Update firmware" }),
+      ).toHaveCount(0)
+    })
+
+    await test.step("Install the firmware on a compatible board", async () => {
+      await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+      await item("Arduino Mega 2560")
+        .getByRole("button", { name: "Install firmware" })
+        .click()
+      await expect.poll(lastSerial).toBe("PORT-COM3")
+    })
+
+    await test.step("Offer no install for disabled or busy ports", async () => {
+      for (const name of ["Arduino Pro Micro", "Arduino Nano"]) {
+        await expect(item(name)).toBeVisible()
+        await expect(
+          item(name).getByRole("button", { name: "Install firmware" }),
+        ).toHaveCount(0)
+      }
+    })
+  })
+
+  test("Controller Management - Details show the USB vendor and product id", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithOutputControllers()
+    const details = controllerManagementPage.getDetailsSection()
+
+    await test.step("Show the ids of a MobiFlight controller", async () => {
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await expect(details.getByRole("term")).toContainText(["VID / PID"])
+      await expect(details.getByRole("definition")).toContainText([
+        "2341 / 0042",
+      ])
+    })
+
+    await test.step("Show the ids of an HID controller", async () => {
+      await page.getByRole("link", { name: "Throttle" }).click()
+      await expect(details.getByRole("definition")).toContainText([
+        "06A3 / 0C2D",
+      ])
+    })
+
+    await test.step("Show no ids when the controller has none, e.g. MIDI", async () => {
+      await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+      await page.getByRole("link", { name: "X-TOUCH MINI" }).click()
+      await expect(
+        page.getByRole("heading", { name: "X-TOUCH MINI" }),
+      ).toBeVisible()
+      await expect(details.getByRole("term")).not.toContainText(["VID / PID"])
+    })
+  })
+
+  test("Controller Management - Details remove a disconnected controller after confirming", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandRemoveController")
+    await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+    const removeButton = page.getByRole("button", {
+      name: "Remove",
+      exact: true,
+    })
+    const dialog = page.getByRole("dialog")
+
+    await test.step("Offer no removal for a connected controller", async () => {
+      await page.getByRole("link", { name: "BU0836 Interface" }).click()
+      await expect(
+        page.getByRole("heading", { name: "BU0836 Interface" }),
+      ).toBeVisible()
+      await expect(removeButton).toHaveCount(0)
+    })
+
+    await test.step("Ask before removing a disconnected controller", async () => {
+      await page.getByRole("link", { name: "X-TOUCH MINI" }).click()
+      await removeButton.click()
+      await expect(dialog).toContainText("Remove this controller?")
+      await expect(dialog).toContainText(
+        "MobiFlight forgets “X-TOUCH MINI” and its settings.",
+      )
+    })
+
+    await test.step("Keep the controller when cancelling", async () => {
+      await dialog.getByRole("button", { name: "Cancel" }).click()
+      await expect(dialog).toHaveCount(0)
+      expect(await mobiFlightPage.getTrackedCommands()).toHaveLength(0)
+    })
+
+    await test.step("Remove the controller and close its details", async () => {
+      await removeButton.click()
+      await dialog.getByRole("button", { name: "Remove", exact: true }).click()
+      await expect(page).toHaveURL(/\/controllers$/)
+      const commands = (await mobiFlightPage.getTrackedCommands()) ?? []
+      expect(commands).toHaveLength(1)
+      expect((commands[0] as CommandRemoveController).payload.Serial).toBe(
+        "MI-disconnected-1",
+      )
+    })
+  })
+
+  test("Controller Management - Details of a serial port show its port instead of a serial", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoDetailsPage("PORT-COM7")
+    await controllerManagementPage.initWithDisabledAndDisconnectedControllers()
+
+    await expect(
+      page.getByRole("heading", { name: "Arduino Pro Micro" }),
+    ).toBeVisible()
+
+    const details = controllerManagementPage.getDetailsSection()
+    await expect(details.getByRole("term")).toHaveText([
+      "Type",
+      "Port",
+      "Enabled",
+      "Status",
+    ])
+    await expect(details.getByRole("definition")).toHaveText([
+      "Compatible controller",
+      "COM7",
+      "",
+      "Detected",
+    ])
+    // compatible controllers have no devices until they get the MobiFlight firmware
+    await expect(details.getByRole("heading", { name: "Devices" })).toHaveCount(
+      0,
+    )
+  })
+
+  test("Controller Management - Details of an unknown controller show a hint", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoDetailsPage("SN-unknown")
+
+    await expect(
+      page.getByRole("heading", { name: "Controller not found" }),
+    ).toBeVisible()
+    await expect(
+      page.getByText("This controller has never been connected to MobiFlight."),
+    ).toBeVisible()
+  })
+
+  test("Controller Management - Show empty state without controllers", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+
+    await expect(page.getByText("No controllers connected.")).toBeVisible()
+    await expect(controllerManagementPage.getControllerList()).toHaveCount(0)
+  })
+})

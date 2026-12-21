@@ -1,0 +1,69 @@
+{
+  "ControllerManagement": {
+    "Description": "Gestiona todos los controladores conectados a MobiFlight.",
+    "OpenClassicSettings": "Abrir la configuración clásica de controladores",
+    "List": {
+      "Label": "Controladores",
+      "Empty": "No hay controladores conectados.",
+      "NoMatch": "Ningún controlador coincide con tu filtro."
+    },
+    "Type": {
+      "MobiFlight": "MobiFlight",
+      "Joystick": "Controlador HID",
+      "Midi": "Controlador MIDI",
+      "Arcaze": "Arcaze",
+      "SerialPort": "Controlador compatible",
+      "Unknown": "Desconocido"
+    },
+    "Filter": {
+      "SearchPlaceholder": "Buscar controladores...",
+      "MobiFlight": "MobiFlight",
+      "Joystick": "HID",
+      "Midi": "MIDI",
+      "Arcaze": "Arcaze"
+    },
+    "Support": {
+      "Joystick": "Compatibilidad con controladores HID",
+      "Midi": "Compatibilidad con controladores MIDI"
+    },
+    "Status": {
+      "Detected": "Detectado",
+      "Disconnected": "Desconectado",
+      "Busy": "En uso",
+      "NotResponding": "No responde"
+    },
+    "EnableController": "Activar {{name}}",
+    "Details": {
+      "Label": "Detalles",
+      "Type": "Tipo",
+      "Serial": "Número de serie",
+      "Port": "Puerto",
+      "Firmware": "Firmware",
+      "FirmwareUpdateAvailable": "Actualización disponible: {{version}}",
+      "FirmwareUpToDate": "Actualizado",
+      "UpdateFirmware": "Actualizar firmware",
+      "InstallFirmware": "Instalar firmware",
+      "VidPid": "VID / PID",
+      "Enabled": "Activado",
+      "Status": "Estado",
+      "BusyHint": "Otra aplicación está usando el puerto. Cierra esa aplicación y luego vuelve a conectar el controlador.",
+      "Devices": "Dispositivos",
+      "NotFound": "Controlador no encontrado",
+      "NotFoundHint": "Este controlador nunca se ha conectado a MobiFlight.",
+      "Remove": {
+        "Title": "¿Eliminar este controlador?",
+        "Description": "MobiFlight olvida «{{name}}» y su configuración. Si lo vuelves a conectar, aparecerá como un controlador nuevo."
+      }
+    },
+    "Devices": {
+      "Disconnected": "Conecta el controlador para ver sus dispositivos.",
+      "Empty": "Este controlador no tiene dispositivos.",
+      "Test": {
+        "ProjectStopped": {
+          "Title": "Proyecto detenido",
+          "Description": "Detuvimos la ejecución del proyecto para que puedas probar el dispositivo. Pulsa «Ejecutar» de nuevo cuando estés listo."
+        }
+      }
+    }
+  }
+}

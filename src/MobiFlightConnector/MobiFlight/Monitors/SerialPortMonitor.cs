@@ -8,6 +8,21 @@ namespace MobiFlight.Monitors
 {
     public class SerialPortMonitor : DeviceMonitor
     {
+        private static readonly Regex VendorAndProductIdPattern = new(@"VID_(?<vid>[0-9A-F]{4})[&+]PID_(?<pid>[0-9A-F]{4})", RegexOptions.IgnoreCase);
+
+        /// <summary>
+        /// Extracts the USB vendor and product id from a hardware id like "VID_1B4F&amp;PID_9206&amp;REV_0100&amp;MI_00"
+        /// or, for FTDI chips, "VID_0403+PID_6001+A50285BI".
+        /// </summary>
+        /// <returns>Both ids in upper case, e.g. ("1B4F", "9206"), or nulls if the hardware id has none.</returns>
+        public static (string VendorId, string ProductId) GetVendorAndProductId(string hardwareId)
+        {
+            var match = VendorAndProductIdPattern.Match(hardwareId ?? "");
+            if (!match.Success) return (null, null);
+
+            return (match.Groups["vid"].Value.ToUpperInvariant(), match.Groups["pid"].Value.ToUpperInvariant());
+        }
+
         /// <summary>
         /// Uses WMI to retrieve property data from a ManagementObject.
         /// </summary>

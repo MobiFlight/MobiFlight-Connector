@@ -1,0 +1,69 @@
+{
+  "ControllerManagement": {
+    "Description": "Manage all controllers connected to MobiFlight.",
+    "OpenClassicSettings": "Open classic controller settings",
+    "List": {
+      "Label": "Controllers",
+      "Empty": "No controllers connected.",
+      "NoMatch": "No controllers match your filter."
+    },
+    "Type": {
+      "MobiFlight": "MobiFlight",
+      "Joystick": "HID controller",
+      "Midi": "MIDI controller",
+      "Arcaze": "Arcaze",
+      "SerialPort": "Compatible controller",
+      "Unknown": "Unknown"
+    },
+    "Filter": {
+      "SearchPlaceholder": "Search controllers...",
+      "MobiFlight": "MobiFlight",
+      "Joystick": "HID",
+      "Midi": "MIDI",
+      "Arcaze": "Arcaze"
+    },
+    "Support": {
+      "Joystick": "HID controller support",
+      "Midi": "MIDI controller support"
+    },
+    "Status": {
+      "Detected": "Detected",
+      "Disconnected": "Disconnected",
+      "Busy": "In use",
+      "NotResponding": "Not responding"
+    },
+    "EnableController": "Enable {{name}}",
+    "Details": {
+      "Label": "Details",
+      "Type": "Type",
+      "Serial": "Serial",
+      "Port": "Port",
+      "Firmware": "Firmware",
+      "FirmwareUpdateAvailable": "Update available: {{version}}",
+      "FirmwareUpToDate": "Up to date",
+      "UpdateFirmware": "Update firmware",
+      "InstallFirmware": "Install firmware",
+      "VidPid": "VID / PID",
+      "Enabled": "Enabled",
+      "Status": "Status",
+      "BusyHint": "Another application is using the port. Close that application, then reconnect the controller.",
+      "Devices": "Devices",
+      "NotFound": "Controller not found",
+      "NotFoundHint": "This controller has never been connected to MobiFlight.",
+      "Remove": {
+        "Title": "Remove this controller?",
+        "Description": "MobiFlight forgets “{{name}}” and its settings. If you connect it again, it shows up as a new controller."
+      }
+    },
+    "Devices": {
+      "Disconnected": "Connect the controller to see its devices.",
+      "Empty": "This controller has no devices.",
+      "Test": {
+        "ProjectStopped": {
+          "Title": "Project stopped",
+          "Description": "We stopped project execution so you can test the device. Hit \"Run\" again when you are ready."
+        }
+      }
+    }
+  }
+}

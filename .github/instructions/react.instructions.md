@@ -93,9 +93,11 @@ Instructions for building high-quality ReactJS applications with modern patterns
 - Use `react-i18next` with `useTranslation()` hook
 - Translation keys follow dot notation: `"Namespace.Section.Key"`
 - Translation files in `public/locales/{lang}/{namespace}.json`
-- Namespaces: `translation` (default), `wizard` (config wizard, `ConfigWizard.*` keys), `settings` (settings dialog, `Settings.*` keys), `feed`
+- Namespaces: `translation` (default), `wizard` (config wizard, `ConfigWizard.*` keys), `settings` (settings dialog, `Settings.*` keys), `controller-management` (controller management view, `ControllerManagement.*` keys), `feed`
+- Universal labels shared across the app go into `translation`; feature-specific labels go into the feature namespace
 - Wizard components use `useTranslation("wizard")`; `<Trans>` needs `ns="wizard"`
 - Settings components use `useTranslation("settings")`; `<Trans>` needs `ns="settings"`
+- Controller management components use `useTranslation("controller-management")`
 - Use `t()` function for all user-visible strings
 
 ### Data Fetching & Communication
@@ -129,6 +131,13 @@ Instructions for building high-quality ReactJS applications with modern patterns
 - Implement proper ARIA attributes and roles
 - Ensure keyboard navigation works for all interactive elements
 - Provide alt text for images and descriptive text for icons
+
+### UI Rules
+- Terminology: say "HID controller", never "joystick", in UI texts, comments and tests. Code names such as `Joystick` stay. All terms are defined in `docs/controller-management/decisions.md` (D1).
+- Icons: every icon gets a tooltip, and icon-only buttons get a screen reader label.
+- Chips (`Badge`): use `variant="secondary"` like the existing chips, unless a different color or style has a definitive semantic.
+- Placement: save and confirm buttons sit in the footer, bottom right; Add sits in the toolbar above the list. All rules: `docs/controller-management/placement-rules.md`.
+- No pop-ups for validation or results: field errors go under the field, results go to the footer.
 
 ### Code Style
 - No semicolons (Prettier config)
