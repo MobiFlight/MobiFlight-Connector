@@ -66,8 +66,10 @@ export const ToastNotificationHandler = () => {
             label: t("Notifications.FirmwareUpdateAvailable.Action"),
             onClick: () => navigate("/controllers"),
           },
-          // stays until the user closes it; a newer count replaces it
-          options: { id: "firmware-update-available", duration: Infinity },
+          // a click on the toast hides it
+          onCancel: () => {},
+          // a newer count replaces it
+          options: { id: "firmware-update-available" },
         })
         break
       }
@@ -85,8 +87,10 @@ export const ToastNotificationHandler = () => {
             label: t("Notifications.NewControllerFound.Action"),
             onClick: () => navigate(`/controllers/${Serial}`),
           },
-          // stays until the user closes it, one per board
-          options: { id: `new-controller-${Serial}`, duration: Infinity },
+          // a click on the toast hides it
+          onCancel: () => {},
+          // one per board
+          options: { id: `new-controller-${Serial}` },
         })
         break
       }

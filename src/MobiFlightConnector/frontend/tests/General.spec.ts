@@ -159,6 +159,7 @@ test.describe("Generic Notifications tests", () => {
     configListPage,
     page,
   }) => {
+    await page.clock.install()
     await configListPage.gotoPage()
     await configListPage.mobiFlightPage.initWithTestData()
 
@@ -188,6 +189,25 @@ test.describe("Generic Notifications tests", () => {
       .click()
     await expect(page).toHaveURL(/\/controllers$/)
     await expect(toastFirmwareUpdate).not.toBeVisible()
+
+    // a click on the toast itself only hides it
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.publishMessage({
+      key: "Notification",
+      payload: { Event: "FirmwareUpdateAvailable", Context: { Count: "2" } },
+    })
+    await toastFirmwareUpdate.getByText("2 of your controllers").click()
+    await expect(toastFirmwareUpdate).not.toBeVisible()
+    await expect(page).toHaveURL(/\/config$/)
+
+    // it closes on its own after a while, like the other notifications
+    await configListPage.mobiFlightPage.publishMessage({
+      key: "Notification",
+      payload: { Event: "FirmwareUpdateAvailable", Context: { Count: "2" } },
+    })
+    await expect(toastFirmwareUpdate).toBeVisible()
+    await page.clock.fastForward(10_000)
+    await expect(toastFirmwareUpdate).not.toBeVisible()
   })
 
   test("New controller notification leads to its details", async ({
@@ -210,10 +230,13 @@ test.describe("Generic Notifications tests", () => {
         },
       })
     }
-    // one notification per board
-    await expect(
-      page.getByTestId("toast-new-controller-PORT-COM5"),
-    ).toBeVisible()
+    // one notification per board; a click on the toast itself only hides it
+    const toastOtherController = page.getByTestId(
+      "toast-new-controller-PORT-COM5",
+    )
+    await toastOtherController.getByText("COM5").click()
+    await expect(toastOtherController).not.toBeVisible()
+    await expect(page).not.toHaveURL(/\/controllers/)
     const toastNewController = page.getByTestId(
       "toast-new-controller-PORT-COM6",
     )
