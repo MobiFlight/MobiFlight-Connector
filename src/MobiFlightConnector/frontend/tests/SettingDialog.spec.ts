@@ -735,6 +735,98 @@ test.describe("Cloud Settings Sync", () => {
       expect(commands ?? []).toHaveLength(0)
     })
 
+    test("Confirm sync history is kept when the app starts with an expired login token", async ({
+      configListPage,
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        // Make the stored login look expired, the app then briefly
+        // treats the user as logged out until the token is renewed
+        const userKey = Object.keys(localStorage).find((key) =>
+          key.startsWith("oidc.user:"),
+        )
+        if (userKey) {
+          const user = JSON.parse(localStorage.getItem(userKey)!)
+          user.expires_at = Math.floor(Date.now() / 1000) - 3600
+          localStorage.setItem(userKey, JSON.stringify(user))
+        }
+        localStorage.setItem(
+          "cloud_last_synced_settings",
+          JSON.stringify({ CloudSettingsSyncEnabled: true, BetaUpdates: true }),
+        )
+      })
+
+      // Cloud is unchanged since the last sync, only local settings changed
+      const requests = await mockCloudSettingsApi(page, {
+        getStatus: 200,
+        getContent: {
+          ...(defaultSettings as Settings),
+          CloudSettingsSyncEnabled: true,
+          BetaUpdates: true,
+        },
+      })
+
+      await configListPage.gotoPage()
+      await configListPage.mobiFlightPage.trackCommand("CommandUpdateSettings")
+      await configListPage.mobiFlightPage.sendSettings({
+        CloudSettingsSyncEnabled: true,
+        CloudSettingsLastSyncedHash: "hash",
+        BetaUpdates: false,
+        RecentFiles: ["a.mfproj"],
+      })
+
+      await test.step("The app looks logged out while the token is expired", async () => {
+        await expect(
+          page.getByRole("button", { name: "Sign in" }),
+        ).toBeVisible()
+        expect(requests).toHaveLength(0)
+      })
+
+      await test.step("The backend reports the user as logged in, the token is renewed", async () => {
+        // Same message the backend sends on start, it triggers the silent sign-in
+        await configListPage.mobiFlightPage.publishMessage({
+          key: "AuthenticationStatus",
+          payload: { Authenticated: true },
+        })
+        await expect(
+          page.getByRole("button", { name: "Sign in" }),
+        ).not.toBeVisible()
+      })
+
+      await test.step("Local changes are uploaded on top of the kept sync hash", async () => {
+        await expect
+          .poll(() => requests.find((r) => r.method === "PUT"))
+          .toBeDefined()
+        const put = requests.find((r) => r.method === "PUT")!
+        expect(put.body).toMatchObject({
+          baseHash: "hash",
+          content: { BetaUpdates: false },
+        })
+      })
+
+      await test.step("Local settings are not replaced and nothing asks the user", async () => {
+        await expect(
+          page.getByRole("heading", { name: "Settings saved" }),
+        ).toBeVisible()
+        await expect(
+          page.getByRole("dialog", { name: "Settings conflict" }),
+        ).not.toBeVisible()
+        await expect(
+          page.getByRole("heading", { name: "Settings restored" }),
+        ).not.toBeVisible()
+      })
+
+      await test.step("The sync hash is never cleared", async () => {
+        const commands =
+          (await configListPage.mobiFlightPage.getTrackedCommands()) ?? []
+        const clearedHash = commands.some(
+          (command) =>
+            command.payload?.Settings?.CloudSettingsLastSyncedHash === "",
+        )
+        expect(clearedHash).toBe(false)
+      })
+    })
+
     test.describe("Conflict", () => {
       const cloudContent = {
         ...(defaultSettings as Settings),
@@ -747,6 +839,32 @@ test.describe("Cloud Settings Sync", () => {
         await configListPage.mobiFlightPage.trackCommand(
           "CommandUpdateSettings",
         )
+      })
+
+      test("Confirm conflict options are ordered cloud, local, turn off", async ({
+        configListPage,
+        page,
+      }) => {
+        await mockCloudSettingsApi(page, {
+          getStatus: 200,
+          getContent: cloudContent,
+        })
+        await configListPage.mobiFlightPage.sendSettings({
+          CloudSettingsSyncEnabled: true,
+          CloudSettingsLastSyncedHash: "old-hash",
+          BetaUpdates: false,
+        })
+
+        const conflictDialog = page.getByRole("dialog", {
+          name: "Settings conflict",
+        })
+        const options = conflictDialog.getByRole("button", {
+          name: /Use cloud settings|Use local settings|Turn off cloud sync/,
+        })
+        await expect(options).toHaveCount(3)
+        await expect(options.nth(0)).toContainText("Use cloud settings")
+        await expect(options.nth(1)).toContainText("Use local settings")
+        await expect(options.nth(2)).toContainText("Turn off cloud sync")
       })
 
       test("Confirm Turn off cloud sync disables sync", async ({
