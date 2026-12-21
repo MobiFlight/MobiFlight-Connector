@@ -42,14 +42,12 @@ export const getFirmwareAction = (
   controller: Partial<Controller>,
 ): FirmwareAction | undefined => {
   if (controller.Firmware?.UpdateAvailable) return "Update"
-  // a compatible board at a serial port that can be used once it has the MobiFlight firmware
-  if (
+  const canInstallFirmware =
     getControllerType(controller.Serial) === "SerialPort" &&
     getConnectionStatus(controller) === "Detected" &&
     controller.Enabled !== false &&
     (controller.FirmwareOptions?.length ?? 0) > 0
-  )
-    return "Install"
+  if (canInstallFirmware) return "Install"
   return undefined
 }
 

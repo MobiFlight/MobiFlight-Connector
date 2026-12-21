@@ -4,6 +4,7 @@
 ### General Guidelines
 - Follow existing design patterns and architecture
 - Consistent with existing code style and conventions
+- Extract complex conditions in if statements (and loops) into variables with descriptive names.
 - Backward compatibility unless a breaking change is explicitly intended; use migration routines where necessary
 - Create unit tests to cover existing functionality BEFORE starting code refactoring; in test files:
   - Group related tests using #region blocks

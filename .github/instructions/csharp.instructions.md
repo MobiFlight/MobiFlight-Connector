@@ -29,7 +29,6 @@ applyTo: '**/*.cs'
 
 ## Code Structure
 - Return early to reduce nesting; use private helper methods to break down complex logic.
-- Extract complex conditions in if statements (and loops) into variables with descriptive names.
 - Use regions sparingly in production code, only for very large classes (tests group with `#region`).
 - Use `EventHandler` or `EventHandler<T>` with `OnEvent?.Invoke(this, args)`, and unsubscribe in disposal methods.
 
