@@ -42,6 +42,7 @@
       "Docs": "https://coreflighttech.com/2023/02/27/how-to-connect-adf-radio-module-mobiflight-msfs2020-xp11-p3d-fsx/",
       "Support": "https://coreflighttech.com/contact-us/"
     },
+    "UsesBundledDeviceConfig": true,
     "DeviceConfigs": [
       {
         "Name": "Boeing 737 ADF - Captain",

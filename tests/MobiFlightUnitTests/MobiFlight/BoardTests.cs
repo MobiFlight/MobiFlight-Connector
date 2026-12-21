@@ -658,6 +658,18 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        [DataRow(@"{ ""FriendlyName"": ""Arduino Mega 2560"" }", false)]
+        [DataRow(@"{ ""FriendlyName"": ""CoreFlightTech EFIS"", ""UsesBundledDeviceConfig"": true }", true)]
+        public void Info_ShouldNotUseABundledDeviceConfig_UnlessTheBoardDefinitionSaysSo(string json, bool usesBundledDeviceConfig)
+        {
+            // Act
+            var info = Newtonsoft.Json.JsonConvert.DeserializeObject<Info>(json);
+
+            // Assert
+            Assert.AreEqual(usesBundledDeviceConfig, info.UsesBundledDeviceConfig);
+        }
+
+        [TestMethod]
         public void GetDeviceConfigFilePath_ShouldReturnNull_WhenTheBoardDefinitionDoesNotListTheFile()
         {
             // Arrange

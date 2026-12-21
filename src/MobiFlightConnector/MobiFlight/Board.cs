@@ -222,6 +222,12 @@ namespace MobiFlight
         public DeviceConfigFile[] DeviceConfigs;
 
         /// <summary>
+        /// True if the firmware starts with one of its <see cref="DeviceConfigs"/> instead of an empty
+        /// device config, e.g. for a finished partner product
+        /// </summary>
+        public bool UsesBundledDeviceConfig;
+
+        /// <summary>
         /// The image resource
         /// </summary>
         public Image BoardIcon;

@@ -47,6 +47,7 @@
       "Docs": "https://coreflighttech.com/2025/09/04/custom-a32x-overhead-panel/",
       "Support": "https://coreflighttech.com/contact-us/"
     },
+    "UsesBundledDeviceConfig": true,
     "DeviceConfigs": [
       {
         "Name": "Custom A32X Overhead Panel",

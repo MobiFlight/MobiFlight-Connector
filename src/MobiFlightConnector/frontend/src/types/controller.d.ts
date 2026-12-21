@@ -80,6 +80,8 @@ export type FirmwareOption = {
   ImageUrl?: string
   /** The predefined device configurations of the board definition; missing if there are none */
   DeviceConfigs?: DeviceConfigFile[]
+  /** Whether the firmware starts with one of its device configurations instead of an empty one */
+  UsesBundledDeviceConfig?: boolean
 }
 
 export type BoardPartnerLevel = "Core" | "Partner" | "Community"

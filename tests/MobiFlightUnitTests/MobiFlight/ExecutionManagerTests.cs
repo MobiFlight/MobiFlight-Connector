@@ -3335,6 +3335,20 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public void CreateFirmwareOptions_ShouldOfferWhetherTheFirmwareUsesABundledDeviceConfig()
+        {
+            // Arrange
+            var board = CreateInstallableBoard("CoreFlightTech EFIS", "CoreFlightTech EFIS", basePath: @"Community\CoreFlightTech");
+            board.Info.UsesBundledDeviceConfig = true;
+
+            // Act
+            var option = ExecutionManager.CreateFirmwareOptions([board]).Single();
+
+            // Assert
+            Assert.IsTrue(option.UsesBundledDeviceConfig);
+        }
+
+        [TestMethod]
         public async Task RunUpdateJobAsync_ShouldPublishThatTheJobFinished_WhenTheJobSucceeds()
         {
             // Arrange

@@ -137,9 +137,11 @@ const InstallFirmwareDrawer = () => {
   const [selectedDeviceConfig, setSelectedDeviceConfig] =
     useState(BUILD_YOUR_OWN)
   // another firmware has other predefined configurations
-  const deviceConfig = deviceConfigs.find(
-    (config) => config.File === selectedDeviceConfig,
-  )
+  const deviceConfig =
+    deviceConfigs.find((config) => config.File === selectedDeviceConfig) ??
+    (firmware?.UsesBundledDeviceConfig
+      ? (featuredDeviceConfigs[0] ?? moreDeviceConfigs[0])
+      : undefined)
 
   const toFirmwareCard = (option: FirmwareOption) => (
     <OptionCard
@@ -323,15 +325,17 @@ const InstallFirmwareDrawer = () => {
                 value={deviceConfig?.File ?? BUILD_YOUR_OWN}
                 onValueChange={setSelectedDeviceConfig}
               >
-                <OptionCard
-                  value={BUILD_YOUR_OWN}
-                  title={t(
-                    "ControllerManagement.Install.DeviceConfiguration.BuildYourOwn.Title",
-                  )}
-                  description={t(
-                    "ControllerManagement.Install.DeviceConfiguration.BuildYourOwn.Hint",
-                  )}
-                />
+                {!firmware?.UsesBundledDeviceConfig && (
+                  <OptionCard
+                    value={BUILD_YOUR_OWN}
+                    title={t(
+                      "ControllerManagement.Install.DeviceConfiguration.BuildYourOwn.Title",
+                    )}
+                    description={t(
+                      "ControllerManagement.Install.DeviceConfiguration.BuildYourOwn.Hint",
+                    )}
+                  />
+                )}
                 <OptionsHeadline>
                   {t(
                     "ControllerManagement.Install.DeviceConfiguration.Predefined",

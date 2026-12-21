@@ -595,7 +595,8 @@ namespace MobiFlight
                     PartnerLevel = b.PartnerLevel,
                     Community = b.Info.Community,
                     ImageUrl = GetImageUrl(b.Info.BoardPicturePath),
-                    DeviceConfigs = b.Info.DeviceConfigs
+                    DeviceConfigs = b.Info.DeviceConfigs,
+                    UsesBundledDeviceConfig = b.Info.UsesBundledDeviceConfig
                 })
                 .ToList();
         }

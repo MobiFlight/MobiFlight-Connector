@@ -48,5 +48,12 @@ namespace MobiFlight.Base
         /// </summary>
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public DeviceConfigFile[] DeviceConfigs { get; init; }
+
+        /// <summary>
+        /// Whether the firmware starts with one of its device configs instead of an empty one;
+        /// missing if it doesn't
+        /// </summary>
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public bool UsesBundledDeviceConfig { get; init; }
     }
 }

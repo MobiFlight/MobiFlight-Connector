@@ -39,6 +39,17 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod()]
+        public void BoardDefinitionFile_ShouldListADeviceConfig_WhenItUsesABundledDeviceConfig()
+        {
+            BoardDefinitions.LoadDefinitions();
+
+            foreach (var board in BoardDefinitions.Boards.Where(b => b.Info.UsesBundledDeviceConfig))
+            {
+                Assert.IsTrue(board.Info.DeviceConfigs?.Length > 0, board.Info.MobiFlightType);
+            }
+        }
+
+        [TestMethod()]
         public void CustomDeviceDefinitionFileTest()
         {
             CustomDeviceDefinitions.LoadDefinitions();

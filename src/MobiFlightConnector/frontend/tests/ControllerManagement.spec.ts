@@ -1326,6 +1326,73 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Install drawer offers only the bundled device configurations of a finished partner product", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandControllerAction")
+    const drawer = controllerManagementPage.getInstallDrawer()
+    const deviceConfigurationSection = drawer.getByRole("region", {
+      name: "Device configuration",
+    })
+    await controllerManagementPage.initWithCompatibleBoard([
+      {
+        MobiFlightType: "CoreFlightTech EFIS",
+        FriendlyName: "CoreFlightTech EFIS",
+        Version: "1.0.0",
+        PartnerLevel: "Partner",
+        DeviceConfigs: [
+          {
+            Name: "EFIS Captain",
+            Description: "The device definitions for the captain side",
+            File: "coreflighttech.efis.cpt.mfmc",
+            Featured: true,
+          },
+          {
+            Name: "EFIS First Officer",
+            Description: "The device definitions for the first officer side",
+            File: "coreflighttech.efis.fo.mfmc",
+            Featured: true,
+          },
+        ],
+        UsesBundledDeviceConfig: true,
+      },
+    ])
+    await page.getByRole("link", { name: "Arduino Mega 2560" }).click()
+    await controllerManagementPage
+      .getDetailsSection()
+      .getByRole("link", { name: "Install firmware" })
+      .click()
+
+    await test.step("Preselect the first bundled configuration instead of Build your own", async () => {
+      await expect(
+        deviceConfigurationSection.getByRole("radio", {
+          name: /Build your own/,
+        }),
+      ).toHaveCount(0)
+      await expect(
+        deviceConfigurationSection.getByRole("radio", { name: /EFIS Captain/ }),
+      ).toBeChecked()
+    })
+
+    await test.step("Install the firmware with the selected configuration", async () => {
+      await drawer.getByRole("button", { name: "Install", exact: true }).click()
+      await expect
+        .poll(async () => (await mobiFlightPage.getTrackedCommands())?.pop())
+        .toMatchObject({
+          key: "CommandControllerAction",
+          payload: {
+            action: "installFirmware",
+            serial: "PORT-COM3",
+            mobiFlightType: "CoreFlightTech EFIS",
+            deviceConfig: "coreflighttech.efis.cpt.mfmc",
+          },
+        })
+    })
+  })
+
   test("Controller Management - Install shows the job and offers to try again", async ({
     controllerManagementPage,
     page,

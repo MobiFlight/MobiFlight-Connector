@@ -315,6 +315,13 @@
               }
             }
           }
+        },
+        "UsesBundledDeviceConfig": {
+          "$id": "#root/Info/UsesBundledDeviceConfig",
+          "title": "UsesBundledDeviceConfig",
+          "description": "True if the firmware starts with one of its DeviceConfigs instead of an empty device config, e.g. for a finished partner product.",
+          "type": "boolean",
+          "default": false
         }
       }
     },
