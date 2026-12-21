@@ -118,7 +118,7 @@
       },
       "DeviceConfiguration": {
         "Title": "Gerätekonfiguration",
-        "Description": "Ohne Geräte starten oder mit einer Konfiguration, die mit der Firmware mitgeliefert wird.",
+        "Description": "Die Geräte, mit denen der Controller startet.",
         "BuildYourOwn": {
           "Title": "Selbst aufbauen",
           "Hint": "Ohne Geräte starten und sie selbst hinzufügen."

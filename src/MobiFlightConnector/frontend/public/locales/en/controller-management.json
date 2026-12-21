@@ -118,7 +118,7 @@
       },
       "DeviceConfiguration": {
         "Title": "Device configuration",
-        "Description": "Start without devices, or with a configuration that ships with the firmware.",
+        "Description": "The devices the controller starts with.",
         "BuildYourOwn": {
           "Title": "Build your own",
           "Hint": "Start without devices and add them yourself."

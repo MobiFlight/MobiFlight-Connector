@@ -118,7 +118,7 @@
       },
       "DeviceConfiguration": {
         "Title": "Configuración de dispositivos",
-        "Description": "Empieza sin dispositivos o con una configuración incluida con el firmware.",
+        "Description": "Los dispositivos con los que empieza el controlador.",
         "BuildYourOwn": {
           "Title": "Crear la tuya",
           "Hint": "Empieza sin dispositivos y añádelos tú mismo."

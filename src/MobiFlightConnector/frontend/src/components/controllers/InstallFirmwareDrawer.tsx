@@ -312,7 +312,7 @@ const InstallFirmwareDrawer = () => {
               </Tabs>
             )}
           </InstallSection>
-          {deviceConfigs.length > 0 && (
+          {firmware && (
             <InstallSection
               title={t(
                 "ControllerManagement.Install.DeviceConfiguration.Title",
@@ -336,11 +336,13 @@ const InstallFirmwareDrawer = () => {
                     )}
                   />
                 )}
-                <OptionsHeadline>
-                  {t(
-                    "ControllerManagement.Install.DeviceConfiguration.Predefined",
-                  )}
-                </OptionsHeadline>
+                {deviceConfigs.length > 0 && (
+                  <OptionsHeadline>
+                    {t(
+                      "ControllerManagement.Install.DeviceConfiguration.Predefined",
+                    )}
+                  </OptionsHeadline>
+                )}
                 {featuredDeviceConfigs.map(toOptionCard)}
                 {moreDeviceConfigs.length > 0 && (
                   <Collapsible

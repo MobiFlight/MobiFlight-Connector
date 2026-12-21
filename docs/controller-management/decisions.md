@@ -232,6 +232,7 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 - 2026-12-17/18.
 - **Changed 2026-12-19:** update one controller with its own Update button, or all outdated ones with "Update all". There's no selection and no "Install all"; each update runs as a job (D74).
   - PO: "update all or one by one. I think that's great to get started."
+- PO: "A firmware update is independent from the device configuration […] Update firmware just installs the firmware." 2026-12-21.
 
 **D43 Ready-made configs load automatically** once the firmware is installed and the controller is identified as a specific partner or community product. The user doesn't pick it.
 - PO, rejecting a "review first, then Apply" proposal: "i think that's a step back. The user should not even have to select the default config."
@@ -275,6 +276,9 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
   - PO: "right now mobiflight is pre-selected from the beginning. That would have to change... and then we could collapse after the user made a choice." and "Device Configuration should not show anything until the user has selected a firmware."
   - PO: "a change button also only if there are really more than 1 options." and "The first option can be pre-selected... that should be the rule. If that is BYO - then its BYO".
   - PO: "I would not remove the tabs row and the tab page text to prevent the layout jump […] the tabs should simply be disabled."
+- **Changed 2026-12-21:** without a predefined configuration, the device configuration section still shows, with "Build your own" as the only option, preselected. This replaces "The section only appears when the selected firmware ships at least one predefined configuration".
+  - Why: the user sees what gets installed, and that the edit view comes next.
+  - Firmware with its device configuration built in must not offer "Build your own"; that needs a flag in the board definition, see #3726.
 
 **D75 "New controller found" opens the details of that controller.** The user then chooses: "Install firmware" opens the install drawer (D74), or the Enabled switch disables it, for a board that's not meant for MobiFlight.
 - PO: "it will open the controller management view, opens the detail view, and then it's gonna be showing something like install firmware […] because we want to leave the user the choice to say, ignore this one."

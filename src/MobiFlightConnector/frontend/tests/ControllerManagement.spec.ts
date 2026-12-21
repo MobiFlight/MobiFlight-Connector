@@ -1165,7 +1165,9 @@ test.describe("Controller Management", () => {
       await expect(drawer.getByRole("heading", { level: 4 })).toHaveText([
         "CoreFlightTech",
       ])
-      await expect(drawer.getByRole("radio")).toHaveCount(1)
+      await expect(
+        drawer.getByRole("region", { name: "Firmware" }).getByRole("radio"),
+      ).toHaveCount(1)
       await expect(
         drawer.getByRole("radio", { name: /CoreFlightTech FCU/ }),
       ).toBeChecked()
@@ -1269,9 +1271,19 @@ test.describe("Controller Management", () => {
       await expect(deviceConfigurationSection).toHaveCount(0)
     })
 
-    await test.step("Ask nothing about the device configuration when the firmware ships none", async () => {
+    await test.step("Offer only Build your own when the firmware ships none", async () => {
       await drawer.getByRole("radio", { name: /MobiFlight Nano/ }).click()
-      await expect(deviceConfigurationSection).toHaveCount(0)
+      await expect(deviceConfigurationSection.getByRole("radio")).toHaveCount(1)
+      await expect(
+        deviceConfigurationSection.getByRole("radio", {
+          name: /Build your own/,
+        }),
+      ).toBeChecked()
+      await expect(
+        deviceConfigurationSection.getByRole("heading", {
+          name: "Predefined configurations",
+        }),
+      ).toHaveCount(0)
     })
 
     await test.step("List the featured configurations after Build your own", async () => {
