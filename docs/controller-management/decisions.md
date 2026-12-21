@@ -304,6 +304,10 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 - PO: "let's keep it specific... so that even makes more sense and is more secure because it goes through a manual review process"
 - 2026-12-19.
 
+**D79 Nothing blocks while a firmware job runs.** The controller management isn't modal. The user can move around freely, including into the edit view of the controller the job is running on, and make changes there. Only the button that uploads the device configuration ("Apply") is disabled while a job runs on that controller.
+- PO: "users can roam around, and if they want to upload a configuration change while it is currently uploading already, this […] device configuration upload button has to be disabled while it's uploading. Anything else, it doesn't matter."
+- 2026-12-21.
+
 ## Troubleshooting
 
 **D45 Problems are said in words, with the fix next to them**: in use by another application, outdated firmware → Update, no firmware → Install, disabled → Enabled switch, **two controllers with the same serial** → both shown, "Regenerate serial" on one. In MobiFlight legacy, the second one is silently left out and only logged.

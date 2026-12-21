@@ -46,7 +46,8 @@ export const getFirmwareAction = (
   if (
     getControllerType(controller.Serial) === "SerialPort" &&
     getConnectionStatus(controller) === "Detected" &&
-    controller.Enabled !== false
+    controller.Enabled !== false &&
+    (controller.FirmwareOptions?.length ?? 0) > 0
   )
     return "Install"
   return undefined

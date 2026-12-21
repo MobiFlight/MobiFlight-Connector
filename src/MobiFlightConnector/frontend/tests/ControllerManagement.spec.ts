@@ -1005,6 +1005,40 @@ test.describe("Controller Management", () => {
         ).toHaveCount(0)
       }
     })
+
+    await test.step("Offer no install for a board without firmware MobiFlight can install", async () => {
+      await mobiFlightPage.publishMessage({
+        key: "ConnectedControllers",
+        payload: {
+          Controllers: [
+            {
+              Name: "Rowsfire GD32",
+              Serial: "PORT-COM13",
+              Port: "COM13",
+              ConnectionStatus: "Detected",
+              Enabled: true,
+              Devices: [],
+              FirmwareOptions: [],
+            },
+          ],
+        },
+      })
+      await expect(item("Rowsfire GD32")).toBeVisible()
+      await expect(
+        item("Rowsfire GD32").getByRole("link", { name: "Install firmware" }),
+      ).toHaveCount(0)
+      await mobiFlightPage.page
+        .getByRole("link", { name: "Rowsfire GD32" })
+        .click()
+      await expect(controllerManagementPage.getDetailsSection()).toContainText(
+        "Compatible controller",
+      )
+      await expect(
+        controllerManagementPage
+          .getDetailsSection()
+          .getByRole("link", { name: "Install firmware" }),
+      ).toHaveCount(0)
+    })
   })
 
   test("Controller Management - Install drawer preselects the only firmware that fits, and Install starts the job", async ({

@@ -7,6 +7,16 @@ import {
 import { MobiFlightPage } from "./MobiFlightPage"
 import connectedControllers from "../data/connectedControllers.testdata.json" with { type: "json" }
 
+/** The firmware MobiFlight can install on an Arduino Mega 2560 */
+const megaFirmwareOptions: FirmwareOption[] = [
+  {
+    MobiFlightType: "MobiFlight Mega",
+    FriendlyName: "Arduino Mega 2560",
+    Version: "3.1.4",
+    PartnerLevel: "Core",
+  },
+]
+
 export class ControllerManagementPage {
   constructor(public readonly mobiFlightPage: MobiFlightPage) {}
 
@@ -49,6 +59,7 @@ export class ControllerManagementPage {
         ConnectionStatus: "Detected",
         Enabled: true,
         Devices: [],
+        FirmwareOptions: megaFirmwareOptions,
       },
       {
         Name: "Arduino Pro Micro",
@@ -281,14 +292,7 @@ export class ControllerManagementPage {
    * and a MobiFlight controller. The microcontroller board has a firmware job, if given.
    */
   async initWithCompatibleBoard(
-    firmwareOptions: FirmwareOption[] = [
-      {
-        MobiFlightType: "MobiFlight Mega",
-        FriendlyName: "Arduino Mega 2560",
-        Version: "3.1.4",
-        PartnerLevel: "Core",
-      },
-    ],
+    firmwareOptions: FirmwareOption[] = megaFirmwareOptions,
     firmwareJob?: FirmwareJob,
   ) {
     const controllers: Partial<Controller>[] = [
@@ -380,6 +384,7 @@ export class ControllerManagementPage {
             ConnectionStatus: "Detected",
             Enabled: true,
             Devices: [],
+            FirmwareOptions: megaFirmwareOptions,
           },
           {
             Name: "Radio Panel",
