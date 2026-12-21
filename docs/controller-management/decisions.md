@@ -215,6 +215,8 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 
 **D40 With only one fitting firmware, the picker looks the same, that option is preselected, and the user confirms.** The confirmation shows what gets flashed: controller, firmware, version.
 - 2026-12-18.
+- Changed 2026-12-21: the install drawer has no summary line next to Cancel and Install. The drawer header shows the controller, the collapsed firmware tile shows the firmware and its version, and the selected device configuration sits right below (D74).
+- PO: "everything is like super visible at one glance, and it's just super repetition, and it makes the layout jump when the lines are very long and wrapped three times."
 
 **D41 One discovery and update mechanism, with notifications instead of pop-ups.**
 - "New controller found" and "Firmware update available" become notifications, at startup and while running.

@@ -1036,9 +1036,6 @@ test.describe("Controller Management", () => {
       await expect(drawer.getByRole("button", { name: "Change" })).toHaveCount(
         0,
       )
-      await expect(drawer).toContainText(
-        "Installs MobiFlight Mega 3.1.4 on the Arduino Mega 2560 at COM3",
-      )
     })
 
     await test.step("Install the firmware and show the job in the details", async () => {
@@ -1081,9 +1078,9 @@ test.describe("Controller Management", () => {
       await expect(installButton).toBeDisabled()
       await drawer.getByRole("radio", { name: /MobiFlight Nano/ }).click()
       await expect(installButton).toBeEnabled()
-      await expect(drawer).toContainText(
-        "Installs MobiFlight Nano 3.1.4 on the Arduino Nano at COM3",
-      )
+      await expect(
+        drawer.getByRole("radio", { name: /MobiFlight Nano/ }),
+      ).toBeChecked()
     })
   })
 
@@ -1156,9 +1153,9 @@ test.describe("Controller Management", () => {
         "KAV Simulations",
       ])
       await drawer.getByRole("radio", { name: /CoreFlightTech FCU/ }).click()
-      await expect(drawer).toContainText(
-        "Installs CoreFlightTech FCU 9.0.0 on the CoreFlightTech FCU at COM3",
-      )
+      await expect(
+        drawer.getByRole("radio", { name: /CoreFlightTech FCU/ }),
+      ).toBeChecked()
     })
 
     await test.step("Show only the selected firmware after the pick", async () => {
@@ -1309,9 +1306,11 @@ test.describe("Controller Management", () => {
 
     await test.step("Install the firmware with the selected configuration", async () => {
       await drawer.getByText("Prototyping Board", { exact: true }).click()
-      await expect(drawer).toContainText(
-        "Installs MobiFlight Mega 3.1.4 on the Arduino Mega 2560 at COM3, then uploads the device configuration “Prototyping Board”",
-      )
+      await expect(
+        deviceConfigurationSection.getByRole("radio", {
+          name: /^Prototyping Board The device definitions for the Prototyping Board from/,
+        }),
+      ).toBeChecked()
       await drawer.getByRole("button", { name: "Install", exact: true }).click()
       await expect
         .poll(async () => (await mobiFlightPage.getTrackedCommands())?.pop())

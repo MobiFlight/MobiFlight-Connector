@@ -365,27 +365,7 @@ const InstallFirmwareDrawer = () => {
             </InstallSection>
           )}
         </div>
-        <DrawerFooter className="border-border flex-row items-center justify-between gap-4 border-t">
-          <p className="text-muted-foreground text-sm">
-            {firmware &&
-              (deviceConfig
-                ? t(
-                    "ControllerManagement.Install.Summary.WithDeviceConfiguration",
-                    {
-                      firmware: firmware.MobiFlightType,
-                      version: firmware.Version,
-                      name: firmware.FriendlyName,
-                      port: controller?.Port,
-                      deviceConfig: deviceConfig.Name,
-                    },
-                  )
-                : t("ControllerManagement.Install.Summary.Firmware", {
-                    firmware: firmware.MobiFlightType,
-                    version: firmware.Version,
-                    name: firmware.FriendlyName,
-                    port: controller?.Port,
-                  }))}
-          </p>
+        <DrawerFooter className="border-border flex-row items-center justify-end gap-4 border-t">
           <div className="flex shrink-0 flex-row gap-2">
             <Button variant="outline" onClick={closeDrawer}>
               {t("Dialog.General.Cancel")}

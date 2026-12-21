@@ -126,10 +126,6 @@
         "Predefined": "Vordefinierte Konfigurationen",
         "More": "Weitere Konfigurationen ({{number}})"
       },
-      "Summary": {
-        "Firmware": "Installiert {{firmware}} {{version}} auf dem {{name}} an {{port}}",
-        "WithDeviceConfiguration": "Installiert {{firmware}} {{version}} auf dem {{name}} an {{port}} und lädt danach die Gerätekonfiguration „{{deviceConfig}}“ hoch"
-      },
       "Install": "Installieren"
     },
     "DeviceConfiguration": {
