@@ -418,12 +418,7 @@ const ControllerDetails = () => {
               open={isRemoveDialogOpen}
               onOpenChange={setIsRemoveDialogOpen}
               title={t("ControllerManagement.Details.Remove.Title")}
-              description={t(
-                "ControllerManagement.Details.Remove.Description",
-                {
-                  name: controller.Name,
-                },
-              )}
+              description={t("ControllerManagement.Details.Remove.Description")}
               keepEditingLabel={t("Dialog.General.Cancel")}
               keepEditing={() => setIsRemoveDialogOpen(false)}
               discardChangesLabel={t("Dialog.General.Remove")}

@@ -2015,7 +2015,7 @@ test.describe("Controller Management", () => {
       await removeButton.click()
       await expect(dialog).toContainText("Remove this controller?")
       await expect(dialog).toContainText(
-        "MobiFlight forgets “X-TOUCH MINI” and its settings.",
+        "We won’t show this controller anymore until you connect it again.",
       )
     })
 

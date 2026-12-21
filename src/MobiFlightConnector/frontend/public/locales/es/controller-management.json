@@ -54,12 +54,12 @@
       "NotFoundHint": "Este controlador nunca se ha conectado a MobiFlight.",
       "Remove": {
         "Title": "¿Eliminar este controlador?",
-        "Description": "MobiFlight olvida «{{name}}» y su configuración. Si lo vuelves a conectar, aparecerá como un controlador nuevo."
+        "Description": "No mostraremos este controlador hasta que lo vuelvas a conectar."
       },
       "RemoveFirmware": {
         "Label": "Eliminar firmware",
         "Title": "¿Eliminar el firmware de {{name}}?",
-        "Description": "Se pierde la configuración de dispositivos del controlador y MobiFlight olvida el controlador. Después puedes usarlo con otro software o volver a instalar el firmware.",
+        "Description": "Eliminaremos el firmware y toda la configuración de dispositivos de este controlador. Después puedes usarlo con otro software o volver a instalar el firmware.",
         "Keep": "Conservar firmware"
       }
     },
