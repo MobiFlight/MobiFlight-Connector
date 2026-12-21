@@ -391,6 +391,11 @@
       "Description_other": "{{count}} de tus controladores se pueden actualizar.",
       "Action": "Mostrar controladores"
     },
+    "NewControllerFound": {
+      "Title": "¡Nuevo controlador encontrado!",
+      "Description": "{{name}} en {{port}} se puede configurar para MobiFlight.",
+      "Action": "Mostrar controlador"
+    },
     "SimConnectionLost": {
       "Title": "Conexión perdida",
       "Description": "Se perdió la conexión con {{simType}}."
@@ -415,7 +420,6 @@
   },
   "Startup": {
     "Starting": "Iniciando MobiFlight...",
-    "CheckingFirmwareUpdates": "Buscando actualizaciones de firmware...",
     "ScanningControllers": "Buscando controladores conectados...",
     "LoadingLastConfig": "Cargando última configuración...",
     "Finished": "Finalizado.",

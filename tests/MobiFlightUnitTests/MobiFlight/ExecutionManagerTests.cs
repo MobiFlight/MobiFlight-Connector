@@ -3619,6 +3619,29 @@ namespace MobiFlight.Tests
             Assert.AreEqual(2, count);
         }
 
+        [TestMethod]
+        public void GetBoardsForFirmwareInstall_ShouldOfferOnlyEnabledBoardsWithoutFirmwareOnACOMPort()
+        {
+            // Arrange
+            var board = new Board { Info = new Info { FriendlyName = "Arduino Mega 2560", CanInstallFirmware = true } };
+            var newBoard = new MobiFlightModuleInfo { Port = "COM5", Board = board };
+            List<MobiFlightModuleInfo> modules =
+            [
+                newBoard,
+                new() { Port = "COM6", Board = board, Type = MobiFlightModule.TYPE_IGNORED },
+                new() { Port = "COM7", Board = board, Type = MobiFlightModule.TYPE_BUSYPORT },
+                new() { Port = "COM8", Board = board, Serial = "SN-1234567890", Version = "2.5.1" },
+                new() { Port = "E:\\", Board = board },
+                new() { Port = "COM9", Board = new Board { Info = new Info { FriendlyName = "Arduino Leonardo" } } },
+            ];
+
+            // Act
+            var boards = ExecutionManager.GetBoardsForFirmwareInstall(modules);
+
+            // Assert
+            CollectionAssert.AreEqual(new List<MobiFlightModuleInfo> { newBoard }, boards);
+        }
+
         #endregion
     }
 }

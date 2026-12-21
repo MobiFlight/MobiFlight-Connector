@@ -64,7 +64,6 @@ test("Test that backend progress state is localized", async ({
 
   const backendMessages = [
     { value: 10, text: "Startup.Starting" },
-    { value: 20, text: "Startup.CheckingFirmwareUpdates" },
     { value: 30, text: "Startup.LoadingLastConfig" },
     { value: 50, text: "Startup.ScanningControllers" },
     { value: 99, text: "Startup.Finished" },

@@ -377,7 +377,6 @@
   },
   "Startup": {
     "Starting": "Iniciando MobiFlight...",
-    "CheckingFirmwareUpdates": "Verificando atualizações de firmware...",
     "ScanningControllers": "Procurando controladores conectados...",
     "LoadingLastConfig": "Carregando última configuração...",
     "Finished": "Concluído.",

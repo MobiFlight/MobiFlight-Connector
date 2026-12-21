@@ -151,6 +151,7 @@ export interface Notification {
     | "ControllerAutoBindSuccessful"
     | "ControllerManualBindRequired"
     | "FirmwareUpdateAvailable"
+    | "NewControllerFound"
     | "ProjectFileExtensionMigrated"
     | "SimConnectionLost"
     | "SimStopped"

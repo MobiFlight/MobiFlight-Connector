@@ -190,6 +190,44 @@ test.describe("Generic Notifications tests", () => {
     await expect(toastFirmwareUpdate).not.toBeVisible()
   })
 
+  test("New controller notification leads to its details", async ({
+    configListPage,
+    page,
+  }) => {
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+
+    for (const port of ["COM5", "COM6"]) {
+      await configListPage.mobiFlightPage.publishMessage({
+        key: "Notification",
+        payload: {
+          Event: "NewControllerFound",
+          Context: {
+            Name: "Arduino Mega 2560",
+            Port: port,
+            Serial: `PORT-${port}`,
+          },
+        },
+      })
+    }
+    // one notification per board
+    await expect(
+      page.getByTestId("toast-new-controller-PORT-COM5"),
+    ).toBeVisible()
+    const toastNewController = page.getByTestId(
+      "toast-new-controller-PORT-COM6",
+    )
+    await expect(toastNewController).toContainText(
+      "Arduino Mega 2560 at COM6 can be set up for MobiFlight.",
+    )
+
+    await toastNewController
+      .getByRole("button", { name: "Show controller" })
+      .click()
+    await expect(page).toHaveURL(/\/controllers\/PORT-COM6$/)
+    await expect(toastNewController).not.toBeVisible()
+  })
+
   test("Confirm Sim Connection Lost Notification shows correctly", async ({
     configListPage,
     page,

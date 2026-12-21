@@ -377,7 +377,6 @@
   },
   "Startup": {
     "Starting": "MobiFlight を起動しています...",
-    "CheckingFirmwareUpdates": "ファームウェア更新を確認しています...",
     "ScanningControllers": "接続されているコントローラーをスキャンしています...",
     "LoadingLastConfig": "最後の設定を読み込んでいます...",
     "Finished": "完了しました。",

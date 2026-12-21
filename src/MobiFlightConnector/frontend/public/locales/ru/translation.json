@@ -377,7 +377,6 @@
   },
   "Startup": {
     "Starting": "Запуск MobiFlight...",
-    "CheckingFirmwareUpdates": "Проверка наличия обновлений встроенного ПО...",
     "ScanningControllers": "Поиск подключенных контроллеров...",
     "LoadingLastConfig": "Загрузка последней конфигурации...",
     "Finished": "Завершение загрузки.",

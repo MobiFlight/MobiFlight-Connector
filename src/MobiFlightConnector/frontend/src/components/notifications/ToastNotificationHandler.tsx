@@ -72,6 +72,25 @@ export const ToastNotificationHandler = () => {
         break
       }
 
+      case "NewControllerFound": {
+        const { Name, Port, Serial } = notification.Context ?? {}
+        toast({
+          id: `new-controller-${Serial}`,
+          title: t("Notifications.NewControllerFound.Title"),
+          description: t("Notifications.NewControllerFound.Description", {
+            name: Name,
+            port: Port,
+          }),
+          button: {
+            label: t("Notifications.NewControllerFound.Action"),
+            onClick: () => navigate(`/controllers/${Serial}`),
+          },
+          // stays until the user closes it, one per board
+          options: { id: `new-controller-${Serial}`, duration: Infinity },
+        })
+        break
+      }
+
       case "ProjectFileExtensionMigrated":
         toast({
           id: "file-extension-migrated",

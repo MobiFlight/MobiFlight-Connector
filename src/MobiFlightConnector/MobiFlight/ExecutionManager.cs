@@ -640,6 +640,20 @@ namespace MobiFlight
         }
 
         /// <summary>
+        /// The boards that can get MobiFlight firmware and show up in the controller list: enabled, not busy,
+        /// without firmware, on a COM port.
+        /// </summary>
+        internal static List<MobiFlightModuleInfo> GetBoardsForFirmwareInstall(IEnumerable<MobiFlightModuleInfo> modules)
+        {
+            return modules
+                .Where(m => m.Type != MobiFlightModule.TYPE_IGNORED
+                            && m.Type != MobiFlightModule.TYPE_BUSYPORT
+                            && m.FirmwareInstallPossible()
+                            && (m.Port?.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ?? false))
+                .ToList();
+        }
+
+        /// <summary>
         /// The USB vendor or product id of an HID controller as hex, like the serial port monitor reports it, e.g. "2341". Null if unknown.
         /// </summary>
         internal static string ToUsbIdHex(int id)
