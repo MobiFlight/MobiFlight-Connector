@@ -20,6 +20,7 @@ import { Progress } from "@/components/ui/progress"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   canBeDisabled,
+  firmwareJobStartedOn,
   getAnalogInputMaxValue,
   getConnectionStatus,
   getControllerType,
@@ -126,7 +127,9 @@ const ControllerDetails = () => {
   const navigate = useNavigate()
   const { serial } = useParams()
   const controller = useControllerStore((state) =>
-    state.allControllers.find((c) => c.Serial === serial),
+    state.allControllers.find(
+      (c) => c.Serial === serial || firmwareJobStartedOn(c, serial),
+    ),
   )
   const succeededFirmwareJobs = useSucceededFirmwareJobs()
   const isConnected =

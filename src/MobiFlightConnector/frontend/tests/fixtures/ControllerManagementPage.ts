@@ -327,6 +327,41 @@ export class ControllerManagementPage {
   }
 
   /**
+   * Publishes what the backend sends once the firmware is installed on the microcontroller board at COM3
+   * and the job uploads the device configuration: the microcontroller board as a MobiFlight controller
+   * with its new serial, still with the job that started at COM3
+   */
+  async uploadDeviceConfigurationAfterInstall(failed = false) {
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: {
+        Controllers: [
+          {
+            Name: "MobiFlight Mega",
+            Serial: "SN-NEW",
+            ConnectionStatus: "Detected",
+            Enabled: true,
+            Firmware: {
+              Current: "3.1.4",
+              Latest: "3.1.4",
+              UpdateAvailable: false,
+              CanResetBoard: true,
+            },
+            Devices: [],
+            FirmwareJob: {
+              Serial: "PORT-COM3",
+              Step: "UploadDeviceConfiguration",
+              StepNumber: 2,
+              StepCount: 2,
+              Failed: failed,
+            },
+          },
+        ],
+      },
+    })
+  }
+
+  /**
    * Publishes what the backend sends once the firmware is installed on the microcontroller board at COM3:
    * the microcontroller board as a MobiFlight controller with its new serial,
    * then the job that finished.

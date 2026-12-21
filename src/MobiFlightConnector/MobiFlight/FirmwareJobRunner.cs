@@ -23,6 +23,7 @@ namespace MobiFlight
         /// </summary>
         private sealed class Job
         {
+            public string Serial { get; init; }
             public IReadOnlyList<FirmwareJobStep> Steps { get; init; }
             public Func<string> CurrentSerial { get; init; }
             public Action OnSucceeded { get; init; }
@@ -72,7 +73,7 @@ namespace MobiFlight
                 return false;
             }
 
-            return await RunJobAsync(serial, new Job { Steps = steps, CurrentSerial = currentSerial, OnSucceeded = onSucceeded });
+            return await RunJobAsync(serial, new Job { Serial = serial, Steps = steps, CurrentSerial = currentSerial, OnSucceeded = onSucceeded });
         }
 
         /// <summary>
@@ -110,7 +111,7 @@ namespace MobiFlight
             var steps = job.Steps;
             for (var index = job.SucceededSteps; index < steps.Count; index++)
             {
-                job.State = new FirmwareJob { Step = steps[index].Name, StepNumber = index + 1, StepCount = steps.Count };
+                job.State = new FirmwareJob { Serial = job.Serial, Step = steps[index].Name, StepNumber = index + 1, StepCount = steps.Count };
                 jobs[serial] = job;
                 onJobsChanged?.Invoke();
 

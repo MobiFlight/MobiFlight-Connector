@@ -50,6 +50,8 @@ export type ControllerFirmware = {
 
 /** A firmware job runs its steps one after the other; a failed job stays until the user tries again */
 export type FirmwareJob = {
+  /** The serial of the controller the job started on, e.g. "PORT-COM5"; it stays when the controller gets its new serial */
+  Serial: string
   /** The step that runs or failed */
   Step: FirmwareJobStep
   /** The number of that step, starting at 1 */

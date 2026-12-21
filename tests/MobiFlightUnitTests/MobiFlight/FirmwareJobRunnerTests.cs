@@ -133,8 +133,8 @@ namespace MobiFlightUnitTests.MobiFlight
 
             // Assert
             Assert.HasCount(3, publishedJobs);
-            Assert.AreEqual(new FirmwareJob { Step = "InstallFirmware", StepNumber = 1, StepCount = 2 }, publishedJobs[0]);
-            Assert.AreEqual(new FirmwareJob { Step = "UploadDeviceConfiguration", StepNumber = 2, StepCount = 2 }, publishedJobs[1]);
+            Assert.AreEqual(new FirmwareJob { Serial = "SN-1", Step = "InstallFirmware", StepNumber = 1, StepCount = 2 }, publishedJobs[0]);
+            Assert.AreEqual(new FirmwareJob { Serial = "SN-1", Step = "UploadDeviceConfiguration", StepNumber = 2, StepCount = 2 }, publishedJobs[1]);
             Assert.IsNull(publishedJobs[2]);
             Assert.IsNull(runner.GetJob("SN-1"));
         }
@@ -149,7 +149,7 @@ namespace MobiFlightUnitTests.MobiFlight
             await runner.RunAsync("SN-1", steps);
 
             // Assert
-            var expected = new FirmwareJob { Step = "UploadDeviceConfiguration", StepNumber = 2, StepCount = 2, Failed = true };
+            var expected = new FirmwareJob { Serial = "SN-1", Step = "UploadDeviceConfiguration", StepNumber = 2, StepCount = 2, Failed = true };
             Assert.AreEqual(expected, runner.GetJob("SN-1"));
             Assert.AreEqual(expected, publishedJobs[^1]);
         }
@@ -180,7 +180,7 @@ namespace MobiFlightUnitTests.MobiFlight
             // Assert
             Assert.IsTrue(result);
             Assert.IsNull(jobOfThePort);
-            Assert.AreEqual(new FirmwareJob { Step = "UploadDeviceConfiguration", StepNumber = 2, StepCount = 2 }, jobOfTheController);
+            Assert.AreEqual(new FirmwareJob { Serial = "PORT-COM5", Step = "UploadDeviceConfiguration", StepNumber = 2, StepCount = 2 }, jobOfTheController);
             Assert.IsNull(runner.GetJob("SN-1"));
         }
 
@@ -201,7 +201,7 @@ namespace MobiFlightUnitTests.MobiFlight
             // Assert
             Assert.IsNull(runner.GetJob("PORT-COM5"));
             Assert.AreEqual(
-                new FirmwareJob { Step = "UploadDeviceConfiguration", StepNumber = 2, StepCount = 2, Failed = true },
+                new FirmwareJob { Serial = "PORT-COM5", Step = "UploadDeviceConfiguration", StepNumber = 2, StepCount = 2, Failed = true },
                 runner.GetJob("SN-1"));
         }
 
@@ -307,7 +307,7 @@ namespace MobiFlightUnitTests.MobiFlight
             Assert.IsFalse(result);
             Assert.AreEqual(0, succeeded);
             Assert.AreEqual(
-                new FirmwareJob { Step = "UploadDeviceConfiguration", StepNumber = 2, StepCount = 2, Failed = true },
+                new FirmwareJob { Serial = "SN-1", Step = "UploadDeviceConfiguration", StepNumber = 2, StepCount = 2, Failed = true },
                 runner.GetJob("SN-1"));
         }
 

@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
+  firmwareJobStartedOn,
   getConnectionStatus,
   getControllerType,
   getFirmwareAction,
@@ -146,15 +147,14 @@ const ControllerManagementDialog = () => {
                   const failedJob = job?.Failed ? job : undefined
                   const succeededStep = succeededFirmwareJobs[controller.Serial]
                   const installRoute = `/controllers/${encodeURIComponent(controller.Serial)}/install`
+                  const isSelected =
+                    controller.Serial === selectedSerial ||
+                    firmwareJobStartedOn(controller, selectedSerial)
                   return (
                     <li
                       key={controller.Serial}
                       aria-busy={runningJob ? "true" : undefined}
-                      aria-current={
-                        controller.Serial === selectedSerial
-                          ? "true"
-                          : undefined
-                      }
+                      aria-current={isSelected ? "true" : undefined}
                       className="border-border bg-card hover:bg-muted/40 aria-[current=true]:bg-primary/10 aria-[current=true]:border-primary relative flex flex-row items-center gap-4 rounded-md border p-3"
                     >
                       <ControllerIcon

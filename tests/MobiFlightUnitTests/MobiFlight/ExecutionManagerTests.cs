@@ -3147,7 +3147,7 @@ namespace MobiFlight.Tests
 
             // Assert
             var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
-            var expected = new FirmwareJob { Step = "UpdateFirmware", StepNumber = 1, StepCount = 1, Failed = true };
+            var expected = new FirmwareJob { Serial = "SN-1", Step = "UpdateFirmware", StepNumber = 1, StepCount = 1, Failed = true };
             Assert.AreEqual(expected, controllers.Single(c => c.Serial == "SN-1").FirmwareJob);
             Assert.IsNull(controllers.Single(c => c.Serial == "SN-2").FirmwareJob);
         }

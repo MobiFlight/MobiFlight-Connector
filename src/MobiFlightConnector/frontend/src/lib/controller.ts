@@ -35,6 +35,15 @@ export const getConnectionStatus = (
   controller: Partial<Controller>,
 ): ConnectionStatus => controller.ConnectionStatus ?? "Detected"
 
+/**
+ * Whether the controller's firmware job started on this serial. Installing the firmware gives the
+ * controller a new serial while the job still runs, so the old serial in the route finds it this way.
+ */
+export const firmwareJobStartedOn = (
+  controller: Partial<Controller>,
+  serial: string | undefined,
+) => !!controller.FirmwareJob && controller.FirmwareJob.Serial === serial
+
 /** What the user can do about the firmware of a controller */
 export type FirmwareAction = "Update" | "Install"
 

@@ -1445,7 +1445,8 @@ test.describe("Controller Management", () => {
   }) => {
     await controllerManagementPage.gotoPage()
     const details = controllerManagementPage.getDetailsSection()
-    const job = {
+    const job: FirmwareJob = {
+      Serial: "PORT-COM3",
       Step: "InstallFirmware",
       StepNumber: 1,
       StepCount: 1,
@@ -1471,6 +1472,52 @@ test.describe("Controller Management", () => {
       await expect(details).toContainText("Installing the firmware failed.")
       await details.getByRole("link", { name: "Try again" }).click()
       await expect(controllerManagementPage.getInstallDrawer()).toBeVisible()
+    })
+  })
+
+  test("Controller Management - Install keeps showing the controller while its new serial uploads the device configuration", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    const details = controllerManagementPage.getDetailsSection()
+    await controllerManagementPage.initWithCompatibleBoard()
+    await page.getByRole("link", { name: "Arduino Mega 2560" }).click()
+    await expect(
+      page.getByRole("heading", { name: "Arduino Mega 2560" }),
+    ).toBeVisible()
+
+    await test.step("Show the upload on the new controller", async () => {
+      await controllerManagementPage.uploadDeviceConfigurationAfterInstall()
+      await expect(page).toHaveURL(/\/controllers\/PORT-COM3$/)
+      await expect(
+        controllerManagementPage
+          .getControllerItems()
+          .filter({ hasText: "MobiFlight Mega" }),
+      ).toHaveAttribute("aria-current", "true")
+      await expect(
+        details.getByRole("progressbar", { name: "MobiFlight Mega" }),
+      ).toHaveAttribute("aria-valuetext", /uploading the device configuration/)
+    })
+
+    await test.step("Offer to try again when the upload failed", async () => {
+      await controllerManagementPage.uploadDeviceConfigurationAfterInstall(true)
+      await expect(details).toContainText(
+        "Uploading the device configuration failed.",
+      )
+      await expect(
+        details.getByRole("button", { name: "Try again" }),
+      ).toBeVisible()
+    })
+
+    await test.step("Show the result once the job finished", async () => {
+      await controllerManagementPage.finishFirmwareInstall(
+        "UploadDeviceConfiguration",
+      )
+      await expect(page).toHaveURL(/\/controllers\/SN-NEW$/)
+      await expect(details).toContainText(
+        "Successfully installed firmware and device configuration",
+      )
     })
   })
 
@@ -1569,7 +1616,8 @@ test.describe("Controller Management", () => {
     })
 
     await test.step("Show the job and try again after a failure", async () => {
-      const job = {
+      const job: FirmwareJob = {
+        Serial: "SN-OVERHEAD",
         Step: "RemoveFirmware",
         StepNumber: 1,
         StepCount: 1,
@@ -1723,17 +1771,18 @@ test.describe("Controller Management", () => {
     const { mobiFlightPage } = controllerManagementPage
     await controllerManagementPage.gotoPage()
     await mobiFlightPage.trackCommand("CommandControllerAction")
-    const running: FirmwareJob = {
+    const running = (serial: string): FirmwareJob => ({
+      Serial: serial,
       Step: "UpdateFirmware",
       StepNumber: 1,
       StepCount: 1,
       Failed: false,
-    }
+    })
 
     await test.step("Update the outdated controllers, retry failed ones, skip running ones", async () => {
       await controllerManagementPage.initWithOutdatedControllers({
-        "SN-RADIO": { ...running, Failed: true },
-        "SN-GLARE": running,
+        "SN-RADIO": { ...running("SN-RADIO"), Failed: true },
+        "SN-GLARE": running("SN-GLARE"),
       })
       await page.getByRole("button", { name: "Update all (2)" }).click()
       const commands = await mobiFlightPage.getTrackedCommands()
@@ -1749,9 +1798,9 @@ test.describe("Controller Management", () => {
 
     await test.step("Show that the updates run when nothing is left to start", async () => {
       await controllerManagementPage.initWithOutdatedControllers({
-        "SN-OVERHEAD": running,
-        "SN-RADIO": running,
-        "SN-GLARE": running,
+        "SN-OVERHEAD": running("SN-OVERHEAD"),
+        "SN-RADIO": running("SN-RADIO"),
+        "SN-GLARE": running("SN-GLARE"),
       })
       await expect(
         page.getByRole("button", { name: "Updating…" }),
@@ -1781,6 +1830,7 @@ test.describe("Controller Management", () => {
 
     await test.step("Show only name, type and progress while the job runs", async () => {
       await controllerManagementPage.initWithOutputControllers({
+        Serial: "SN-OVERHEAD",
         Step: "UpdateFirmware",
         StepNumber: 1,
         StepCount: 1,
@@ -1803,6 +1853,7 @@ test.describe("Controller Management", () => {
       await expect(item.getByRole("switch")).toHaveCount(0)
 
       await controllerManagementPage.initWithOutputControllers({
+        Serial: "SN-OVERHEAD",
         Step: "UpdateFirmware",
         StepNumber: 2,
         StepCount: 2,
@@ -1813,6 +1864,7 @@ test.describe("Controller Management", () => {
 
     await test.step("Name the failed step and try again", async () => {
       await controllerManagementPage.initWithOutputControllers({
+        Serial: "SN-OVERHEAD",
         Step: "UpdateFirmware",
         StepNumber: 1,
         StepCount: 1,
@@ -1848,6 +1900,7 @@ test.describe("Controller Management", () => {
 
     await test.step("Show the progress instead of the update button", async () => {
       await controllerManagementPage.initWithOutputControllers({
+        Serial: "SN-OVERHEAD",
         Step: "UpdateFirmware",
         StepNumber: 1,
         StepCount: 1,
@@ -1863,6 +1916,7 @@ test.describe("Controller Management", () => {
 
     await test.step("Name the failed step and try again", async () => {
       await controllerManagementPage.initWithOutputControllers({
+        Serial: "SN-OVERHEAD",
         Step: "UpdateFirmware",
         StepNumber: 1,
         StepCount: 1,
@@ -1883,6 +1937,7 @@ test.describe("Controller Management", () => {
 
     await test.step("Try again after the device configuration failed to upload", async () => {
       await controllerManagementPage.initWithOutputControllers({
+        Serial: "SN-OVERHEAD",
         Step: "UploadDeviceConfiguration",
         StepNumber: 2,
         StepCount: 2,
