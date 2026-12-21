@@ -619,6 +619,66 @@ namespace MobiFlight.Tests
             };
         }
 
+        private static Board CreateCommunityBoardInTempFolder(string configFile)
+        {
+            var basePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.IO.Path.GetRandomFileName());
+            System.IO.Directory.CreateDirectory(System.IO.Path.Combine(basePath, "config"));
+            if (configFile != null)
+            {
+                System.IO.File.WriteAllText(System.IO.Path.Combine(basePath, "config", configFile), "");
+            }
+
+            return new Board
+            {
+                BasePath = basePath,
+                Info = new Info { MobiFlightType = "CoreFlightTech FCU", FirmwareBaseName = "coreflighttech_fcu_mega" }
+            };
+        }
+
+        [TestMethod]
+        public void AddDefaultDeviceConfig_ShouldListTheFileNamedAfterTheFirmware_WhenItExists()
+        {
+            // Arrange
+            var board = CreateCommunityBoardInTempFolder("coreflighttech_fcu_mega.mfmc");
+
+            // Act
+            board.AddDefaultDeviceConfig();
+
+            // Assert
+            var deviceConfig = board.Info.DeviceConfigs.Single();
+            Assert.AreEqual("CoreFlightTech FCU", deviceConfig.Name);
+            Assert.AreEqual("Default device configuration.", deviceConfig.Description);
+            Assert.AreEqual("coreflighttech_fcu_mega.mfmc", deviceConfig.File);
+        }
+
+        [TestMethod]
+        public void AddDefaultDeviceConfig_ShouldListNothing_WhenTheFileDoesNotExist()
+        {
+            // Arrange
+            var board = CreateCommunityBoardInTempFolder(null);
+
+            // Act
+            board.AddDefaultDeviceConfig();
+
+            // Assert
+            Assert.IsNull(board.Info.DeviceConfigs);
+        }
+
+        [TestMethod]
+        public void AddDefaultDeviceConfig_ShouldKeepTheList_WhenTheBoardDefinitionHasOne()
+        {
+            // Arrange
+            var board = CreateCommunityBoardInTempFolder("coreflighttech_fcu_mega.mfmc");
+            var deviceConfigs = new[] { new DeviceConfigFile { Name = "Airbus A320 FCU", File = "coreflighttech_fcu_captain_mega.mfmc" } };
+            board.Info.DeviceConfigs = deviceConfigs;
+
+            // Act
+            board.AddDefaultDeviceConfig();
+
+            // Assert
+            Assert.AreSame(deviceConfigs, board.Info.DeviceConfigs);
+        }
+
         [TestMethod]
         public void GetDeviceConfigFilePath_ShouldReturnTheFileInTheBoardsFolder_WhenTheBoardIsCore()
         {

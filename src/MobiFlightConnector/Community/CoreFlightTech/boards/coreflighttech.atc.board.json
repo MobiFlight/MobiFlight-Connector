@@ -36,6 +36,7 @@
     "LatestFirmwareVersion": "1.0.0",
     "MobiFlightType": "CoreFlightTech ATC",
     "ResetFirmwareFile": "reset.arduino_uno_1_0_2.hex",
+    "UsesBundledDeviceConfig": true,
     "Community": {
       "Project": "CoreFlightTech",
       "Website": "https://coreflighttech.com/product/b737-atc-radio-module/",

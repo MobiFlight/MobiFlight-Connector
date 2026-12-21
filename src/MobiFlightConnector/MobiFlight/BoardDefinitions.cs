@@ -113,6 +113,7 @@ namespace MobiFlight
 
                     var boardPath = Path.GetDirectoryName(definitionFile);
                     board.BasePath = Path.GetDirectoryName(boardPath);
+                    board.AddDefaultDeviceConfig();
 
                     // Take the logo as the fallback for the board picture
                     var logoPath = $@"{board.BasePath}\logo.png";

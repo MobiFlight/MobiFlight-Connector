@@ -41,6 +41,7 @@
     "FriendlyName": "CoreFlightTech FCU",
     "MobiFlightType": "CoreFlightTech FCU",
     "ResetFirmwareFile": "reset.arduino_mega_1_0_2.hex",
+    "UsesBundledDeviceConfig": true,
     "Community": {
       "Project": "CoreFlightTech",
       "Website": "https://coreflighttech.com/product/a320-fcu/",

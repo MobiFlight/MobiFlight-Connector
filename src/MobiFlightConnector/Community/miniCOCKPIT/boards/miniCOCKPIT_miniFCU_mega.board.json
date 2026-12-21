@@ -46,6 +46,7 @@
         "miniCOCKPIT_miniEFIS",
         "miniCOCKPIT_miniOVHD"
       ],
+      "UsesBundledDeviceConfig": true,
       "Community": {
         "Project": "miniCOCKPIT",
         "Website": "https://minicockpit.com/",

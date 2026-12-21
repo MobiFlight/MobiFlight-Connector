@@ -41,6 +41,7 @@
     "FriendlyName": "CoreFlightTech MCP",
     "MobiFlightType": "CoreFlightTech MCP",
     "ResetFirmwareFile": "reset.arduino_mega_1_0_2.hex",
+    "UsesBundledDeviceConfig": true,
     "Community": {
       "Project": "CoreFlightTech",
       "Website": "https://coreflighttech.com/product/boeing-737-mcp/",

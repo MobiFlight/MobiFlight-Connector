@@ -465,33 +465,30 @@ namespace MobiFlight
         }
 
         /// <summary>
-        /// Get the name for the Default Config
+        /// Lists the device config named after the firmware, e.g. "coreflighttech_fcu_mega.mfmc",
+        /// for a board definition from before <see cref="Info.DeviceConfigs"/> existed
         /// </summary>
-        /// <returns>The </returns>
-        protected string GetDefaultDeviceConfigFilePath()
+        public void AddDefaultDeviceConfig()
         {
-            return Path.Combine(BasePath, "config", $"{Info.FirmwareBaseName}.mfmc");
+            if (Info.DeviceConfigs != null) return;
+
+            var file = $"{Info.FirmwareBaseName}.mfmc";
+            if (!File.Exists(Path.Combine(GetDeviceConfigFolder(), file))) return;
+
+            Info.DeviceConfigs = new[]
+            {
+                new DeviceConfigFile
+                {
+                    Name = Info.MobiFlightType,
+                    Description = "Default device configuration.",
+                    File = file
+                }
+            };
         }
 
         public IEnumerable<DeviceConfigFile> GetExistingDeviceConfigFiles()
         {
-            // this is the fallback that we used before we had the DeviceConfigs property
-            if (Info.DeviceConfigs == null)
-            {
-                var DefaultDeviceConfigFile = GetDefaultDeviceConfigFilePath();
-                if (!File.Exists(DefaultDeviceConfigFile))
-                    return new List<DeviceConfigFile>();
-
-                return new List<DeviceConfigFile>
-                {
-                    new DeviceConfigFile
-                    {
-                        Name = "Default",
-                        Description = "Default device configuration.",
-                        File = DefaultDeviceConfigFile
-                    }
-                };
-            }
+            if (Info.DeviceConfigs == null) return new List<DeviceConfigFile>();
 
             var configFolder = GetDeviceConfigFolder();
 
