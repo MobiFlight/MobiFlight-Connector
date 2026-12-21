@@ -1033,6 +1033,9 @@ test.describe("Controller Management", () => {
       ).toBeChecked()
       // only MobiFlight firmware fits, so there's nothing to switch between
       await expect(drawer.getByRole("tablist")).toHaveCount(0)
+      await expect(drawer.getByRole("button", { name: "Change" })).toHaveCount(
+        0,
+      )
       await expect(drawer).toContainText(
         "Installs MobiFlight Mega 3.1.4 on the Arduino Mega 2560 at COM3",
       )
@@ -1128,7 +1131,7 @@ test.describe("Controller Management", () => {
       .getByRole("link", { name: "Install firmware" })
       .click()
 
-    await test.step("Start with the MobiFlight firmware, preselected", async () => {
+    await test.step("Start on the MobiFlight tab, with nothing selected", async () => {
       await expect(drawer.getByRole("tab")).toHaveText([
         "MobiFlight firmware1",
         "Partner products2",
@@ -1137,9 +1140,10 @@ test.describe("Controller Management", () => {
       await expect(
         drawer.getByRole("tab", { name: /MobiFlight firmware/ }),
       ).toHaveAttribute("aria-selected", "true")
+      await expect(drawer.getByRole("radio", { checked: true })).toHaveCount(0)
       await expect(
-        drawer.getByRole("radio", { name: /Arduino Mega 2560/ }),
-      ).toBeChecked()
+        drawer.getByRole("button", { name: "Install", exact: true }),
+      ).toBeDisabled()
       await expect(
         drawer.getByRole("img", { name: "Arduino Mega 2560" }),
       ).toHaveAttribute("src", "/Boards/mobiflight_mega.png")
@@ -1155,6 +1159,29 @@ test.describe("Controller Management", () => {
       await expect(drawer).toContainText(
         "Installs CoreFlightTech FCU 9.0.0 on the CoreFlightTech FCU at COM3",
       )
+    })
+
+    await test.step("Show only the selected firmware after the pick", async () => {
+      for (const tab of await drawer.getByRole("tab").all()) {
+        await expect(tab).toBeDisabled()
+      }
+      await expect(drawer.getByRole("heading", { level: 4 })).toHaveText([
+        "CoreFlightTech",
+      ])
+      await expect(drawer.getByRole("radio")).toHaveCount(1)
+      await expect(
+        drawer.getByRole("radio", { name: /CoreFlightTech FCU/ }),
+      ).toBeChecked()
+    })
+
+    await test.step("Change opens the list on the tab of the selected firmware", async () => {
+      await drawer.getByRole("button", { name: "Change" }).click()
+      await expect(
+        drawer.getByRole("tab", { name: /Partner products/ }),
+      ).toHaveAttribute("aria-selected", "true")
+      await expect(
+        drawer.getByRole("radio", { name: /CoreFlightTech FCU/ }),
+      ).toBeChecked()
     })
 
     await test.step("List the community products", async () => {
@@ -1240,12 +1267,18 @@ test.describe("Controller Management", () => {
       .getByRole("link", { name: "Install firmware" })
       .click()
 
+    await test.step("Ask nothing about the device configuration before a firmware is selected", async () => {
+      await expect(drawer.getByRole("radio", { checked: true })).toHaveCount(0)
+      await expect(deviceConfigurationSection).toHaveCount(0)
+    })
+
     await test.step("Ask nothing about the device configuration when the firmware ships none", async () => {
       await drawer.getByRole("radio", { name: /MobiFlight Nano/ }).click()
       await expect(deviceConfigurationSection).toHaveCount(0)
     })
 
     await test.step("List the featured configurations after Build your own", async () => {
+      await drawer.getByRole("button", { name: "Change" }).click()
       await drawer.getByRole("radio", { name: /MobiFlight Mega/ }).click()
       await expect(
         deviceConfigurationSection.getByRole("radio", {

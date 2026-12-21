@@ -103,6 +103,7 @@
       "Description": "Placa en {{port}} · {{name}}",
       "Firmware": {
         "Title": "Firmware",
+        "Change": "Cambiar",
         "Description": "Solo se muestra el firmware compatible con esta placa.",
         "MobiFlight": "Firmware de MobiFlight",
         "None": "MobiFlight no tiene firmware para esta placa.",

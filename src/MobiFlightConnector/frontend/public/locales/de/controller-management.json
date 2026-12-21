@@ -103,6 +103,7 @@
       "Description": "Board an {{port}} · {{name}}",
       "Firmware": {
         "Title": "Firmware",
+        "Change": "Ändern",
         "Description": "Es wird nur Firmware angezeigt, die zu diesem Board passt.",
         "MobiFlight": "MobiFlight-Firmware",
         "None": "MobiFlight hat keine Firmware für dieses Board.",

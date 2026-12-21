@@ -103,6 +103,7 @@
       "Description": "Board at {{port}} · {{name}}",
       "Firmware": {
         "Title": "Firmware",
+        "Change": "Change",
         "Description": "Only firmware that fits this board is shown.",
         "MobiFlight": "MobiFlight firmware",
         "None": "MobiFlight has no firmware for this board.",

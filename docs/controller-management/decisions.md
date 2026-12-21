@@ -264,6 +264,15 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
   - The configurations aren't grouped by source: the firmware already says where they come from (MobiFlight, partner or community), and a configuration always ships with its firmware's board definition.
   - Canvas board 8 still shows the extra choice; this replaces it.
   - PO: "i don't want to necessarily display the 5 configs for the mega that only 10% of the user care about, and where 2 of them are already marked as legacy." and "i would use something like "featured" and when set to false they go into a "more"".
+- **Changed 2026-12-21:** how the drawer leads from the firmware to the device configuration:
+  - No firmware is preselected while more than one fits the board, across all tabs (D40). A single fitting firmware stays preselected.
+  - After the user picks a firmware, the list collapses to that tile, so the device configuration sits right below it. The tabs and the tab's intro text stay, with the tabs disabled, so the layout doesn't jump. A "Change" button opens the list again on the tab of the chosen firmware; it only shows when more than one firmware fits.
+  - The device configuration section only shows once a firmware is selected. Its first option is preselected: "Build your own" where it's offered, otherwise the first predefined configuration.
+  - Install is enabled once both choices are made.
+  - Why: a long list of partner products pushed the device configuration out of view.
+  - PO: "right now mobiflight is pre-selected from the beginning. That would have to change... and then we could collapse after the user made a choice." and "Device Configuration should not show anything until the user has selected a firmware."
+  - PO: "a change button also only if there are really more than 1 options." and "The first option can be pre-selected... that should be the rule. If that is BYO - then its BYO".
+  - PO: "I would not remove the tabs row and the tab page text to prevent the layout jump […] the tabs should simply be disabled."
 
 **D75 "New controller found" opens the details of that controller.** The user then chooses: "Install firmware" opens the install drawer (D74), or the Enabled switch disables it, for a board that's not meant for MobiFlight.
 - PO: "it will open the controller management view, opens the detail view, and then it's gonna be showing something like install firmware […] because we want to leave the user the choice to say, ignore this one."

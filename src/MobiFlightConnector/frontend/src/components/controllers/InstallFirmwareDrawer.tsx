@@ -42,6 +42,8 @@ type OptionCardProps = {
   description?: ReactNode
   /** Shown above the radio button, e.g. the picture of the board */
   picture?: ReactNode
+  /** Called when the user clicks the card, not when the arrow keys select it */
+  onClick?: () => void
 }
 
 /** A radio button shown as a card, so the whole card can be selected */
@@ -50,8 +52,12 @@ const OptionCard = ({
   title,
   description,
   picture,
+  onClick,
 }: OptionCardProps) => (
-  <Label className="border-border hover:bg-muted/40 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5 flex cursor-pointer flex-col gap-3 rounded-md border p-3">
+  <Label
+    onClick={onClick}
+    className="border-border hover:bg-muted/40 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5 flex cursor-pointer flex-col gap-3 rounded-md border p-3"
+  >
     {picture}
     <span className="flex flex-row items-start gap-3">
       <RadioGroupItem value={value} className="mt-0.5" />
@@ -110,16 +116,18 @@ const InstallFirmwareDrawer = () => {
     useState<BoardPartnerLevel>()
   const partnerLevel = selectedPartnerLevel ?? partnerLevels[0]
   const [selectedMobiFlightType, setSelectedMobiFlightType] = useState<string>()
-  // the only firmware of the first tab needs no decision
-  const firstFirmwareOptions = getFirmwareOptions(partnerLevels[0])
+  // the only firmware that fits needs no decision
   const mobiFlightType =
     selectedMobiFlightType ??
-    (firstFirmwareOptions.length === 1
-      ? firstFirmwareOptions[0].MobiFlightType
+    (firmwareOptions.length === 1
+      ? firmwareOptions[0].MobiFlightType
       : undefined)
+  // after the user picks a firmware, only that one is shown
+  const [isFirmwareListOpen, setIsFirmwareListOpen] = useState(true)
   const firmware = firmwareOptions.find(
     (option) => option.MobiFlightType === mobiFlightType,
   )
+  const isFirmwareListCollapsed = !!firmware && !isFirmwareListOpen
   const deviceConfigs = firmware?.DeviceConfigs ?? []
   const featuredDeviceConfigs = deviceConfigs.filter(
     (config) => config.Featured,
@@ -138,6 +146,10 @@ const InstallFirmwareDrawer = () => {
       key={option.MobiFlightType}
       value={option.MobiFlightType}
       title={option.MobiFlightType}
+      onClick={() => {
+        setSelectedMobiFlightType(option.MobiFlightType)
+        setIsFirmwareListOpen(false)
+      }}
       description={
         <>
           {option.FriendlyName}
@@ -166,7 +178,9 @@ const InstallFirmwareDrawer = () => {
   )
 
   const renderFirmwareOptions = (partnerLevel: BoardPartnerLevel) => {
-    const options = getFirmwareOptions(partnerLevel)
+    const options = getFirmwareOptions(partnerLevel).filter(
+      (option) => !isFirmwareListCollapsed || option === firmware,
+    )
     // partners are grouped by their brand
     const projects =
       partnerLevel === "Partner"
@@ -195,6 +209,15 @@ const InstallFirmwareDrawer = () => {
               .map(toFirmwareCard)}
           </Fragment>
         ))}
+        {isFirmwareListCollapsed && firmwareOptions.length > 1 && (
+          <Button
+            variant="outline"
+            className="col-start-1 justify-self-start"
+            onClick={() => setIsFirmwareListOpen(true)}
+          >
+            {t("ControllerManagement.Install.Firmware.Change")}
+          </Button>
+        )}
       </RadioGroup>
     )
   }
@@ -262,7 +285,12 @@ const InstallFirmwareDrawer = () => {
               >
                 <TabsList>
                   {partnerLevels.map((level) => (
-                    <TabsTrigger key={level} value={level} className="gap-1">
+                    <TabsTrigger
+                      key={level}
+                      value={level}
+                      disabled={isFirmwareListCollapsed}
+                      className="gap-1"
+                    >
                       {level === "Core"
                         ? t("ControllerManagement.Install.Firmware.MobiFlight")
                         : t(
