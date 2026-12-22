@@ -1,4 +1,5 @@
 import FirmwareJobProgress from "@/components/controllers/FirmwareJobProgress"
+import FirmwareJobSucceeded from "@/components/controllers/FirmwareJobSucceeded"
 import DeviceIcon from "@/components/icons/DeviceIcon"
 import FirmwareActionIcon from "@/components/icons/FirmwareActionIcon"
 import { Alert } from "@/components/ui/alert"
@@ -18,6 +19,7 @@ import {
   updateFirmware,
 } from "@/lib/controller"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
+import { useSucceededFirmwareJobs } from "@/lib/hooks/useSucceededFirmwareJobs"
 import { useControllerStore } from "@/stores/controllerStore"
 import { FirmwareDevice } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
@@ -48,10 +50,36 @@ const DeviceConfigurationEditor = () => {
   )
   const [filterText, setFilterText] = useState("")
 
+  const succeededFirmwareJobs = useSucceededFirmwareJobs()
+
   const job = controller?.FirmwareJob
   const runningJob = job && !job.Failed ? job : undefined
+  const succeededStep = serial ? succeededFirmwareJobs[serial] : undefined
+  const isOutdated = !!controller?.Firmware?.UpdateAvailable
 
-  const devices = controller?.DeviceConfiguration?.Items
+  // A firmware job disconnects the controller for a moment, and an update keeps the device configuration,
+  // so the list stays while a job runs
+  const [lastDeviceConfiguration, setLastDeviceConfiguration] = useState({
+    serial,
+    deviceConfiguration: controller?.DeviceConfiguration,
+  })
+  const hasNewDeviceConfiguration =
+    !!controller?.DeviceConfiguration &&
+    controller.DeviceConfiguration !==
+      lastDeviceConfiguration.deviceConfiguration
+  if (hasNewDeviceConfiguration) {
+    setLastDeviceConfiguration({
+      serial,
+      deviceConfiguration: controller.DeviceConfiguration,
+    })
+  }
+  const deviceConfiguration =
+    controller?.DeviceConfiguration ??
+    (runningJob && lastDeviceConfiguration.serial === serial
+      ? lastDeviceConfiguration.deviceConfiguration
+      : undefined)
+
+  const devices = deviceConfiguration?.Items
   const filteredDevices = devices?.filter((device) =>
     matchesFilter(device, filterText),
   )
@@ -84,31 +112,36 @@ const DeviceConfigurationEditor = () => {
         </div>
       </CardHeader>
       <CardContent className="flex min-h-0 grow flex-col gap-2">
-        {controller?.Firmware?.UpdateAvailable && (
+        {controller && (runningJob || succeededStep || isOutdated) && (
           <Alert
             role="status"
             className="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 p-3"
           >
-            <span className="text-sm">
-              {t("ControllerManagement.DeviceConfiguration.FirmwareOutdated", {
-                version: controller.Firmware.Current,
-              })}
-            </span>
             {runningJob ? (
               <FirmwareJobProgress
                 job={runningJob}
                 label={controller.Name}
                 className="w-72"
               />
+            ) : succeededStep ? (
+              <FirmwareJobSucceeded step={succeededStep} />
             ) : (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => updateFirmware(controller.Serial)}
-              >
-                <FirmwareActionIcon action="Update" />
-                {t("ControllerManagement.Details.UpdateFirmware")}
-              </Button>
+              <>
+                <span className="text-sm">
+                  {t(
+                    "ControllerManagement.DeviceConfiguration.FirmwareOutdated",
+                    { version: controller.Firmware?.Current },
+                  )}
+                </span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => updateFirmware(controller.Serial)}
+                >
+                  <FirmwareActionIcon action="Update" />
+                  {t("ControllerManagement.Details.UpdateFirmware")}
+                </Button>
+              </>
             )}
           </Alert>
         )}

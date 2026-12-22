@@ -1820,6 +1820,63 @@ test.describe("Controller Management", () => {
       await expect(updateButton).toHaveCount(0)
     })
 
+    await test.step("Keep the progress and the devices while the update disconnects the controller", async () => {
+      await mobiFlightPage.publishMessage({
+        key: "ConnectedControllers",
+        payload: {
+          Controllers: [
+            {
+              Name: "Overhead Panel",
+              Serial: "SN-OVERHEAD",
+              ConnectionStatus: "Disconnected",
+              Enabled: true,
+              Devices: [],
+              FirmwareJob: {
+                Serial: "SN-OVERHEAD",
+                Name: "Overhead Panel",
+                Step: "ReconnectController",
+                StepNumber: 2,
+                StepCount: 2,
+                Failed: false,
+              },
+            },
+          ],
+        },
+      })
+      await expect(
+        page.getByRole("progressbar", { name: "Overhead Panel" }),
+      ).toHaveAttribute(
+        "aria-valuetext",
+        "Step 2 of 2 · connecting to the controller",
+      )
+      await expect(
+        page.getByRole("list", { name: "Devices" }).getByRole("listitem"),
+      ).toHaveCount(6)
+      await expect(
+        page.getByText("Connect the controller to see its devices."),
+      ).toHaveCount(0)
+    })
+
+    await test.step("Show for a moment that the update succeeded", async () => {
+      await controllerManagementPage.initWithDeviceConfigurations({
+        ...outdated,
+        Current: "3.1.4",
+        UpdateAvailable: false,
+      })
+      await mobiFlightPage.publishMessage({
+        key: "FirmwareJobFinished",
+        payload: {
+          Serial: "SN-OVERHEAD",
+          ControllerSerial: "SN-OVERHEAD",
+          Step: "UpdateFirmware",
+        },
+      })
+      const success = page.getByText("Successfully updated firmware")
+      await expect(success).toBeVisible()
+      await expect(note).toHaveCount(0)
+      await expect(success).toHaveCount(0)
+    })
+
     await test.step("Offer the update again after it failed", async () => {
       await controllerManagementPage.initWithDeviceConfigurations(outdated, {
         Serial: "SN-OVERHEAD",
