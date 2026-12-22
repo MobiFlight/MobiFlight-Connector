@@ -19,14 +19,17 @@ import {
   updateFirmware,
 } from "@/lib/controller"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
-import { useSucceededFirmwareJobs } from "@/lib/hooks/useSucceededFirmwareJobs"
+import {
+  SUCCEEDED_FIRMWARE_JOB_DURATION,
+  useSucceededFirmwareJobs,
+} from "@/lib/hooks/useSucceededFirmwareJobs"
 import { useControllerStore } from "@/stores/controllerStore"
-import { FirmwareDevice } from "@/types/controller"
+import { FirmwareDevice, FirmwareJobStep } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
 import { IconChevronLeft } from "@tabler/icons-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useNavigate, useParams } from "react-router"
+import { useLocation, useNavigate, useParams } from "react-router"
 
 /** Matches part of the name, or one of the pins exactly, so "2" doesn't find pin 22 */
 const matchesFilter = (device: FirmwareDevice, filterText: string) => {
@@ -54,7 +57,25 @@ const DeviceConfigurationEditor = () => {
 
   const job = controller?.FirmwareJob
   const runningJob = job && !job.Failed ? job : undefined
-  const succeededStep = serial ? succeededFirmwareJobs[serial] : undefined
+
+  // An install finishes before this view opens, so its success comes with the navigation.
+  // The browser keeps the state on reload and when going back, so it is cleared right away.
+  const { pathname, state } = useLocation()
+  const [installedStep, setInstalledStep] = useState(
+    (state as { succeededStep?: FirmwareJobStep } | null)?.succeededStep,
+  )
+  useEffect(() => {
+    if (!installedStep) return
+    navigate(pathname, { replace: true, state: null })
+    const timer = setTimeout(
+      () => setInstalledStep(undefined),
+      SUCCEEDED_FIRMWARE_JOB_DURATION,
+    )
+    return () => clearTimeout(timer)
+  }, [installedStep, pathname, navigate])
+
+  const succeededStep =
+    installedStep ?? (serial ? succeededFirmwareJobs[serial] : undefined)
   const isOutdated = !!controller?.Firmware?.UpdateAvailable
 
   // A firmware job disconnects the controller for a moment, and an update keeps the device configuration,

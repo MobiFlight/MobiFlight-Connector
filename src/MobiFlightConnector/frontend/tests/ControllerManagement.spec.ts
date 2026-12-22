@@ -1680,6 +1680,52 @@ test.describe("Controller Management", () => {
       await expect(page.getByText("MobiFlight Mega")).toBeVisible()
     })
 
+    const success = page.getByText("Successfully installed firmware")
+
+    await test.step("Show for a moment that the install succeeded", async () => {
+      await expect(success).toBeVisible()
+      await expect(success).toHaveCount(0)
+    })
+
+    await test.step("Show the success only once when leaving early and going back, or reloading", async () => {
+      await controllerManagementPage.gotoPage()
+      await controllerManagementPage.initWithCompatibleBoard()
+      await page.getByRole("link", { name: "Arduino Mega 2560" }).click()
+      await expect(
+        page.getByRole("heading", { name: "Arduino Mega 2560" }),
+      ).toBeVisible()
+      await controllerManagementPage.finishFirmwareInstall()
+      await expect(success).toBeVisible()
+      await page.getByRole("button", { name: "Go back" }).click()
+      await expect(
+        page.getByRole("heading", { name: "MobiFlight Mega" }),
+      ).toBeVisible()
+      await page.goBack()
+      await expect(
+        page.getByRole("heading", { name: "Edit device configuration" }),
+      ).toBeVisible()
+      // no retry: the success would disappear by itself
+      expect(await success.count()).toBe(0)
+
+      await page.reload({ waitUntil: "networkidle" })
+      await controllerManagementPage.mobiFlightPage.publishMessage({
+        key: "ConnectedControllers",
+        payload: {
+          Controllers: [
+            {
+              Name: "MobiFlight Mega",
+              Serial: "SN-NEW",
+              ConnectionStatus: "Detected",
+              Enabled: true,
+              Devices: [],
+            },
+          ],
+        },
+      })
+      await expect(page.getByText("MobiFlight Mega")).toBeVisible()
+      expect(await success.count()).toBe(0)
+    })
+
     await test.step("Show the details when the install uploaded a device configuration", async () => {
       await controllerManagementPage.gotoPage()
       await controllerManagementPage.initWithCompatibleBoard()

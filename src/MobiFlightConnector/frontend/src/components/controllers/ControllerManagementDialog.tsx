@@ -61,6 +61,7 @@ const ControllerManagementDialog = () => {
     const route = `/controllers/${encodeURIComponent(ControllerSerial)}`
     navigate(Step === "InstallFirmware" ? `${route}/edit` : route, {
       replace: true,
+      state: { succeededStep: Step },
     })
   })
 
