@@ -1918,18 +1918,13 @@ test.describe("Controller Management", () => {
       .getByRole("listitem")
     const name = page.getByLabel("Name", { exact: true })
     const pin = page.getByLabel("Pin", { exact: true })
-    const removeButton = page.getByRole("button", {
-      name: "Remove",
-      exact: true,
-    })
+    const removeButton = page.getByRole("button", { name: "Remove" })
     const addButton = page.getByRole("button", { name: "Add device" })
     const buttonType = page.getByRole("button", { name: /^Button Push/ })
 
-    await test.step("Mark a removed device and select the next one", async () => {
+    await test.step("Remove a device and select the next one", async () => {
       await removeButton.click()
-      await expect(rows).toHaveCount(6)
-      await expect(rows.first()).toHaveText(/^Battery master.*Removed22$/)
-      await expect(rows.first().getByRole("button")).toBeDisabled()
+      await expect(rows).toHaveCount(5)
       await expect(name).toHaveValue("Heading knob")
       await expect(page.getByText("1 change not uploaded")).toBeVisible()
     })
@@ -1938,30 +1933,30 @@ test.describe("Controller Management", () => {
       await addButton.click()
       await buttonType.click()
       await expect(pin).toHaveText("22")
-      await expect(rows).toHaveCount(7)
+      await expect(page.getByText("2 changes not uploaded")).toBeVisible()
     })
 
-    await test.step("Take a removed new device out of the list", async () => {
+    await test.step("Don't count a new device that is removed again", async () => {
       await removeButton.click()
-      await expect(rows).toHaveCount(6)
+      await expect(rows).toHaveCount(5)
       await expect(name).toHaveValue("Switches")
       await expect(page.getByText("1 change not uploaded")).toBeVisible()
     })
 
     await test.step("Remove all devices", async () => {
-      for (let count = 2; count <= 6; count++) {
+      for (let count = 4; count >= 0; count--) {
         await removeButton.click()
-        await expect(
-          page.getByText(`${count} changes not uploaded`),
-        ).toBeVisible()
+        await expect(rows).toHaveCount(count)
       }
-      await expect(rows).toHaveCount(6)
-      await expect(removeButton).toHaveCount(0)
+      await expect(
+        page.getByRole("heading", { name: "No devices yet" }),
+      ).toBeVisible()
+      await expect(page.getByText("6 changes not uploaded")).toBeVisible()
     })
 
     await test.step("Bring the devices back with Discard", async () => {
       await page.getByRole("button", { name: "Discard changes" }).click()
-      await expect(rows.getByText("Removed")).toHaveCount(0)
+      await expect(rows).toHaveCount(6)
       await expect(name).toHaveValue("Battery master")
     })
   })

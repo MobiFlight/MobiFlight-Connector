@@ -27,7 +27,6 @@ import {
   createDevice,
   EditedDevice,
   getDeviceChange,
-  removeDevice,
 } from "@/lib/deviceConfiguration"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import {
@@ -119,15 +118,17 @@ const DeviceConfigurationEditor = () => {
   const editedDevices: EditedDevice[] | undefined =
     uploadedDevices &&
     (draft ?? uploadedDevices.map((device) => ({ device, original: device })))
-  const devices = editedDevices
-    ?.filter(({ isRemoved }) => !isRemoved)
-    .map(({ device }) => device)
-  const changeCount = editedDevices?.filter(getDeviceChange).length ?? 0
+  const devices = editedDevices?.map(({ device }) => device)
+  const removedCount = draft
+    ? (uploadedDevices?.length ?? 0) -
+      draft.filter(({ original }) => original).length
+    : 0
+  const changeCount =
+    (editedDevices?.filter(getDeviceChange).length ?? 0) + removedCount
 
   // by position, because the name can change
   const [selectedIndex, setSelectedIndex] = useState(0)
-  const selected = editedDevices?.[selectedIndex]
-  const selectedDevice = selected?.isRemoved ? undefined : selected?.device
+  const selectedDevice = devices?.[selectedIndex]
 
   const readOnlyReason = runningJob
     ? t("ControllerManagement.DeviceConfiguration.ReadOnly.FirmwareJob")
@@ -154,17 +155,12 @@ const DeviceConfigurationEditor = () => {
 
   const removeSelectedDevice = () => {
     if (!editedDevices) return
-    const remaining = removeDevice(editedDevices, selectedIndex)
+    const remaining = editedDevices.filter(
+      (_, index) => index !== selectedIndex,
+    )
     setDraft(remaining)
     // selects the next device, or the one before if it was the last
-    const selectable = remaining.flatMap(({ isRemoved }, index) =>
-      isRemoved ? [] : [index],
-    )
-    setSelectedIndex(
-      selectable.find((index) => index >= selectedIndex) ??
-        selectable[selectable.length - 1] ??
-        0,
-    )
+    setSelectedIndex(Math.max(0, Math.min(selectedIndex, remaining.length - 1)))
   }
 
   const discardChanges = () => {
@@ -315,15 +311,14 @@ const DeviceConfigurationEditor = () => {
                         >
                           <button
                             type="button"
-                            disabled={change === "Removed"}
-                            className="group focus-visible:bg-muted flex w-full cursor-pointer flex-row items-center gap-3 px-3 py-2 text-left outline-hidden disabled:pointer-events-none"
+                            className="focus-visible:bg-muted flex w-full cursor-pointer flex-row items-center gap-3 px-3 py-2 text-left outline-hidden"
                             onClick={() => setSelectedIndex(index)}
                           >
                             <DeviceIcon
                               variant={device.Type as DeviceElementType}
                               className="h-5 w-5 shrink-0"
                             />
-                            <span className="flex min-w-0 grow flex-col group-disabled:line-through group-disabled:opacity-50">
+                            <span className="flex min-w-0 grow flex-col">
                               <span className="truncate font-medium">
                                 {device.Name}
                               </span>
