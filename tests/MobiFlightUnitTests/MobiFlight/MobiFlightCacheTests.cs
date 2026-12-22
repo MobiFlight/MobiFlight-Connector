@@ -65,6 +65,24 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public void Shutdown_RaisesClosed_WhenAModuleIsDisconnected()
+        {
+            // Arrange
+            var cache = new TestableMobiFlightCache();
+            var disconnectedModule = new Mock<MobiFlightModule>("COM2", CreateMinimalBoard());
+            cache.AddTestModule("SERIAL2", disconnectedModule.Object);
+            var closed = false;
+            cache.Closed += (sender, e) => closed = true;
+
+            // Act
+            var result = cache.Shutdown();
+
+            // Assert
+            Assert.IsTrue(closed);
+            Assert.IsTrue(result);
+        }
+
+        [TestMethod]
         public void UpdateConnectedModuleName_UpdatesModuleNameInCache()
         {
             // Arrange
