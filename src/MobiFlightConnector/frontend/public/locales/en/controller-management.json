@@ -144,7 +144,8 @@
     "DeviceConfiguration": {
       "Title": "Edit device configuration",
       "FilterPlaceholder": "Filter by name or pin",
-      "NoMatch": "No devices match your filter."
+      "NoMatch": "No devices match your filter.",
+      "FirmwareOutdated": "Firmware {{version}} is outdated. Update it to make changes."
     }
   }
 }

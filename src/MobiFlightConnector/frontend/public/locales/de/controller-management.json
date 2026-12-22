@@ -144,7 +144,8 @@
     "DeviceConfiguration": {
       "Title": "Gerätekonfiguration bearbeiten",
       "FilterPlaceholder": "Nach Name oder Pin filtern",
-      "NoMatch": "Keine Geräte entsprechen deinem Filter."
+      "NoMatch": "Keine Geräte entsprechen deinem Filter.",
+      "FirmwareOutdated": "Firmware {{version}} ist veraltet. Aktualisiere sie, um Änderungen vorzunehmen."
     }
   }
 }

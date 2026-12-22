@@ -1,4 +1,7 @@
+import FirmwareJobProgress from "@/components/controllers/FirmwareJobProgress"
 import DeviceIcon from "@/components/icons/DeviceIcon"
+import FirmwareActionIcon from "@/components/icons/FirmwareActionIcon"
+import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -9,7 +12,11 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { formatI2CAddress, getDevicePins } from "@/lib/controller"
+import {
+  formatI2CAddress,
+  getDevicePins,
+  updateFirmware,
+} from "@/lib/controller"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import { useControllerStore } from "@/stores/controllerStore"
 import { FirmwareDevice } from "@/types/controller"
@@ -40,6 +47,9 @@ const DeviceConfigurationEditor = () => {
     state.allControllers.find((c) => c.Serial === serial),
   )
   const [filterText, setFilterText] = useState("")
+
+  const job = controller?.FirmwareJob
+  const runningJob = job && !job.Failed ? job : undefined
 
   const devices = controller?.DeviceConfiguration?.Items
   const filteredDevices = devices?.filter((device) =>
@@ -74,6 +84,34 @@ const DeviceConfigurationEditor = () => {
         </div>
       </CardHeader>
       <CardContent className="flex min-h-0 grow flex-col gap-2">
+        {controller?.Firmware?.UpdateAvailable && (
+          <Alert
+            role="status"
+            className="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 p-3"
+          >
+            <span className="text-sm">
+              {t("ControllerManagement.DeviceConfiguration.FirmwareOutdated", {
+                version: controller.Firmware.Current,
+              })}
+            </span>
+            {runningJob ? (
+              <FirmwareJobProgress
+                job={runningJob}
+                label={controller.Name}
+                className="w-72"
+              />
+            ) : (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => updateFirmware(controller.Serial)}
+              >
+                <FirmwareActionIcon action="Update" />
+                {t("ControllerManagement.Details.UpdateFirmware")}
+              </Button>
+            )}
+          </Alert>
+        )}
         {!devices ? (
           <p className="text-muted-foreground">
             {t("ControllerManagement.Devices.Disconnected")}

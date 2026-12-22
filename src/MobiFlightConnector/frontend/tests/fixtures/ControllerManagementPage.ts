@@ -1,5 +1,6 @@
 import {
   Controller,
+  ControllerFirmware,
   FirmwareJob,
   FirmwareJobStep,
   FirmwareOption,
@@ -161,16 +162,21 @@ export class ControllerManagementPage {
   }
 
   /**
-   * Publishes a MobiFlight controller with its device configuration, one without devices,
-   * and a HID controller
+   * Publishes a MobiFlight controller with its device configuration and, if given, its firmware and a firmware
+   * job, one without devices, and a HID controller
    */
-  async initWithDeviceConfigurations() {
+  async initWithDeviceConfigurations(
+    firmware?: ControllerFirmware,
+    firmwareJob?: FirmwareJob,
+  ) {
     const controllers: Partial<Controller>[] = [
       {
         Name: "Overhead Panel",
         Serial: "SN-OVERHEAD",
         ConnectionStatus: "Detected",
         Enabled: true,
+        Firmware: firmware,
+        FirmwareJob: firmwareJob,
         Devices: [
           { Name: "Battery master", Label: "Battery master", Type: "Button" },
         ],

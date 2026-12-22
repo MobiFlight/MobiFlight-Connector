@@ -144,7 +144,8 @@
     "DeviceConfiguration": {
       "Title": "Editar configuración de dispositivos",
       "FilterPlaceholder": "Filtrar por nombre o pin",
-      "NoMatch": "Ningún dispositivo coincide con tu filtro."
+      "NoMatch": "Ningún dispositivo coincide con tu filtro.",
+      "FirmwareOutdated": "El firmware {{version}} está desactualizado. Actualízalo para hacer cambios."
     }
   }
 }

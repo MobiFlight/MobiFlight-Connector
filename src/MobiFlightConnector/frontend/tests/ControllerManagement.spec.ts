@@ -1771,6 +1771,79 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Device configuration offers to update outdated firmware", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandControllerAction")
+    const outdated = {
+      Current: "2.5.1",
+      Latest: "3.1.4",
+      UpdateAvailable: true,
+      CanResetBoard: true,
+    }
+    const note = page.getByText(
+      "Firmware 2.5.1 is outdated. Update it to make changes.",
+    )
+    const updateButton = page.getByRole("button", { name: "Update firmware" })
+
+    await test.step("Update outdated firmware from the note", async () => {
+      await controllerManagementPage.initWithDeviceConfigurations(outdated)
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await page
+        .getByRole("link", { name: "Edit device configuration" })
+        .click()
+      await expect(note).toBeVisible()
+      await updateButton.click()
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(command?.key).toBe("CommandControllerAction")
+      expect(command?.payload).toMatchObject({
+        action: "updateFirmware",
+        serial: "SN-OVERHEAD",
+      })
+    })
+
+    await test.step("Show the progress instead of the button while the update runs", async () => {
+      await controllerManagementPage.initWithDeviceConfigurations(outdated, {
+        Serial: "SN-OVERHEAD",
+        Name: "Overhead Panel",
+        Step: "UpdateFirmware",
+        StepNumber: 1,
+        StepCount: 1,
+        Failed: false,
+      })
+      await expect(
+        page.getByRole("progressbar", { name: "Overhead Panel" }),
+      ).toHaveAttribute("aria-valuetext", "Step 1 of 1 · updating the firmware")
+      await expect(updateButton).toHaveCount(0)
+    })
+
+    await test.step("Offer the update again after it failed", async () => {
+      await controllerManagementPage.initWithDeviceConfigurations(outdated, {
+        Serial: "SN-OVERHEAD",
+        Name: "Overhead Panel",
+        Step: "UpdateFirmware",
+        StepNumber: 1,
+        StepCount: 1,
+        Failed: true,
+      })
+      await expect(note).toBeVisible()
+      await expect(updateButton).toBeVisible()
+    })
+
+    await test.step("Show no note when the firmware is up to date", async () => {
+      await controllerManagementPage.initWithDeviceConfigurations({
+        ...outdated,
+        Current: "3.1.4",
+        UpdateAvailable: false,
+      })
+      await expect(page.getByText(/is outdated/)).toHaveCount(0)
+      await expect(updateButton).toHaveCount(0)
+    })
+  })
+
   test("Controller Management - Details remove the firmware after confirming", async ({
     controllerManagementPage,
     page,
