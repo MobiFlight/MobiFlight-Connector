@@ -1835,6 +1835,7 @@ test.describe("Controller Management", () => {
     const rows = devices.getByRole("listitem")
     const name = page.getByLabel("Name", { exact: true })
     const pin = page.getByLabel("Pin", { exact: true })
+    const applyButton = page.getByRole("button", { name: "Apply changes" })
 
     await test.step("Select the first device", async () => {
       await expect(name).toHaveValue("Battery master")
@@ -1861,8 +1862,8 @@ test.describe("Controller Management", () => {
       await pin.click()
       await page.getByRole("option", { name: "23" }).click()
       await expect(pin).toHaveText("23")
-      await expect(rows.nth(2)).toHaveText(/^Gear down LED.*Changed23$/)
-      await expect(page.getByText("1 change not uploaded")).toBeVisible()
+      await expect(rows.nth(2)).toHaveText(/^Gear down LED.*23$/)
+      await expect(applyButton).toBeVisible()
     })
 
     await test.step("Keep the pin when it is selected again", async () => {
@@ -1874,14 +1875,14 @@ test.describe("Controller Management", () => {
     await test.step("Change the name of a device", async () => {
       await devices.getByRole("button", { name: "Battery master" }).click()
       await name.fill("Battery 1")
-      await expect(rows.first()).toHaveText(/^Battery 1.*Changed22$/)
-      await expect(page.getByText("2 changes not uploaded")).toBeVisible()
+      await expect(rows.first()).toHaveText(/^Battery 1.*22$/)
+      await expect(applyButton).toBeVisible()
     })
 
-    await test.step("Remove the mark when the old name is back", async () => {
+    await test.step("Change the name back", async () => {
       await name.fill("Battery master")
-      await expect(rows.first()).toHaveText(/^Battery master[^C]*22$/)
-      await expect(page.getByText("1 change not uploaded")).toBeVisible()
+      await expect(rows.first()).toHaveText(/^Battery master.*22$/)
+      await expect(applyButton).toBeVisible()
     })
 
     await test.step("Select a new device right away, with the pin that is free now", async () => {
@@ -1891,17 +1892,19 @@ test.describe("Controller Management", () => {
       await expect(pin).toHaveText("8")
     })
 
-    await test.step("Keep a new device marked as new when it is changed", async () => {
-      await name.fill("Master caution")
-      await expect(rows.last()).toHaveText(/^Master caution.*New8$/)
-      await expect(page.getByText("2 changes not uploaded")).toBeVisible()
-    })
-
     await test.step("Discard the changes", async () => {
       await page.getByRole("button", { name: "Discard changes" }).click()
       await expect(rows).toHaveCount(6)
-      await expect(rows.nth(2)).toHaveText(/^Gear down LED[^C]*8$/)
-      await expect(page.getByText(/not uploaded/)).toHaveCount(0)
+      await expect(rows.nth(2)).toHaveText(/^Gear down LED.*8$/)
+      await expect(applyButton).toHaveCount(0)
+    })
+
+    await test.step("Offer nothing to apply when a change is undone by hand", async () => {
+      await devices.getByRole("button", { name: "Battery master" }).click()
+      await name.fill("Battery 1")
+      await expect(applyButton).toBeVisible()
+      await name.fill("Battery master")
+      await expect(applyButton).toHaveCount(0)
     })
   })
 
@@ -1918,6 +1921,7 @@ test.describe("Controller Management", () => {
       .getByRole("listitem")
     const name = page.getByLabel("Name", { exact: true })
     const pin = page.getByLabel("Pin", { exact: true })
+    const applyButton = page.getByRole("button", { name: "Apply changes" })
     const removeButton = page.getByRole("button", { name: "Remove" })
     const addButton = page.getByRole("button", { name: "Add device" })
     const buttonType = page.getByRole("button", { name: /^Button Push/ })
@@ -1926,21 +1930,21 @@ test.describe("Controller Management", () => {
       await removeButton.click()
       await expect(rows).toHaveCount(5)
       await expect(name).toHaveValue("Heading knob")
-      await expect(page.getByText("1 change not uploaded")).toBeVisible()
+      await expect(applyButton).toBeVisible()
     })
 
     await test.step("Offer the pin of the removed device again", async () => {
       await addButton.click()
       await buttonType.click()
       await expect(pin).toHaveText("22")
-      await expect(page.getByText("2 changes not uploaded")).toBeVisible()
+      await expect(applyButton).toBeVisible()
     })
 
-    await test.step("Don't count a new device that is removed again", async () => {
+    await test.step("Remove a new device", async () => {
       await removeButton.click()
       await expect(rows).toHaveCount(5)
       await expect(name).toHaveValue("Switches")
-      await expect(page.getByText("1 change not uploaded")).toBeVisible()
+      await expect(applyButton).toBeVisible()
     })
 
     await test.step("Remove all devices", async () => {
@@ -1951,7 +1955,7 @@ test.describe("Controller Management", () => {
       await expect(
         page.getByRole("heading", { name: "No devices yet" }),
       ).toBeVisible()
-      await expect(page.getByText("6 changes not uploaded")).toBeVisible()
+      await expect(applyButton).toBeVisible()
     })
 
     await test.step("Bring the devices back with Discard", async () => {
@@ -1969,6 +1973,7 @@ test.describe("Controller Management", () => {
     await controllerManagementPage.initWithDeviceConfigurations()
     const addButton = page.getByRole("button", { name: "Add device" })
     const drawer = page.getByRole("dialog", { name: "Add device" })
+    const applyButton = page.getByRole("button", { name: "Apply changes" })
     const inputs = drawer.getByRole("region", { name: "Inputs" })
     const outputs = drawer.getByRole("region", { name: "Outputs" })
     const devices = page
@@ -1988,14 +1993,14 @@ test.describe("Controller Management", () => {
     await test.step("Add a device with a click on its type", async () => {
       await inputs.getByRole("button", { name: /^Button/ }).click()
       await expect(drawer).toHaveCount(0)
-      await expect(devices).toHaveText([/^Button.*New2$/])
-      await expect(page.getByText("1 change not uploaded")).toBeVisible()
+      await expect(devices).toHaveText([/^Button.*2$/])
+      await expect(applyButton).toBeVisible()
     })
 
     await test.step("Give the next devices a free name and the next free pin", async () => {
       await addButton.click()
       await outputs.getByRole("button", { name: /^Output LEDs/ }).click()
-      await expect(page.getByText("2 changes not uploaded")).toBeVisible()
+      await expect(applyButton).toBeVisible()
       await addButton.click()
       await expect(
         outputs.getByRole("button", {
@@ -2004,9 +2009,9 @@ test.describe("Controller Management", () => {
       ).toBeDisabled()
       await inputs.getByRole("button", { name: /^Button/ }).click()
       await expect(devices).toHaveText([
-        /^Button.*New2$/,
-        /^Output.*New3$/,
-        /^Button 1.*New4$/,
+        /^Button.*2$/,
+        /^Output.*3$/,
+        /^Button 1.*4$/,
       ])
     })
 
@@ -2024,7 +2029,7 @@ test.describe("Controller Management", () => {
       await expect(
         page.getByRole("heading", { name: "No devices yet" }),
       ).toBeVisible()
-      await expect(page.getByText(/not uploaded/)).toHaveCount(0)
+      await expect(applyButton).toHaveCount(0)
     })
 
     await test.step("Add a device to existing ones, with the filter cleared", async () => {
@@ -2042,14 +2047,12 @@ test.describe("Controller Management", () => {
       await expect(filter).toHaveValue("")
       await expect(devices).toHaveCount(7)
       // the pins before it are used, 20 and 21 by the LCD display
-      await expect(devices.last()).toHaveText(/^Button.*New23$/)
-      await expect(devices.getByText("New", { exact: true })).toHaveCount(1)
+      await expect(devices.last()).toHaveText(/^Button.*23$/)
     })
 
     await test.step("Keep the changes when the controller list is updated", async () => {
       await controllerManagementPage.initWithDeviceConfigurations()
-      await expect(page.getByText("1 change not uploaded")).toBeVisible()
-      await expect(devices.getByText("New", { exact: true })).toHaveCount(1)
+      await expect(applyButton).toBeVisible()
     })
   })
 

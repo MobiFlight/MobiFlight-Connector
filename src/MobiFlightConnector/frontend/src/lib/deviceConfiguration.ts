@@ -5,29 +5,12 @@ import {
   FirmwareDevice,
   ModuleLimits,
 } from "@/types/controller"
-import { isEqual } from "lodash-es"
 
 /** The limit in the board definition of each device type that can be added */
 const DEVICE_LIMITS = {
   Button: "MaxButtons",
   Output: "MaxOutputs",
 } as const satisfies Partial<Record<FirmwareDevice["Type"], keyof ModuleLimits>>
-
-/** A device in the edit view */
-export type EditedDevice = {
-  device: FirmwareDevice
-  /** The device as the controller has it; undefined for a new device */
-  original?: FirmwareDevice
-}
-
-/** What the user did with the device since the last upload; undefined if nothing */
-export const getDeviceChange = ({
-  device,
-  original,
-}: EditedDevice): "New" | "Changed" | undefined => {
-  if (!original) return "New"
-  return isEqual(device, original) ? undefined : "Changed"
-}
 
 export type AddableDeviceType = keyof typeof DEVICE_LIMITS
 

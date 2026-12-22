@@ -173,10 +173,6 @@
         "Name": "Name",
         "Pin": "Pin"
       },
-      "New": "Neu",
-      "Changed": "Geändert",
-      "PendingChanges_one": "{{count}} Änderung nicht hochgeladen",
-      "PendingChanges_other": "{{count}} Änderungen nicht hochgeladen",
       "ReadOnly": {
         "FirmwareOutdated": "Aktualisiere die Firmware, um Änderungen vorzunehmen.",
         "FirmwareJob": "Warte, bis der Controller bereit ist."

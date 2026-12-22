@@ -6,7 +6,6 @@ import ErrorFallback from "@/components/ErrorFallback"
 import DeviceIcon from "@/components/icons/DeviceIcon"
 import FirmwareActionIcon from "@/components/icons/FirmwareActionIcon"
 import { Alert } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -22,12 +21,7 @@ import {
   getDevicePins,
   updateFirmware,
 } from "@/lib/controller"
-import {
-  AddableDeviceType,
-  createDevice,
-  EditedDevice,
-  getDeviceChange,
-} from "@/lib/deviceConfiguration"
+import { AddableDeviceType, createDevice } from "@/lib/deviceConfiguration"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import {
   SUCCEEDED_FIRMWARE_JOB_DURATION,
@@ -37,6 +31,7 @@ import { useControllerStore } from "@/stores/controllerStore"
 import { FirmwareDevice, FirmwareJobStep } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
 import { IconChevronLeft, IconPlus } from "@tabler/icons-react"
+import { isEqual } from "lodash-es"
 import { useEffect, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
@@ -113,18 +108,10 @@ const DeviceConfigurationEditor = () => {
       : undefined)
 
   // The devices with the changes that aren't uploaded yet; undefined without changes
-  const [draft, setDraft] = useState<EditedDevice[]>()
+  const [draft, setDraft] = useState<FirmwareDevice[]>()
   const uploadedDevices = deviceConfiguration?.Items
-  const editedDevices: EditedDevice[] | undefined =
-    uploadedDevices &&
-    (draft ?? uploadedDevices.map((device) => ({ device, original: device })))
-  const devices = editedDevices?.map(({ device }) => device)
-  const removedCount = draft
-    ? (uploadedDevices?.length ?? 0) -
-      draft.filter(({ original }) => original).length
-    : 0
-  const changeCount =
-    (editedDevices?.filter(getDeviceChange).length ?? 0) + removedCount
+  const devices = uploadedDevices && (draft ?? uploadedDevices)
+  const hasChanges = !!draft && !isEqual(draft, uploadedDevices)
 
   // by position, because the name can change
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -137,27 +124,25 @@ const DeviceConfigurationEditor = () => {
       : undefined
 
   const addDevice = (type: AddableDeviceType) => {
-    if (!editedDevices || !devices) return
+    if (!devices) return
     const device = createDevice(type, controller, devices)
     if (!device) return
-    setDraft([...editedDevices, { device }])
-    setSelectedIndex(editedDevices.length)
+    setDraft([...devices, device])
+    setSelectedIndex(devices.length)
     // otherwise the filter could hide the new device
     setFilterText("")
   }
 
-  const updateSelectedDevice = (device: FirmwareDevice) =>
+  const updateSelectedDevice = (updated: FirmwareDevice) =>
     setDraft(
-      editedDevices?.map((edited, index) =>
-        index === selectedIndex ? { ...edited, device } : edited,
+      devices?.map((device, index) =>
+        index === selectedIndex ? updated : device,
       ),
     )
 
   const removeSelectedDevice = () => {
-    if (!editedDevices) return
-    const remaining = editedDevices.filter(
-      (_, index) => index !== selectedIndex,
-    )
+    if (!devices) return
+    const remaining = devices.filter((_, index) => index !== selectedIndex)
     setDraft(remaining)
     // selects the next device, or the one before if it was the last
     setSelectedIndex(Math.max(0, Math.min(selectedIndex, remaining.length - 1)))
@@ -168,12 +153,8 @@ const DeviceConfigurationEditor = () => {
     setSelectedIndex(0)
   }
 
-  const filteredDevices = editedDevices
-    ?.map((edited, index) => ({
-      device: edited.device,
-      change: getDeviceChange(edited),
-      index,
-    }))
+  const filteredDevices = devices
+    ?.map((device, index) => ({ device, index }))
     .filter(({ device }) => matchesFilter(device, filterText))
   const filterPlaceholder = t(
     "ControllerManagement.DeviceConfiguration.FilterPlaceholder",
@@ -237,7 +218,7 @@ const DeviceConfigurationEditor = () => {
             )}
           </Alert>
         )}
-        {!editedDevices ? (
+        {!devices ? (
           <p className="text-muted-foreground">
             {t("ControllerManagement.Devices.Disconnected")}
           </p>
@@ -249,10 +230,10 @@ const DeviceConfigurationEditor = () => {
                 placeholder={filterPlaceholder}
                 aria-label={filterPlaceholder}
                 value={filterText}
-                disabled={editedDevices.length === 0}
+                disabled={devices.length === 0}
                 onChange={(e) => setFilterText(e.target.value)}
               />
-              {editedDevices.length > 0 && (
+              {devices.length > 0 && (
                 // A disabled button shows no tooltip itself
                 <span title={readOnlyReason}>
                   <Button
@@ -268,7 +249,7 @@ const DeviceConfigurationEditor = () => {
                 </span>
               )}
             </div>
-            {editedDevices.length === 0 ? (
+            {devices.length === 0 ? (
               <Card>
                 <CardContent className="flex flex-col items-center gap-2 p-8 text-center">
                   <h3 className="text-lg font-semibold">
@@ -301,7 +282,7 @@ const DeviceConfigurationEditor = () => {
                       aria-label={listLabel}
                       className="border-border divide-border flex flex-col divide-y overflow-hidden rounded-md border"
                     >
-                      {filteredDevices?.map(({ device, change, index }) => (
+                      {filteredDevices?.map(({ device, index }) => (
                         <li
                           key={index}
                           aria-current={
@@ -328,13 +309,6 @@ const DeviceConfigurationEditor = () => {
                                 })}
                               </span>
                             </span>
-                            {change && (
-                              <Badge variant="secondary">
-                                {t(
-                                  `ControllerManagement.DeviceConfiguration.${change}`,
-                                )}
-                              </Badge>
-                            )}
                             <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
                               {device.Type === "LcdDisplay"
                                 ? formatI2CAddress(device.Address)
@@ -351,7 +325,7 @@ const DeviceConfigurationEditor = () => {
                     <ErrorBoundary FallbackComponent={ErrorFallback}>
                       <DeviceForm
                         device={selectedDevice}
-                        devices={devices ?? []}
+                        devices={devices}
                         pins={controller?.Pins ?? []}
                         readOnlyReason={readOnlyReason}
                         onChange={updateSelectedDevice}
@@ -362,19 +336,12 @@ const DeviceConfigurationEditor = () => {
                 )}
               </div>
             )}
-            {changeCount > 0 && (
-              <div className="border-border mt-auto flex flex-row items-center justify-between gap-4 border-t pt-4">
-                <span className="text-muted-foreground text-sm">
-                  {t(
-                    "ControllerManagement.DeviceConfiguration.PendingChanges",
-                    {
-                      count: changeCount,
-                    },
-                  )}
-                </span>
-                <Button variant="secondary" onClick={discardChanges}>
+            {hasChanges && (
+              <div className="border-border mt-auto flex flex-row justify-end gap-2 border-t pt-4">
+                <Button variant="outline" onClick={discardChanges}>
                   {t("Dialog.General.DiscardChanges")}
                 </Button>
+                <Button>{t("Dialog.General.ApplyChanges")}</Button>
               </div>
             )}
           </>

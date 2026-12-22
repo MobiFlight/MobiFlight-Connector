@@ -173,10 +173,6 @@
         "Name": "Name",
         "Pin": "Pin"
       },
-      "New": "New",
-      "Changed": "Changed",
-      "PendingChanges_one": "{{count}} change not uploaded",
-      "PendingChanges_other": "{{count}} changes not uploaded",
       "ReadOnly": {
         "FirmwareOutdated": "Update the firmware to make changes.",
         "FirmwareJob": "Wait until the controller is ready."

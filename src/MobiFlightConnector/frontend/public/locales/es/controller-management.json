@@ -173,10 +173,6 @@
         "Name": "Nombre",
         "Pin": "Pin"
       },
-      "New": "Nuevo",
-      "Changed": "Modificado",
-      "PendingChanges_one": "{{count}} cambio sin subir",
-      "PendingChanges_other": "{{count}} cambios sin subir",
       "ReadOnly": {
         "FirmwareOutdated": "Actualiza el firmware para hacer cambios.",
         "FirmwareJob": "Espera hasta que el controlador esté listo."

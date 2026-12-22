@@ -194,7 +194,7 @@ Related: D43, D74, D76, D26, D27.
 5. Per-type settings stay (parity), plus a **Swap direction** button for encoders and steppers. → M3.6
 6. **Name** with a counter "n / 16". Problems show under the field after Apply or Test, and the list marks the device with an icon and text. No pop-ups, nothing cut. → P3.9
 7. **Test** (outputs, in the form header): uploads pending changes, then sends test values; LED on/off, LCD text, servo or stepper moves. A running project pauses, with a hint. **Inputs light up** when pressed, turned or moved. → P3.14, M3.1, M3.2
-8. **Footer**: undo/redo and "3 changes not uploaded" on the left; Discard and **Apply** on the right. Changed and added devices are marked in the list; a removed device leaves the list and counts as a change. → P3.10, P3.11, M3.4
+8. **Footer**: undo/redo on the left; "Discard changes" and **"Apply changes"** on the right, only while there are changes. Like in the config wizard, single devices aren't marked as changed. → P3.10, P3.11, M3.4
    - Apply: size check first (with "Show longest names"), then progress with steps, then "Uploaded". Apply then becomes Close. Failure: "Try again". → P3.12
    - An empty configuration can be applied.
 9. Next device: back to step 2. **Reorder** with drag or "Move up / Move down" in the row's "…" menu. → M3.5 **Remove** from the form header or the "…" menu, without asking; undo brings it back.
