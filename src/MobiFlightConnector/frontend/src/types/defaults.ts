@@ -16,6 +16,7 @@ import {
 } from "@/types/config"
 import {
   DeviceCapability,
+  FirmwareDevice,
   OutputDeviceType,
   StepperProfilePreset,
 } from "@/types/controller"
@@ -172,5 +173,45 @@ export const OutputDeviceConfigDefaults = {
     CustomType: "",
     MessageType: 0,
     Value: "",
+  }),
+}
+
+/** The devices of a device configuration as the firmware stores them, not the devices of a config item */
+export const FirmwareDeviceDefaults = {
+  createByType: (
+    type: FirmwareDevice["Type"],
+    name: string,
+    pins: string[],
+  ): FirmwareDevice => {
+    switch (type) {
+      case "Button":
+        return FirmwareDeviceDefaults.createButton(name, pins)
+      case "Output":
+        return FirmwareDeviceDefaults.createOutput(name, pins)
+      case "Encoder":
+        return FirmwareDeviceDefaults.createEncoder(name, pins)
+      default:
+        throw new Error(`Unsupported firmware device type: ${type}`)
+    }
+  },
+  createButton: (name: string, [pin]: string[]): FirmwareDevice => ({
+    Type: "Button",
+    Name: name,
+    Pin: pin,
+  }),
+  createOutput: (name: string, [pin]: string[]): FirmwareDevice => ({
+    Type: "Output",
+    Name: name,
+    Pin: pin,
+  }),
+  createEncoder: (
+    name: string,
+    [leftPin, rightPin]: string[],
+  ): FirmwareDevice => ({
+    Type: "Encoder",
+    Name: name,
+    PinLeft: leftPin,
+    PinRight: rightPin,
+    EncoderType: "0",
   }),
 }

@@ -14,7 +14,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { uploadDeviceConfiguration } from "@/lib/controller"
 import {
-  AddableDeviceType,
+  AvailableDeviceType,
   createDevice,
   getNameProblem,
 } from "@/lib/deviceConfiguration"
@@ -92,7 +92,7 @@ const DeviceConfigurationEditor = () => {
       ? t("ControllerManagement.DeviceConfiguration.ReadOnly.FirmwareOutdated")
       : undefined
 
-  const addDevice = (type: AddableDeviceType) => {
+  const addDevice = (type: AvailableDeviceType) => {
     if (!devices) return
     const device = createDevice(type, controller, devices)
     if (!device) return

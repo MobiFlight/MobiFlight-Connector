@@ -8,10 +8,10 @@ import {
 } from "@/components/ui/drawer"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import {
-  AddableDeviceType,
+  AvailableDeviceType,
   getAddDeviceProblem,
   getDeviceLimit,
-  isAddableDeviceType,
+  isAvailableDeviceType,
 } from "@/lib/deviceConfiguration"
 import { Controller, FirmwareDevice } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
@@ -42,7 +42,7 @@ type AddDeviceDrawerProps = {
   controller: Controller | undefined
   /** The devices the controller has, including the ones that aren't uploaded yet */
   devices: FirmwareDevice[]
-  onAdd: (type: AddableDeviceType) => void
+  onAdd: (type: AvailableDeviceType) => void
 }
 
 /** Lists the device types; a click on a type is enough, there is nothing to confirm */
@@ -58,13 +58,13 @@ const AddDeviceDrawer = ({
   trigger("add-device-drawer")
 
   const addDevice = (type: FirmwareDevice["Type"]) => {
-    if (!isAddableDeviceType(type)) return
+    if (!isAvailableDeviceType(type)) return
     onAdd(type)
     onOpenChange(false)
   }
 
   const getProblem = (type: FirmwareDevice["Type"]) => {
-    if (!isAddableDeviceType(type)) return undefined
+    if (!isAvailableDeviceType(type)) return undefined
     const problem = getAddDeviceProblem(type, controller, devices)
     return (
       problem &&
@@ -102,7 +102,7 @@ const AddDeviceDrawer = ({
                 <div className="border-border divide-border flex flex-col divide-y overflow-hidden rounded-md border">
                   {DEVICE_TYPES[group].map((type) => {
                     const problem = getProblem(type)
-                    const disabled = !isAddableDeviceType(type) || !!problem
+                    const disabled = !isAvailableDeviceType(type) || !!problem
                     return (
                       <button
                         key={type}

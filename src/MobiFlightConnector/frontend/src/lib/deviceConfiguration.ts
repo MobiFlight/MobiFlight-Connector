@@ -1,4 +1,5 @@
 import { getDevicePins } from "@/lib/controller"
+import { FirmwareDeviceDefaults } from "@/types/defaults"
 import {
   BoardPin,
   Controller,
@@ -6,49 +7,29 @@ import {
   ModuleLimits,
 } from "@/types/controller"
 
-type AddableDevice = {
-  /** The limit in the board definition */
-  limit: keyof ModuleLimits
-  pinCount: number
-  create: (name: string, pins: string[]) => FirmwareDevice
-}
+/** The device types that can be added, with their limit in the board definition and the pins they need */
+const AVAILABLE_DEVICES = {
+  Button: { limit: "MaxButtons", pinCount: 1 },
+  Output: { limit: "MaxOutputs", pinCount: 1 },
+  Encoder: { limit: "MaxEncoders", pinCount: 2 },
+} as const satisfies Partial<
+  Record<
+    FirmwareDevice["Type"],
+    { limit: keyof ModuleLimits; pinCount: number }
+  >
+>
 
-/** The device types that can be added, with the settings of a new device */
-const ADDABLE_DEVICES = {
-  Button: {
-    limit: "MaxButtons",
-    pinCount: 1,
-    create: (Name, [Pin]) => ({ Type: "Button", Name, Pin }),
-  },
-  Output: {
-    limit: "MaxOutputs",
-    pinCount: 1,
-    create: (Name, [Pin]) => ({ Type: "Output", Name, Pin }),
-  },
-  Encoder: {
-    limit: "MaxEncoders",
-    pinCount: 2,
-    create: (Name, [PinLeft, PinRight]) => ({
-      Type: "Encoder",
-      Name,
-      PinLeft,
-      PinRight,
-      EncoderType: "0",
-    }),
-  },
-} as const satisfies Partial<Record<FirmwareDevice["Type"], AddableDevice>>
+export type AvailableDeviceType = keyof typeof AVAILABLE_DEVICES
 
-export type AddableDeviceType = keyof typeof ADDABLE_DEVICES
-
-export const isAddableDeviceType = (
+export const isAvailableDeviceType = (
   type: FirmwareDevice["Type"],
-): type is AddableDeviceType => type in ADDABLE_DEVICES
+): type is AvailableDeviceType => type in AVAILABLE_DEVICES
 
 /** The highest number of devices of this type on the board of the controller */
 export const getDeviceLimit = (
-  type: AddableDeviceType,
+  type: AvailableDeviceType,
   controller: Controller | undefined,
-) => controller?.ModuleLimits?.[ADDABLE_DEVICES[type].limit] ?? 0
+) => controller?.ModuleLimits?.[AVAILABLE_DEVICES[type].limit] ?? 0
 
 /** The pins no device uses. An LCD display uses the I2C pins of the board. */
 export const getFreePins = (
@@ -64,14 +45,14 @@ export const getFreePins = (
 
 /** Why no more device of this type can be added; undefined if it can */
 export const getAddDeviceProblem = (
-  type: AddableDeviceType,
+  type: AvailableDeviceType,
   controller: Controller | undefined,
   devices: FirmwareDevice[],
 ): "LimitReached" | "NotEnoughPins" | undefined => {
   const count = devices.filter((device) => device.Type === type).length
   if (count >= getDeviceLimit(type, controller)) return "LimitReached"
   const freePins = getFreePins(controller?.Pins ?? [], devices)
-  if (freePins.length < ADDABLE_DEVICES[type].pinCount) return "NotEnoughPins"
+  if (freePins.length < AVAILABLE_DEVICES[type].pinCount) return "NotEnoughPins"
   return undefined
 }
 
@@ -87,15 +68,19 @@ const getFreeName = (name: string, devices: FirmwareDevice[]) => {
 
 /** A new device with a free name and the first free pins */
 export const createDevice = (
-  type: AddableDeviceType,
+  type: AvailableDeviceType,
   controller: Controller | undefined,
   devices: FirmwareDevice[],
 ): FirmwareDevice | undefined => {
-  const { pinCount, create } = ADDABLE_DEVICES[type]
+  const { pinCount } = AVAILABLE_DEVICES[type]
   const freePins = getFreePins(controller?.Pins ?? [], devices)
   if (freePins.length < pinCount) return undefined
   const pins = freePins.slice(0, pinCount).map((pin) => `${pin.Pin}`)
-  return create(getFreeName(type, devices), pins)
+  return FirmwareDeviceDefaults.createByType(
+    type,
+    getFreeName(type, devices),
+    pins,
+  )
 }
 
 /** Same rules as MobiFlightModule.IsValidDeviceName: the firmware uses these characters as separators */
