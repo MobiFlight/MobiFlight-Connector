@@ -46,6 +46,25 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public void GetModules_ReturnsTheConnectedModules_WhenAnotherModuleIsDisconnected()
+        {
+            // Arrange
+            var cache = new TestableMobiFlightCache();
+            var connectedModule = new Mock<MobiFlightModule>("COM1", CreateMinimalBoard());
+            var disconnectedModule = new Mock<MobiFlightModule>("COM2", CreateMinimalBoard());
+            typeof(MobiFlightModule).GetField("connected", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(connectedModule.Object, true);
+            cache.AddTestModule("SERIAL1", connectedModule.Object);
+            cache.AddTestModule("SERIAL2", disconnectedModule.Object);
+
+            // Act
+            var modules = cache.GetModules().ToList();
+
+            // Assert
+            CollectionAssert.AreEqual(new[] { connectedModule.Object }, modules);
+        }
+
+        [TestMethod]
         public void UpdateConnectedModuleName_UpdatesModuleNameInCache()
         {
             // Arrange

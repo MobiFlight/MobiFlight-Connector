@@ -384,11 +384,13 @@ namespace MobiFlight
             return AvailableComModules;
         }
 
+        /// <summary>
+        /// The connected modules. A module that MobiFlight disconnected, e.g. while flashing it,
+        /// doesn't hide the others.
+        /// </summary>
         public virtual IEnumerable<MobiFlightModule> GetModules()
         {
-            if (!Available())
-                return new List<MobiFlightModule>();
-            return Modules.Values;
+            return Modules.Values.Where(module => module.Connected).ToList();
         }
 
         /// <summary>
