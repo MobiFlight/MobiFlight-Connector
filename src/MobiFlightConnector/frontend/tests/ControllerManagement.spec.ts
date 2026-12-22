@@ -252,6 +252,13 @@ test.describe("Controller Management", () => {
       await expect(ignored).toContainText("Detected")
     })
 
+    await test.step("Show the logo of the microcontroller board for serial ports without MobiFlight firmware", async () => {
+      const compatible = items.filter({ hasText: "Arduino Mega 2560" })
+      await expect(
+        compatible.getByTestId("controller-icon").getByRole("img"),
+      ).toHaveAttribute("src", "/controller/board/arduino.png")
+    })
+
     await test.step("Mark serial ports that MobiFlight can't use right now", async () => {
       const busy = items.filter({ hasText: "Arduino Nano" })
       await expect(busy).toContainText("COM9")
@@ -1489,6 +1496,15 @@ test.describe("Controller Management", () => {
       await expect(
         details.getByRole("link", { name: "Install firmware" }),
       ).toBeVisible()
+    })
+
+    await test.step("Show the Raspberry Pi logo for a Pico in bootloader mode", async () => {
+      const pico = controllerManagementPage
+        .getControllerItems()
+        .filter({ hasText: "Raspberry Pico" })
+      await expect(
+        pico.getByTestId("controller-icon").getByRole("img"),
+      ).toHaveAttribute("src", "/controller/board/raspberry-pi.png")
     })
 
     await test.step("Explain why a board in bootloader mode can't be disabled", async () => {
