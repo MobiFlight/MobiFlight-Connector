@@ -13,7 +13,7 @@ import {
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import { BoardPin, FirmwareDevice } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
-import { IconTrash } from "@tabler/icons-react"
+import { IconArrowsExchange, IconTrash } from "@tabler/icons-react"
 import { useTranslation } from "react-i18next"
 
 /** The values the firmware knows, in the order of the classic controller settings */
@@ -131,6 +131,22 @@ const DeviceForm = ({
             onChange={(PinRight) => onChange({ ...device, PinRight })}
             {...pinFieldProps}
           />
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 self-start"
+            disabled={!!readOnlyReason}
+            onClick={() =>
+              onChange({
+                ...device,
+                PinLeft: device.PinRight,
+                PinRight: device.PinLeft,
+              })
+            }
+          >
+            <IconArrowsExchange />
+            {t("ControllerManagement.DeviceConfiguration.Form.SwapDirection")}
+          </Button>
           <div className="flex flex-col gap-2">
             <Label htmlFor="device-encoder-type">
               {t("ControllerManagement.DeviceConfiguration.Form.EncoderType")}

@@ -180,6 +180,7 @@
         "Pin": "Pin",
         "PinLeft": "Left pin",
         "PinRight": "Right pin",
+        "SwapDirection": "Swap direction",
         "EncoderType": "Encoder type",
         "EncoderTypes": {
           "0": "1 detent per cycle (11)",

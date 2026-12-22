@@ -180,6 +180,7 @@
         "Pin": "Pin",
         "PinLeft": "Pin izquierdo",
         "PinRight": "Pin derecho",
+        "SwapDirection": "Invertir sentido de giro",
         "EncoderType": "Tipo de encoder",
         "EncoderTypes": {
           "0": "1 posición por ciclo (11)",

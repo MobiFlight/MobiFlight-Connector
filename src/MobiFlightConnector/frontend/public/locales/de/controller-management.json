@@ -180,6 +180,7 @@
         "Pin": "Pin",
         "PinLeft": "Linker Pin",
         "PinRight": "Rechter Pin",
+        "SwapDirection": "Drehrichtung tauschen",
         "EncoderType": "Encoder-Typ",
         "EncoderTypes": {
           "0": "1 Rastung pro Zyklus (11)",

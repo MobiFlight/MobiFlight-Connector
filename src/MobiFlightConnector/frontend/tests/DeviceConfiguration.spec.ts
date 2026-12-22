@@ -208,6 +208,16 @@ test.describe("Device Configuration", () => {
       await expect(rows).toHaveText([/^Encoder.*4 · 2$/])
     })
 
+    await test.step("Swap the direction", async () => {
+      const swapButton = page.getByRole("button", { name: "Swap direction" })
+      await swapButton.click()
+      await expect(leftPin).toHaveText("2")
+      await expect(rightPin).toHaveText("4")
+      await expect(rows).toHaveText([/^Encoder.*2 · 4$/])
+      await swapButton.click()
+      await expect(rows).toHaveText([/^Encoder.*4 · 2$/])
+    })
+
     await test.step("Change the encoder type", async () => {
       await encoderType.click()
       await expect(page.getByRole("option")).toHaveText([
