@@ -1,6 +1,6 @@
 import { ControllerType } from "@/types/config"
 import messageExchange from "@/lib/messageExchange"
-import { CommandMainMenu } from "@/types/commands"
+import { CommandControllerAction, CommandMainMenu } from "@/types/commands"
 import { ConnectionStatus, Controller } from "@/types/controller"
 
 /**
@@ -35,6 +35,22 @@ export const getConnectionStatus = (
   controller: Partial<Controller>,
 ): ConnectionStatus => controller.ConnectionStatus ?? "Detected"
 
+/**
+ * Whether the controller's firmware job started on this serial. Installing the firmware gives the
+ * controller a new serial while the job still runs, so the old serial in the route finds it this way.
+ */
+export const firmwareJobStartedOn = (
+  controller: Partial<Controller>,
+  serial: string | undefined,
+) => !!controller.FirmwareJob && controller.FirmwareJob.Serial === serial
+
+/**
+ * The name the controller list sorts the controller by. Installing or removing the firmware renames the
+ * controller, so it keeps the name it had when its firmware job started, as long as it has the job.
+ */
+export const getNameForSorting = (controller: Partial<Controller>) =>
+  controller.FirmwareJob?.Name ?? controller.Name ?? ""
+
 /** What the user can do about the firmware of a controller */
 export type FirmwareAction = "Update" | "Install"
 
@@ -42,15 +58,57 @@ export const getFirmwareAction = (
   controller: Partial<Controller>,
 ): FirmwareAction | undefined => {
   if (controller.Firmware?.UpdateAvailable) return "Update"
-  // a compatible board at a serial port that can be used once it has the MobiFlight firmware
-  if (
+  const canInstallFirmware =
     getControllerType(controller.Serial) === "SerialPort" &&
     getConnectionStatus(controller) === "Detected" &&
-    controller.Enabled !== false
-  )
-    return "Install"
+    controller.Enabled !== false &&
+    (controller.FirmwareOptions?.length ?? 0) > 0
+  if (canInstallFirmware) return "Install"
   return undefined
 }
+
+/** Starts a firmware job that updates the controller to the latest firmware */
+export const updateFirmware = (serial: string) =>
+  messageExchange.publish({
+    key: "CommandControllerAction",
+    payload: { action: "updateFirmware", serial },
+  } as CommandControllerAction)
+
+/** Starts a firmware job that removes the MobiFlight firmware; MobiFlight then forgets the controller */
+export const removeFirmware = (serial: string) =>
+  messageExchange.publish({
+    key: "CommandControllerAction",
+    payload: { action: "removeFirmware", serial },
+  } as CommandControllerAction)
+
+/**
+ * Tries the failed firmware job again; the steps that succeeded before are skipped.
+ * A failed install starts again in the install drawer.
+ */
+export const retryFirmwareJob = (serial: string) =>
+  messageExchange.publish({
+    key: "CommandControllerAction",
+    payload: { action: "retryFirmwareJob", serial },
+  } as CommandControllerAction)
+
+/**
+ * Starts a firmware job that installs the firmware with this MobiFlight type
+ * on a compatible microcontroller board, then the device configuration, if one is given
+ */
+export const installFirmware = (
+  serial: string,
+  mobiFlightType: string,
+  deviceConfig?: string,
+) =>
+  messageExchange.publish({
+    key: "CommandControllerAction",
+    payload: {
+      action: "installFirmware",
+      serial,
+      mobiFlightType,
+      deviceConfig,
+    },
+  } as CommandControllerAction)
 
 // Temporary until the firmware is managed in the controller management (issue #1694)
 /** Opens the classic controller settings, with the controller selected if a serial is given */

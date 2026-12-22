@@ -379,6 +379,17 @@
       "Description": "{{controllerName}} used in this profile requires manual binding to make your project work correctly.",
       "Action": "Bind controllers"
     },
+    "FirmwareUpdateAvailable": {
+      "Title": "New firmware is available!",
+      "Description_one": "One of your controllers can be updated.",
+      "Description_other": "{{count}} of your controllers can be updated.",
+      "Action": "Show controllers"
+    },
+    "NewControllerFound": {
+      "Title": "New controller found!",
+      "Description": "{{name}} at {{port}} can be set up for MobiFlight.",
+      "Action": "Show controller"
+    },
     "SimConnectionLost": {
       "Title": "Connection Lost",
       "Description": "The connection to {{simType}} was lost."
@@ -403,7 +414,6 @@
   },
   "Startup": {
     "Starting": "Starting MobiFlight...",
-    "CheckingFirmwareUpdates": "Checking for Firmware Updates...",
     "ScanningControllers": "Scanning for connected controllers...",
     "LoadingLastConfig": "Loading last config...",
     "Finished": "Finished.",

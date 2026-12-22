@@ -377,7 +377,6 @@
   },
   "Startup": {
     "Starting": "Käynnistetään MobiFlight...",
-    "CheckingFirmwareUpdates": "Tarkistetaan laiteohjelmiston päivityksiä...",
     "ScanningControllers": "Etsitään yhdistettyjä ohjaimia...",
     "LoadingLastConfig": "Ladataan viimeisintä konfiguraatiota...",
     "Finished": "Valmis.",

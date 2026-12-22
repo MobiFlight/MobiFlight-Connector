@@ -22,16 +22,14 @@ namespace MobiFlight.BrowserMessages.Incoming.Handler
             var execManager = getExecManager();
             if (string.IsNullOrEmpty(message?.Serial) || execManager is null) return;
 
-            // A disabled port is on the list of ignored ports, and enabling it takes it off and forgets it
-            if (SerialNumber.IsPortSerial(message.Serial))
+            // A disabled MobiFlight board or port is on the list of ignored ports, and enabling it takes it off
+            if (SerialNumber.IsPortSerial(message.Serial) || SerialNumber.IsMobiFlightSerial(message.Serial))
             {
                 execManager.SetSerialPortControllerEnabled(message.Serial, true);
             }
-            else
-            {
-                execManager.ControllerSettings.Remove(message.Serial);
-                execManager.PublishConnectedDevices();
-            }
+
+            execManager.ControllerSettings.Remove(message.Serial);
+            execManager.PublishConnectedDevices();
 
             Properties.Settings.Default.Save();
             Log.Instance.log($"Controller {message.Serial} removed from the known controllers.", LogSeverity.Info);

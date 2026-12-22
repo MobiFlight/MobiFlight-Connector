@@ -3116,6 +3116,35 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public void PublishConnectedDevices_ShouldListMobiFlightBoardAsDisconnected_WhenItWasDetectedBefore()
+        {
+            // Arrange
+            var json = "{}";
+            _executionManager.ControllerSettings = new ControllerSettingsStore(() => json, updated => json = updated);
+
+            var board = new Mock<MobiFlightModule>("COM7", new Board { Info = new Info { FriendlyName = "Arduino Mega 2560" } }) { CallBase = true };
+            board.Setup(m => m.Name).Returns("Overhead Panel");
+            board.Setup(m => m.Serial).Returns("SN-1");
+            typeof(MobiFlightModule).GetField("_config", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(board.Object, new Firmware.Config());
+
+            var detectedBoards = new List<MobiFlightModule> { board.Object };
+            UseMobiFlightCache(detectedBoards);
+
+            _executionManager.PublishConnectedDevices();
+            detectedBoards.Clear();
+
+            // Act
+            _executionManager.PublishConnectedDevices();
+
+            // Assert
+            var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
+            var disconnectedBoard = controllers.Single(c => c.Serial == "SN-1");
+            Assert.AreEqual("Overhead Panel", disconnectedBoard.Name);
+            Assert.AreEqual(ConnectionStatus.Disconnected, disconnectedBoard.ConnectionStatus);
+        }
+
+        [TestMethod]
         public void PublishConnectedDevices_ShouldListNoDisconnectedControllers_WhenNoneWereSeenBefore()
         {
             // Arrange
@@ -3128,6 +3157,28 @@ namespace MobiFlight.Tests
             // Assert
             var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
             Assert.IsEmpty(controllers.Where(c => c.ConnectionStatus == ConnectionStatus.Disconnected));
+        }
+
+        [TestMethod]
+        public async Task PublishConnectedDevices_ShouldShowTheFirmwareJob_WhenAJobFailedForTheController()
+        {
+            // Arrange
+            var json = "{}";
+            var store = new ControllerSettingsStore(() => json, updated => json = updated);
+            store.RegisterDetectedController("SN-1", "Overhead Panel", ControllerType.MobiFlight, []);
+            store.RegisterDetectedController("SN-2", "Radio Panel", ControllerType.MobiFlight, []);
+            _executionManager.ControllerSettings = store;
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+            await _executionManager.FirmwareJobs.RunAsync("SN-1", [new FirmwareJobStep("UpdateFirmware", () => Task.FromResult(false))]);
+
+            // Act
+            _executionManager.PublishConnectedDevices();
+
+            // Assert
+            var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
+            var expected = new FirmwareJob { Serial = "SN-1", Step = "UpdateFirmware", StepNumber = 1, StepCount = 1, Failed = true };
+            Assert.AreEqual(expected, controllers.Single(c => c.Serial == "SN-1").FirmwareJob);
+            Assert.IsNull(controllers.Single(c => c.Serial == "SN-2").FirmwareJob);
         }
 
         [TestMethod]
@@ -3178,6 +3229,30 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public void CreatePortControllers_ShouldListABoardInBootloaderMode_WithTheFirmwareForItsUsbDrive()
+        {
+            // Arrange
+            BoardDefinitions.LoadDefinitions();
+            var pico = BoardDefinitions.GetBoardByMobiFlightType("MobiFlight RaspiPico");
+            List<MobiFlightModuleInfo> detectedModules =
+            [
+                new() { Port = "E:\\", Type = "Raspberry Pico", Name = "Raspberry Pico", Board = pico, HardwareId = "RPI-RP2" },
+            ];
+
+            // Act
+            var controllers = ExecutionManager.CreatePortControllers(detectedModules, new Dictionary<string, ControllerSettingsEntry>());
+
+            // Assert
+            var drive = controllers.Single();
+            Assert.AreEqual("PORT-E:\\", drive.Serial);
+            Assert.AreEqual("E:\\", drive.Port);
+            Assert.AreEqual("Raspberry Pico", drive.Name);
+            Assert.AreEqual(ConnectionStatus.Detected, drive.ConnectionStatus);
+            CollectionAssert.Contains(drive.FirmwareOptions.Select(o => o.MobiFlightType).ToList(), "MobiFlight RaspiPico");
+            Assert.IsFalse(drive.CanBeDisabled);
+        }
+
+        [TestMethod]
         [DataRow(0x2341, "2341")]
         [DataRow(0x42, "0042")]
         [DataRow(0, null)]
@@ -3187,35 +3262,38 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
-        [DataRow("VID_2341&PID_0042&REV_0100&MI_00", "Overhead Panel")]
-        [DataRow("VID_1B4F&PID_9206", "Arduino Mega 2560")]
-        [DataRow(null, "Arduino Mega 2560")]
-        public void CreatePortControllers_ShouldShowTheLastSeenBoard_WhenTheSameKindOfBoardIsAtTheIgnoredPort(string connectedHardwareId, string expectedName)
+        [DataRow("COM7", "SN-1", "Overhead Panel")]
+        [DataRow("COM8", "PORT-COM7", "Arduino Mega 2560")]
+        public void CreatePortControllers_ShouldShowTheDisabledBoard_WhenItWasLastSeenAtTheIgnoredPort(string lastPort, string expectedSerial, string expectedName)
         {
             // Arrange
             List<MobiFlightModuleInfo> detectedModules =
             [
-                new() { Port = "COM7", Type = MobiFlightModule.TYPE_IGNORED, HardwareId = connectedHardwareId, Board = CreateBoard("Arduino Mega 2560") },
+                new() { Port = "COM7", Type = MobiFlightModule.TYPE_IGNORED, Board = CreateBoard("Arduino Mega 2560") },
             ];
             var knownControllers = new Dictionary<string, ControllerSettingsEntry>
             {
-                ["PORT-COM7"] = new() { Name = "Overhead Panel", Type = ControllerType.MobiFlight, Enabled = false, VendorId = "2341", ProductId = "0042" }
+                ["SN-1"] = new() { Name = "Overhead Panel", Type = ControllerType.MobiFlight, Enabled = false, Port = lastPort }
             };
 
             // Act
             var controllers = ExecutionManager.CreatePortControllers(detectedModules, knownControllers);
 
             // Assert
-            Assert.AreEqual(expectedName, controllers.Single().Name);
+            var ignoredPort = controllers.Single();
+            Assert.AreEqual(expectedSerial, ignoredPort.Serial);
+            Assert.AreEqual(expectedName, ignoredPort.Name);
+            Assert.IsFalse(ignoredPort.Enabled);
         }
 
         [TestMethod]
-        public void PublishConnectedDevices_ShouldListIgnoredPortAsDisconnected_WhenItsBoardIsNotConnected()
+        public void PublishConnectedDevices_ShouldListDisabledMobiFlightBoardAsDisconnectedAtItsLastPort_WhenItIsNotConnected()
         {
             // Arrange
             var json = "{}";
             var store = new ControllerSettingsStore(() => json, updated => json = updated);
-            store.RememberIgnoredPort("PORT-COM7", "Overhead Panel", "2341", "0042");
+            store.RegisterDetectedController("SN-1", "Overhead Panel", ControllerType.MobiFlight, [], "COM7");
+            store.SetEnabled("SN-1", false);
             _executionManager.ControllerSettings = store;
 
             // Act
@@ -3223,16 +3301,485 @@ namespace MobiFlight.Tests
 
             // Assert
             var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
-            var ignoredPort = controllers.Single(c => c.Serial == "PORT-COM7");
-            Assert.AreEqual("Overhead Panel", ignoredPort.Name);
-            Assert.AreEqual("COM7", ignoredPort.Port);
-            Assert.AreEqual(ConnectionStatus.Disconnected, ignoredPort.ConnectionStatus);
-            Assert.IsFalse(ignoredPort.Enabled);
+            var board = controllers.Single(c => c.Serial == "SN-1");
+            Assert.AreEqual("Overhead Panel", board.Name);
+            Assert.AreEqual("COM7", board.Port);
+            Assert.AreEqual(ConnectionStatus.Disconnected, board.ConnectionStatus);
+            Assert.IsFalse(board.Enabled);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void SetSerialPortControllerEnabled_ShouldChangeTheLastPort_WhenTheMobiFlightBoardIsDisconnected(bool enabled)
+        {
+            // Arrange
+            var json = "{}";
+            var store = new ControllerSettingsStore(() => json, updated => json = updated);
+            store.RegisterDetectedController("SN-1", "Overhead Panel", ControllerType.MobiFlight, [], "COM7");
+            store.SetEnabled("SN-1", !enabled);
+            _executionManager.ControllerSettings = store;
+            var cache = UseMobiFlightCache([]);
+
+            // Act
+            var result = _executionManager.SetSerialPortControllerEnabled("SN-1", enabled);
+
+            // Assert
+            Assert.IsTrue(result);
+            Assert.AreEqual(enabled, store.GetAll()["SN-1"].Enabled);
+            cache.Verify(c => c.SetPortIgnored("COM7", !enabled), Times.Once);
+        }
+
+        [TestMethod]
+        public void SetSerialPortControllerEnabled_ShouldReturnFalse_WhenThePortOfTheBoardIsUnknown()
+        {
+            // Arrange
+            var json = "{}";
+            _executionManager.ControllerSettings = new ControllerSettingsStore(() => json, updated => json = updated);
+            var cache = UseMobiFlightCache([]);
+
+            // Act
+            var result = _executionManager.SetSerialPortControllerEnabled("SN-1", false);
+
+            // Assert
+            Assert.IsFalse(result);
+            cache.Verify(c => c.SetPortIgnored(It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
+        }
+
+        [TestMethod]
+        [DataRow(false, true)]
+        [DataRow(true, false)]
+        public void ModuleConnected_ShouldIgnoreTheNewPort_WhenTheBoardIsDisabled(bool enabled, bool expectedIgnored)
+        {
+            // Arrange
+            var json = "{}";
+            var store = new ControllerSettingsStore(() => json, updated => json = updated);
+            store.RegisterDetectedController("SN-1", "Overhead Panel", ControllerType.MobiFlight, [], "COM7");
+            store.SetEnabled("SN-1", enabled);
+            _executionManager.ControllerSettings = store;
+            var cache = UseMobiFlightCache([]);
+
+            var board = new Mock<MobiFlightModule>("COM8", new Board { Info = new Info { FriendlyName = "Arduino Mega 2560" } }) { CallBase = true };
+            board.Setup(m => m.Name).Returns("Overhead Panel");
+            board.Setup(m => m.Serial).Returns("SN-1");
+            var moduleConnected = typeof(ExecutionManager).GetMethod("ModuleCache_ModuleConnected", BindingFlags.NonPublic | BindingFlags.Instance);
+
+            // Act
+            moduleConnected.Invoke(_executionManager, [board.Object, EventArgs.Empty]);
+
+            // Assert
+            cache.Verify(c => c.SetPortIgnored("COM8", true), expectedIgnored ? Times.Once() : Times.Never());
+            Assert.AreEqual(enabled, store.GetAll()["SN-1"].Enabled);
+            Assert.AreEqual(expectedIgnored ? "COM8" : "COM7", store.GetAll()["SN-1"].Port);
+        }
+
+        /// <summary>
+        /// Replaces the MobiFlight cache that the execution manager creates itself
+        /// </summary>
+        private Mock<MobiFlightCache> UseMobiFlightCache(List<MobiFlightModule> detectedBoards)
+        {
+            var cache = new Mock<MobiFlightCache> { CallBase = true };
+            cache.Setup(c => c.GetModules()).Returns(() => detectedBoards);
+            cache.Setup(c => c.SetPortIgnored(It.IsAny<string>(), It.IsAny<bool>()));
+            typeof(ExecutionManager).GetField("mobiFlightCache", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(_executionManager, cache.Object);
+            return cache;
         }
 
         private static Board CreateBoard(string friendlyName)
         {
             return new Board { Info = new Info { FriendlyName = friendlyName } };
+        }
+
+        private static Board CreateInstallableBoard(string mobiFlightType, string friendlyName, string basePath = "", bool canInstallFirmware = true, string latestFirmwareVersion = "3.1.4")
+        {
+            return new Board
+            {
+                BasePath = basePath,
+                Info = new Info { MobiFlightType = mobiFlightType, FriendlyName = friendlyName, CanInstallFirmware = canInstallFirmware, LatestFirmwareVersion = latestFirmwareVersion }
+            };
+        }
+
+        [TestMethod]
+        public void CreateFirmwareOptions_ShouldOfferOnlyTheFirmwareItCanInstall()
+        {
+            // Arrange
+            List<Board> boards =
+            [
+                CreateInstallableBoard("MobiFlight Mega", "Arduino Mega 2560"),
+                CreateInstallableBoard("MobiFlight Uno", "Arduino Uno", canInstallFirmware: false),
+                CreateInstallableBoard("MobiFlight Nano", "Arduino Nano", latestFirmwareVersion: null),
+            ];
+
+            // Act
+            var options = ExecutionManager.CreateFirmwareOptions(boards);
+
+            // Assert
+            CollectionAssert.AreEqual(
+                new List<FirmwareOption> { new() { MobiFlightType = "MobiFlight Mega", FriendlyName = "Arduino Mega 2560", Version = "3.1.4", PartnerLevel = BoardPartnerLevel.Core } },
+                options);
+        }
+
+        [TestMethod]
+        [DataRow(@"Community\kavSimulations", BoardPartnerLevel.Partner)]
+        [DataRow(@"Community\MadMonkey", BoardPartnerLevel.Community)]
+        public void CreateFirmwareOptions_ShouldOfferPartnerAndCommunityFirmware_WithItsProject(string basePath, BoardPartnerLevel partnerLevel)
+        {
+            // Arrange
+            var board = CreateInstallableBoard("Kav Mega", "Kav Mega", basePath: basePath);
+            board.Info.Community = new Community { Project = "KAV Simulations", Website = "https://jak-kav.co.uk/" };
+
+            // Act
+            var option = ExecutionManager.CreateFirmwareOptions([board]).Single();
+
+            // Assert
+            Assert.AreEqual(partnerLevel, option.PartnerLevel);
+            Assert.AreSame(board.Info.Community, option.Community);
+        }
+
+        [TestMethod]
+        [DataRow(@"Boards\mobiflight_mega.png", "/Boards/mobiflight_mega.png")]
+        [DataRow(@"Community\CoreFlightTech\boards\coreflighttech_fcu_mega.png", "/Community/CoreFlightTech/boards/coreflighttech_fcu_mega.png")]
+        [DataRow(null, null)]
+        public void CreateFirmwareOptions_ShouldOfferTheBoardPictureAsUrl(string boardPicturePath, string imageUrl)
+        {
+            // Arrange
+            var board = CreateInstallableBoard("MobiFlight Mega", "Arduino Mega 2560");
+            board.Info.BoardPicturePath = boardPicturePath;
+
+            // Act
+            var option = ExecutionManager.CreateFirmwareOptions([board]).Single();
+
+            // Assert
+            Assert.AreEqual(imageUrl, option.ImageUrl);
+        }
+
+        [TestMethod]
+        public void CreateFirmwareOptions_ShouldOfferThePredefinedDeviceConfigurations_OfTheBoardDefinition()
+        {
+            // Arrange
+            var board = CreateInstallableBoard("MobiFlight Mega", "Arduino Mega 2560");
+            board.Info.DeviceConfigs = [new DeviceConfigFile { Name = "Prototyping Board", Description = "The prototyping board from the shop", File = "prototyping-board.mega.mfmc" }];
+
+            // Act
+            var options = ExecutionManager.CreateFirmwareOptions([board]);
+
+            // Assert
+            Assert.AreSame(board.Info.DeviceConfigs, options.Single().DeviceConfigs);
+        }
+
+        [TestMethod]
+        public void CreateFirmwareOptions_ShouldOfferWhetherTheFirmwareUsesABundledDeviceConfig()
+        {
+            // Arrange
+            var board = CreateInstallableBoard("CoreFlightTech EFIS", "CoreFlightTech EFIS", basePath: @"Community\CoreFlightTech");
+            board.Info.UsesBundledDeviceConfig = true;
+
+            // Act
+            var option = ExecutionManager.CreateFirmwareOptions([board]).Single();
+
+            // Assert
+            Assert.IsTrue(option.UsesBundledDeviceConfig);
+        }
+
+        [TestMethod]
+        public async Task RunUpdateJobAsync_ShouldPublishThatTheJobFinished_WhenTheJobSucceeds()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+
+            // Act
+            await _executionManager.RunUpdateJobAsync("SN-1", "Overhead Panel", [new FirmwareJobStep("UpdateFirmware", () => Task.FromResult(true))]);
+
+            // Assert
+            var finished = GetPublishedMessages<FirmwareJobFinished>().Single();
+            Assert.AreEqual("SN-1", finished.Serial);
+            Assert.AreEqual("SN-1", finished.ControllerSerial);
+            Assert.AreEqual("UpdateFirmware", finished.Step);
+        }
+
+        [TestMethod]
+        public async Task RunUpdateJobAsync_ShouldNotPublishThatTheJobFinished_WhenTheJobFails()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+
+            // Act
+            await _executionManager.RunUpdateJobAsync("SN-1", "Overhead Panel", [new FirmwareJobStep("UpdateFirmware", () => Task.FromResult(false))]);
+
+            // Assert
+            Assert.IsEmpty(GetPublishedMessages<FirmwareJobFinished>());
+            Assert.IsTrue(_executionManager.FirmwareJobs.GetJob("SN-1").Failed);
+        }
+
+        [TestMethod]
+        public async Task RunInstallJobAsync_ShouldPublishTheNewSerial_WhenTheJobSucceeds()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+            var module = new MobiFlightModule(new MobiFlightModuleInfo { Port = "COM5", Board = CreateBoard("Arduino Mega 2560") });
+            var step = new FirmwareJobStep("InstallFirmware", () =>
+            {
+                // flashing gives the board its serial
+                module.Serial = "SN-NEW";
+                return Task.FromResult(true);
+            });
+
+            // Act
+            await _executionManager.RunInstallJobAsync("PORT-COM5", module, [step]);
+
+            // Assert
+            var finished = GetPublishedMessages<FirmwareJobFinished>().Single();
+            Assert.AreEqual("PORT-COM5", finished.Serial);
+            Assert.AreEqual("SN-NEW", finished.ControllerSerial);
+            Assert.AreEqual("InstallFirmware", finished.Step);
+        }
+
+        [TestMethod]
+        public async Task RunInstallJobAsync_ShouldPublishTheLastStep_WhenTheJobUploadedADeviceConfiguration()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+            var module = new MobiFlightModule(new MobiFlightModuleInfo { Port = "COM5", Board = CreateBoard("Arduino Mega 2560") });
+            var installFirmware = new FirmwareJobStep("InstallFirmware", () =>
+            {
+                module.Serial = "SN-NEW";
+                return Task.FromResult(true);
+            });
+            var uploadDeviceConfiguration = new FirmwareJobStep("UploadDeviceConfiguration", () => Task.FromResult(true));
+
+            // Act
+            await _executionManager.RunInstallJobAsync("PORT-COM5", module, [installFirmware, uploadDeviceConfiguration]);
+
+            // Assert
+            var finished = GetPublishedMessages<FirmwareJobFinished>().Single();
+            Assert.AreEqual("SN-NEW", finished.ControllerSerial);
+            Assert.AreEqual("UploadDeviceConfiguration", finished.Step);
+        }
+
+        [TestMethod]
+        public async Task RunInstallJobAsync_ShouldPublishTheInstall_WhenTheJobWaitedForTheBoardWithoutUploadingADeviceConfiguration()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+            var module = new MobiFlightModule(new MobiFlightModuleInfo { Port = "E:\\", Board = CreateBoard("Raspberry Pico") });
+            var installFirmware = new FirmwareJobStep("InstallFirmware", () => Task.FromResult(true));
+            var waitForControllerConnect = new FirmwareJobStep("WaitForControllerConnect", () =>
+            {
+                // the board came back with its serial
+                module.Serial = "SN-NEW";
+                return Task.FromResult(true);
+            });
+
+            // Act
+            await _executionManager.RunInstallJobAsync("PORT-E:\\", module, [installFirmware, waitForControllerConnect]);
+
+            // Assert
+            var finished = GetPublishedMessages<FirmwareJobFinished>().Single();
+            Assert.AreEqual("SN-NEW", finished.ControllerSerial);
+            Assert.AreEqual("InstallFirmware", finished.Step);
+        }
+
+        [TestMethod]
+        public async Task RunInstallJobAsync_ShouldNotPublishTheNewSerial_WhenTheJobFails()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+            var module = new MobiFlightModule(new MobiFlightModuleInfo { Port = "COM5", Board = CreateBoard("Arduino Mega 2560") });
+
+            // Act
+            await _executionManager.RunInstallJobAsync("PORT-COM5", module, [new FirmwareJobStep("InstallFirmware", () => Task.FromResult(false))]);
+
+            // Assert
+            Assert.IsEmpty(GetPublishedMessages<FirmwareJobFinished>());
+            Assert.IsTrue(_executionManager.FirmwareJobs.GetJob("PORT-COM5").Failed);
+        }
+
+        [TestMethod]
+        public async Task RetryFirmwareJobAsync_ShouldPublishThatTheJobFinished_WhenTheFailedStepSucceedsOnTheNextTry()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+            var module = new MobiFlightModule(new MobiFlightModuleInfo { Port = "COM5", Board = CreateBoard("Arduino Mega 2560") });
+            var installFirmware = new FirmwareJobStep("InstallFirmware", () =>
+            {
+                module.Serial = "SN-NEW";
+                return Task.FromResult(true);
+            });
+            var uploads = 0;
+            var uploadDeviceConfiguration = new FirmwareJobStep("UploadDeviceConfiguration", () => Task.FromResult(++uploads > 1));
+            await _executionManager.RunInstallJobAsync("PORT-COM5", module, [installFirmware, uploadDeviceConfiguration]);
+
+            // Act
+            await _executionManager.RetryFirmwareJobAsync("SN-NEW");
+
+            // Assert
+            var finished = GetPublishedMessages<FirmwareJobFinished>().Single();
+            Assert.AreEqual("SN-NEW", finished.ControllerSerial);
+            Assert.AreEqual("UploadDeviceConfiguration", finished.Step);
+            Assert.IsNull(_executionManager.FirmwareJobs.GetJob("SN-NEW"));
+        }
+
+        [TestMethod]
+        public async Task RunRemoveJobAsync_ShouldForgetTheController_WhenTheFirmwareIsRemoved()
+        {
+            // Arrange
+            var json = "{}";
+            var store = new ControllerSettingsStore(() => json, updated => json = updated);
+            store.RegisterDetectedController("SN-1", "Overhead Panel", ControllerType.MobiFlight, []);
+            _executionManager.ControllerSettings = store;
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+
+            // Act
+            await _executionManager.RunRemoveJobAsync("SN-1", "Overhead Panel", "COM5", [new FirmwareJobStep("RemoveFirmware", () => Task.FromResult(true))]);
+
+            // Assert
+            Assert.IsFalse(store.GetAll().ContainsKey("SN-1"));
+            var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
+            Assert.IsEmpty(controllers.Where(c => c.Serial == "SN-1"));
+
+            // the frontend follows the controller to the port it became
+            var finished = GetPublishedMessages<FirmwareJobFinished>().Single();
+            Assert.AreEqual("SN-1", finished.Serial);
+            Assert.AreEqual("PORT-COM5", finished.ControllerSerial);
+            Assert.AreEqual("RemoveFirmware", finished.Step);
+        }
+
+        [TestMethod]
+        public async Task RunRemoveJobAsync_ShouldKeepTheController_WhenRemovingTheFirmwareFails()
+        {
+            // Arrange
+            var json = "{}";
+            var store = new ControllerSettingsStore(() => json, updated => json = updated);
+            store.RegisterDetectedController("SN-1", "Overhead Panel", ControllerType.MobiFlight, []);
+            _executionManager.ControllerSettings = store;
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+
+            // Act
+            await _executionManager.RunRemoveJobAsync("SN-1", "Overhead Panel", "COM5", [new FirmwareJobStep("RemoveFirmware", () => Task.FromResult(false))]);
+
+            // Assert
+            Assert.IsTrue(store.GetAll().ContainsKey("SN-1"));
+            Assert.IsEmpty(GetPublishedMessages<FirmwareJobFinished>());
+            Assert.IsTrue(_executionManager.FirmwareJobs.GetJob("SN-1").Failed);
+        }
+
+        [TestMethod]
+        [DataRow(false, new[] { "RemoveFirmware", "ClearFirmwareInfo" }, DisplayName = "board that keeps its port")]
+        [DataRow(true, new[] { "RemoveFirmware" }, DisplayName = "board that is reset for flashing")]
+        public void CreateRemoveSteps_ShouldClearTheFirmwareInfoOnlyOnABoardThatKeepsItsPort(bool forceResetOnFirmwareUpdate, string[] expectedSteps)
+        {
+            // Arrange
+            var board = CreateInstallableBoard("MobiFlight Mega", "Arduino Mega 2560");
+            board.Connection = new Connection { ForceResetOnFirmwareUpdate = forceResetOnFirmwareUpdate };
+            var module = new MobiFlightModule(new MobiFlightModuleInfo { Port = "COM5", Board = board });
+
+            // Act
+            var steps = _executionManager.CreateRemoveSteps(module);
+
+            // Assert
+            CollectionAssert.AreEqual(expectedSteps, steps.Select(step => step.Name).ToArray());
+        }
+
+        [TestMethod]
+        public async Task RemoveFirmwareAsync_ShouldNotStartAJob_WhenTheControllerIsUnknown()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+
+            // Act
+            await _executionManager.RemoveFirmwareAsync("SN-UNKNOWN");
+
+            // Assert
+            Assert.IsNull(_executionManager.FirmwareJobs.GetJob("SN-UNKNOWN"));
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public void CreateFirmware_ShouldOfferToRemoveTheFirmware_OnlyWhenTheBoardDefinitionAllowsIt(bool canResetBoard)
+        {
+            // Arrange
+            var module = new MobiFlightModuleInfo
+            {
+                Version = "3.1.4",
+                Board = new Board { Info = new Info { LatestFirmwareVersion = "3.1.4", CanResetBoard = canResetBoard } }
+            };
+
+            // Act
+            var firmware = ExecutionManager.CreateFirmware(module);
+
+            // Assert
+            Assert.AreEqual(canResetBoard, firmware.CanResetBoard);
+        }
+
+        [TestMethod]
+        public async Task InstallFirmwareAsync_ShouldNotStartAJob_WhenNoCompatibleBoardIsAtThePort()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+
+            // Act
+            await _executionManager.InstallFirmwareAsync("PORT-COM9", "MobiFlight Mega", null);
+
+            // Assert
+            Assert.IsNull(_executionManager.FirmwareJobs.GetJob("PORT-COM9"));
+            Assert.IsEmpty(GetPublishedMessages<FirmwareJobFinished>());
+        }
+
+        private static MobiFlightModule CreateModuleWithDeviceConfig()
+        {
+            var board = CreateInstallableBoard("MobiFlight Mega", "Arduino Mega 2560");
+            board.Info.DeviceConfigs = [new DeviceConfigFile { Name = "Prototyping Board", File = "prototyping-board.mega.mfmc" }];
+            return new MobiFlightModule(new MobiFlightModuleInfo { Port = "COM5", Board = board });
+        }
+
+        [TestMethod]
+        public void CreateInstallSteps_ShouldNotUploadADeviceConfiguration_WhenTheUserBuildsTheirOwn()
+        {
+            // Act
+            var steps = _executionManager.CreateInstallSteps(CreateModuleWithDeviceConfig(), null);
+
+            // Assert
+            CollectionAssert.AreEqual(new[] { "InstallFirmware", "ReconnectController" }, steps.Select(step => step.Name).ToArray());
+        }
+
+        [TestMethod]
+        public void CreateInstallSteps_ShouldReconnectToTheBoardBeforeUploadingTheDeviceConfiguration_WhenItKeepsItsPort()
+        {
+            // Act
+            var steps = _executionManager.CreateInstallSteps(CreateModuleWithDeviceConfig(), "prototyping-board.mega.mfmc");
+
+            // Assert
+            CollectionAssert.AreEqual(new[] { "InstallFirmware", "ReconnectController", "UploadDeviceConfiguration" }, steps.Select(step => step.Name).ToArray());
+        }
+
+        [TestMethod]
+        [DataRow("E:\\", DisplayName = "board in bootloader mode")]
+        [DataRow("COM5", DisplayName = "board that is reset for flashing")]
+        public void CreateInstallSteps_ShouldWaitForTheBoardBeforeUploadingTheDeviceConfiguration_WhenItsPortGoesAwayWhileFlashing(string port)
+        {
+            // Arrange
+            var module = CreateModuleWithDeviceConfig();
+            var board = module.Board;
+            board.Connection = new Connection { ForceResetOnFirmwareUpdate = true, TimeoutForFirmwareUpdate = 15000 };
+            module = new MobiFlightModule(new MobiFlightModuleInfo { Port = port, Board = board });
+
+            // Act
+            var steps = _executionManager.CreateInstallSteps(module, "prototyping-board.mega.mfmc");
+
+            // Assert
+            CollectionAssert.AreEqual(new[] { "InstallFirmware", "WaitForControllerConnect", "UploadDeviceConfiguration" }, steps.Select(step => step.Name).ToArray());
+        }
+
+        [TestMethod]
+        public void CreateInstallSteps_ShouldReturnNull_WhenTheBoardDefinitionDoesNotListTheDeviceConfiguration()
+        {
+            // Act
+            var steps = _executionManager.CreateInstallSteps(CreateModuleWithDeviceConfig(), "unknown.mfmc");
+
+            // Assert
+            Assert.IsNull(steps);
         }
 
         [TestMethod]
@@ -3257,6 +3804,48 @@ namespace MobiFlight.Tests
             Assert.AreEqual(current, firmware.Current);
             Assert.AreEqual(latest, firmware.Latest);
             Assert.AreEqual(expectedUpdateAvailable, firmware.UpdateAvailable);
+        }
+
+        [TestMethod]
+        public void CountFirmwareUpdates_ShouldCountOnlyTheBoardsWithAnUpdate()
+        {
+            // Arrange
+            var board = new Board { Info = new Info { LatestFirmwareVersion = "3.1.4", CanInstallFirmware = true } };
+            List<MobiFlightModuleInfo> modules =
+            [
+                new() { Version = "2.5.0", Board = board },
+                new() { Version = "3.1.4", Board = board },
+                new() { Version = "3.0.0", Board = board },
+            ];
+
+            // Act
+            var count = ExecutionManager.CountFirmwareUpdates(modules);
+
+            // Assert
+            Assert.AreEqual(2, count);
+        }
+
+        [TestMethod]
+        public void GetBoardsForFirmwareInstall_ShouldOfferOnlyEnabledBoardsWithoutFirmwareOnACOMPort()
+        {
+            // Arrange
+            var board = new Board { Info = new Info { FriendlyName = "Arduino Mega 2560", CanInstallFirmware = true } };
+            var newBoard = new MobiFlightModuleInfo { Port = "COM5", Board = board };
+            List<MobiFlightModuleInfo> modules =
+            [
+                newBoard,
+                new() { Port = "COM6", Board = board, Type = MobiFlightModule.TYPE_IGNORED },
+                new() { Port = "COM7", Board = board, Type = MobiFlightModule.TYPE_BUSYPORT },
+                new() { Port = "COM8", Board = board, Serial = "SN-1234567890", Version = "2.5.1" },
+                new() { Port = "E:\\", Board = board },
+                new() { Port = "COM9", Board = new Board { Info = new Info { FriendlyName = "Arduino Leonardo" } } },
+            ];
+
+            // Act
+            var boards = ExecutionManager.GetBoardsForFirmwareInstall(modules);
+
+            // Assert
+            CollectionAssert.AreEqual(new List<MobiFlightModuleInfo> { newBoard }, boards);
         }
 
         #endregion

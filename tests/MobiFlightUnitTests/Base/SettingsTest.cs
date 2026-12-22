@@ -37,7 +37,6 @@ namespace MobiFlight.Base.Tests
                 EnableMidiSupport = true,
                 ExcludedJoysticks = "Joy1",
                 ExcludedMidiBoards = "Midi1",
-                FwAutoUpdateCheck = true,
                 HubHopAutoCheck = true,
                 IgnoredComPortsList = "COM1,COM2",
                 Language = "de-DE",
@@ -70,7 +69,6 @@ namespace MobiFlight.Base.Tests
             Assert.IsTrue(settings.EnableMidiSupport);
             Assert.AreEqual("Joy1", settings.ExcludedJoysticks);
             Assert.AreEqual("Midi1", settings.ExcludedMidiBoards);
-            Assert.IsTrue(settings.FwAutoUpdateCheck);
             Assert.IsTrue(settings.HubHopAutoCheck);
             Assert.AreEqual("COM1,COM2", settings.IgnoredComPortsList);
             Assert.AreEqual("de-DE", settings.Language);
@@ -105,7 +103,6 @@ namespace MobiFlight.Base.Tests
                 EnableMidiSupport = true,
                 ExcludedJoysticks = "JoyA",
                 ExcludedMidiBoards = "MidiA",
-                FwAutoUpdateCheck = true,
                 HubHopAutoCheck = true,
                 IgnoredComPortsList = "COM3",
                 Language = "fr-FR",
@@ -137,7 +134,6 @@ namespace MobiFlight.Base.Tests
             Assert.IsTrue(properties.EnableMidiSupport);
             Assert.AreEqual("JoyA", properties.ExcludedJoysticks);
             Assert.AreEqual("MidiA", properties.ExcludedMidiBoards);
-            Assert.IsTrue(properties.FwAutoUpdateCheck);
             Assert.IsTrue(properties.HubHopAutoCheck);
             Assert.AreEqual("COM3", properties.IgnoredComPortsList);
             Assert.AreEqual("fr-FR", properties.Language);

@@ -5,7 +5,9 @@
     "List": {
       "Label": "Controller",
       "Empty": "Keine Controller verbunden.",
-      "NoMatch": "Keine Controller entsprechen deinem Filter."
+      "NoMatch": "Keine Controller entsprechen deinem Filter.",
+      "UpdateAll": "Alle aktualisieren ({{count}})",
+      "Updating": "Wird aktualisiert…"
     },
     "Type": {
       "MobiFlight": "MobiFlight",
@@ -33,6 +35,7 @@
       "NotResponding": "Reagiert nicht"
     },
     "EnableController": "{{name}} aktivieren",
+    "CannotDisableController": "Wir können einen Controller im Boot-Modus nicht deaktivieren.",
     "Details": {
       "Label": "Details",
       "Type": "Typ",
@@ -52,7 +55,13 @@
       "NotFoundHint": "Dieser Controller war noch nie mit MobiFlight verbunden.",
       "Remove": {
         "Title": "Diesen Controller entfernen?",
-        "Description": "MobiFlight vergisst „{{name}}“ und seine Einstellungen. Wenn du ihn wieder verbindest, erscheint er als neuer Controller."
+        "Description": "Wir zeigen diesen Controller nicht mehr an, bis du ihn wieder anschließt."
+      },
+      "RemoveFirmware": {
+        "Label": "Firmware entfernen",
+        "Title": "Firmware von {{name}} entfernen?",
+        "Description": "Wir entfernen die Firmware und die gesamte Gerätekonfiguration von diesem Controller. Danach kannst du ihn mit anderer Software verwenden oder die Firmware wieder installieren.",
+        "Keep": "Firmware behalten"
       }
     },
     "Devices": {
@@ -64,6 +73,76 @@
           "Description": "Wir haben die Projektausführung gestoppt, damit du das Gerät testen kannst. Klicke wieder auf „Start“, wenn du so weit bist."
         }
       }
+    },
+    "FirmwareJob": {
+      "Progress": "Schritt {{number}} von {{count}} · {{step}}",
+      "TryAgain": "Erneut versuchen",
+      "Steps": {
+        "UpdateFirmware": {
+          "Running": "Firmware wird aktualisiert",
+          "Failed": "Die Firmware konnte nicht aktualisiert werden.",
+          "Succeeded": "Firmware erfolgreich aktualisiert"
+        },
+        "InstallFirmware": {
+          "Running": "Firmware wird installiert",
+          "Failed": "Die Firmware konnte nicht installiert werden.",
+          "Succeeded": "Firmware erfolgreich installiert"
+        },
+        "ReconnectController": {
+          "Running": "Verbindung zum Controller wird hergestellt",
+          "Failed": "Der Controller hat nach dem Flashen nicht geantwortet."
+        },
+        "WaitForControllerConnect": {
+          "Running": "Warten, bis sich der Controller verbindet",
+          "Failed": "Der Controller hat sich nicht wieder verbunden."
+        },
+        "UploadDeviceConfiguration": {
+          "Running": "Gerätekonfiguration wird hochgeladen",
+          "Failed": "Die Gerätekonfiguration konnte nicht hochgeladen werden.",
+          "Succeeded": "Firmware und Gerätekonfiguration erfolgreich installiert"
+        },
+        "RemoveFirmware": {
+          "Running": "Firmware wird entfernt",
+          "Failed": "Die Firmware konnte nicht entfernt werden.",
+          "Succeeded": "Firmware erfolgreich entfernt"
+        },
+        "ClearFirmwareInfo": {
+          "Running": "Entfernen wird abgeschlossen",
+          "Failed": "Die Firmware konnte nicht entfernt werden."
+        }
+      }
+    },
+    "Install": {
+      "Description": "Board an {{port}} · {{name}}",
+      "Firmware": {
+        "Title": "Firmware",
+        "Change": "Ändern",
+        "Description": "Es wird nur Firmware angezeigt, die zu diesem Board passt.",
+        "MobiFlight": "MobiFlight-Firmware",
+        "None": "MobiFlight hat keine Firmware für dieses Board.",
+        "Partner": {
+          "Title": "Partnerprodukte",
+          "Intro": "Produkte von Firmen, die auf MobiFlight aufbauen. Wähle deins, wenn du eins gekauft hast."
+        },
+        "Community": {
+          "Title": "Community-Produkte",
+          "Intro": "Controller, die von der Community gebaut und geteilt werden."
+        }
+      },
+      "DeviceConfiguration": {
+        "Title": "Gerätekonfiguration",
+        "Description": "Die Geräte, mit denen der Controller startet.",
+        "BuildYourOwn": {
+          "Title": "Selbst aufbauen",
+          "Hint": "Ohne Geräte starten und sie selbst hinzufügen."
+        },
+        "Predefined": "Vordefinierte Konfigurationen",
+        "More": "Weitere Konfigurationen ({{number}})"
+      },
+      "Install": "Installieren"
+    },
+    "DeviceConfiguration": {
+      "Title": "Gerätekonfiguration bearbeiten"
     }
   }
 }

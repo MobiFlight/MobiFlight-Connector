@@ -7,7 +7,7 @@ import {
   ControllerBinding,
   DeviceReference,
 } from "@/types/controller"
-import { vJoyDefinition } from "@/types/controller"
+import { FirmwareJobStep, vJoyDefinition } from "@/types/controller"
 
 export type AppMessageKey =
   | "StatusBarUpdate"
@@ -27,6 +27,7 @@ export type AppMessageKey =
   | "Notification"
   | "HubHopState"
   | "ConnectedControllers"
+  | "FirmwareJobFinished"
   | "AuthenticationStatus"
   | "ControllerBindingsUpdate"
   | "ScanForInputResult"
@@ -57,6 +58,7 @@ export type AppMessagePayload =
   | HubHopState
   | RecentProjects
   | ConnectedControllers
+  | FirmwareJobFinished
   | AuthenticationStatus
   | ControllerBindingsUpdate
   | ScanForInputResult
@@ -148,6 +150,8 @@ export interface Notification {
   Event:
     | "ControllerAutoBindSuccessful"
     | "ControllerManualBindRequired"
+    | "FirmwareUpdateAvailable"
+    | "NewControllerFound"
     | "ProjectFileExtensionMigrated"
     | "SimConnectionLost"
     | "SimStopped"
@@ -171,6 +175,18 @@ export interface RecentProjects {
 
 export interface ConnectedControllers {
   Controllers: Controller[]
+}
+
+// FirmwareJobFinished
+// is sent when a firmware job succeeded:
+// installing the firmware gives the controller a serial, removing it turns it back into a port, updating keeps it
+export interface FirmwareJobFinished {
+  /** The serial the job ran for, e.g. "PORT-COM5" */
+  Serial: string
+  /** The serial of the controller after the job, e.g. "SN-1a2-b3c" or "PORT-COM5", the same as Serial after an update */
+  ControllerSerial: string
+  /** The last step of the job, "UploadDeviceConfiguration" after uploading a device configuration */
+  Step: FirmwareJobStep
 }
 
 export interface AuthenticationStatus {

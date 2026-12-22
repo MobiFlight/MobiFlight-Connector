@@ -603,5 +603,145 @@ namespace MobiFlight.Tests
         }
 
         #endregion
+
+        #region Device configurations
+
+        private static Board CreateBoardWithDeviceConfig(string basePath)
+        {
+            return new Board
+            {
+                BasePath = basePath,
+                Info = new Info
+                {
+                    MobiFlightType = "MobiFlight Mega",
+                    DeviceConfigs = [new DeviceConfigFile { Name = "Prototyping Board", File = "prototyping-board.mega.mfmc" }]
+                }
+            };
+        }
+
+        private static Board CreateCommunityBoardInTempFolder(string configFile)
+        {
+            var basePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.IO.Path.GetRandomFileName());
+            System.IO.Directory.CreateDirectory(System.IO.Path.Combine(basePath, "config"));
+            if (configFile != null)
+            {
+                System.IO.File.WriteAllText(System.IO.Path.Combine(basePath, "config", configFile), "");
+            }
+
+            return new Board
+            {
+                BasePath = basePath,
+                Info = new Info { MobiFlightType = "CoreFlightTech FCU", FirmwareBaseName = "coreflighttech_fcu_mega" }
+            };
+        }
+
+        [TestMethod]
+        public void AddDefaultDeviceConfig_ShouldListTheFileNamedAfterTheFirmware_WhenItExists()
+        {
+            // Arrange
+            var board = CreateCommunityBoardInTempFolder("coreflighttech_fcu_mega.mfmc");
+
+            // Act
+            board.AddDefaultDeviceConfig();
+
+            // Assert
+            var deviceConfig = board.Info.DeviceConfigs.Single();
+            Assert.AreEqual("CoreFlightTech FCU", deviceConfig.Name);
+            Assert.AreEqual("Default device configuration.", deviceConfig.Description);
+            Assert.AreEqual("coreflighttech_fcu_mega.mfmc", deviceConfig.File);
+        }
+
+        [TestMethod]
+        public void AddDefaultDeviceConfig_ShouldListNothing_WhenTheFileDoesNotExist()
+        {
+            // Arrange
+            var board = CreateCommunityBoardInTempFolder(null);
+
+            // Act
+            board.AddDefaultDeviceConfig();
+
+            // Assert
+            Assert.IsNull(board.Info.DeviceConfigs);
+        }
+
+        [TestMethod]
+        public void AddDefaultDeviceConfig_ShouldKeepTheList_WhenTheBoardDefinitionHasOne()
+        {
+            // Arrange
+            var board = CreateCommunityBoardInTempFolder("coreflighttech_fcu_mega.mfmc");
+            var deviceConfigs = new[] { new DeviceConfigFile { Name = "Airbus A320 FCU", File = "coreflighttech_fcu_captain_mega.mfmc" } };
+            board.Info.DeviceConfigs = deviceConfigs;
+
+            // Act
+            board.AddDefaultDeviceConfig();
+
+            // Assert
+            Assert.AreSame(deviceConfigs, board.Info.DeviceConfigs);
+        }
+
+        [TestMethod]
+        public void GetDeviceConfigFilePath_ShouldReturnTheFileInTheBoardsFolder_WhenTheBoardIsCore()
+        {
+            // Arrange
+            var board = CreateBoardWithDeviceConfig("");
+
+            // Act
+            var path = board.GetDeviceConfigFilePath("prototyping-board.mega.mfmc");
+
+            // Assert
+            Assert.AreEqual(System.IO.Path.Combine("Boards/config", "prototyping-board.mega.mfmc"), path);
+        }
+
+        [TestMethod]
+        public void GetDeviceConfigFilePath_ShouldReturnTheFileInTheConfigFolder_WhenTheBoardIsFromTheCommunity()
+        {
+            // Arrange
+            var board = CreateBoardWithDeviceConfig("Community/my-panel");
+
+            // Act
+            var path = board.GetDeviceConfigFilePath("prototyping-board.mega.mfmc");
+
+            // Assert
+            Assert.AreEqual(System.IO.Path.Combine("Community/my-panel", "config", "prototyping-board.mega.mfmc"), path);
+        }
+
+        [TestMethod]
+        [DataRow(@"{ ""Name"": ""Prototyping Board"", ""File"": ""prototyping-board.mega.mfmc"" }", true)]
+        [DataRow(@"{ ""Name"": ""Prototyping Board - v2.1"", ""File"": ""prototyping-board.v2.1.mega.mfmc"", ""Featured"": false }", false)]
+        public void DeviceConfigFile_ShouldBeFeatured_UnlessTheBoardDefinitionSaysOtherwise(string json, bool featured)
+        {
+            // Act
+            var deviceConfig = Newtonsoft.Json.JsonConvert.DeserializeObject<DeviceConfigFile>(json);
+
+            // Assert
+            Assert.AreEqual(featured, deviceConfig.Featured);
+        }
+
+        [TestMethod]
+        [DataRow(@"{ ""FriendlyName"": ""Arduino Mega 2560"" }", false)]
+        [DataRow(@"{ ""FriendlyName"": ""CoreFlightTech EFIS"", ""UsesBundledDeviceConfig"": true }", true)]
+        public void Info_ShouldNotUseABundledDeviceConfig_UnlessTheBoardDefinitionSaysSo(string json, bool usesBundledDeviceConfig)
+        {
+            // Act
+            var info = Newtonsoft.Json.JsonConvert.DeserializeObject<Info>(json);
+
+            // Assert
+            Assert.AreEqual(usesBundledDeviceConfig, info.UsesBundledDeviceConfig);
+        }
+
+        [TestMethod]
+        public void GetDeviceConfigFilePath_ShouldReturnNull_WhenTheBoardDefinitionDoesNotListTheFile()
+        {
+            // Arrange
+            var board = CreateBoardWithDeviceConfig("");
+
+            // Act
+            var path = board.GetDeviceConfigFilePath("../../secret.mfmc");
+
+            // Assert
+            Assert.IsNull(path);
+        }
+
+        #endregion
     }
 }

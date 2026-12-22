@@ -9,7 +9,6 @@
   "EnableMidiSupport": true,
   "ExcludedJoysticks": [],
   "ExcludedMidiBoards": [],
-  "FwAutoUpdateCheck": true,
   "HubHopAutoCheck": true,
   "IgnoredComPortsList": "",
   "Language": "en",

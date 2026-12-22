@@ -1,6 +1,21 @@
-import { Controller } from "@/types/controller"
+import {
+  Controller,
+  FirmwareJob,
+  FirmwareJobStep,
+  FirmwareOption,
+} from "@/types/controller"
 import { MobiFlightPage } from "./MobiFlightPage"
 import connectedControllers from "../data/connectedControllers.testdata.json" with { type: "json" }
+
+/** The firmware MobiFlight can install on an Arduino Mega 2560 */
+const megaFirmwareOptions: FirmwareOption[] = [
+  {
+    MobiFlightType: "MobiFlight Mega",
+    FriendlyName: "Arduino Mega 2560",
+    Version: "3.1.4",
+    PartnerLevel: "Core",
+  },
+]
 
 export class ControllerManagementPage {
   constructor(public readonly mobiFlightPage: MobiFlightPage) {}
@@ -44,6 +59,7 @@ export class ControllerManagementPage {
         ConnectionStatus: "Detected",
         Enabled: true,
         Devices: [],
+        FirmwareOptions: megaFirmwareOptions,
       },
       {
         Name: "Arduino Pro Micro",
@@ -84,7 +100,12 @@ export class ControllerManagementPage {
         Serial: "SN-ANNUNCIATOR",
         ConnectionStatus: "Detected",
         Enabled: true,
-        Firmware: { Current: "3.1.4", Latest: "3.1.4", UpdateAvailable: false },
+        Firmware: {
+          Current: "3.1.4",
+          Latest: "3.1.4",
+          UpdateAvailable: false,
+          CanResetBoard: false,
+        },
         Devices: [
           {
             Name: "Annunciators",
@@ -139,15 +160,24 @@ export class ControllerManagementPage {
     })
   }
 
-  /** Publishes a MobiFlight controller with one device of every output type and a HID controller with an output */
-  async initWithOutputControllers() {
+  /**
+   * Publishes a MobiFlight controller with one device of every output type and a HID controller with an output.
+   * The MobiFlight controller has outdated firmware and, if given, a firmware job.
+   */
+  async initWithOutputControllers(firmwareJob?: FirmwareJob) {
     const controllers: Partial<Controller>[] = [
       {
         Name: "Overhead Panel",
         Serial: "SN-OVERHEAD",
         ConnectionStatus: "Detected",
         Enabled: true,
-        Firmware: { Current: "2.5.1", Latest: "3.1.4", UpdateAvailable: true },
+        Firmware: {
+          Current: "2.5.1",
+          Latest: "3.1.4",
+          UpdateAvailable: true,
+          CanResetBoard: true,
+        },
+        FirmwareJob: firmwareJob,
         VendorId: "2341",
         ProductId: "0042",
         Devices: [
@@ -216,6 +246,263 @@ export class ControllerManagementPage {
     })
   }
 
+  /**
+   * Publishes three MobiFlight controllers with outdated firmware, one that is up to date and a HID controller.
+   * The outdated ones get the given firmware jobs.
+   */
+  async initWithOutdatedControllers(
+    firmwareJobs: Record<string, FirmwareJob> = {},
+  ) {
+    const outdated = {
+      Current: "2.5.1",
+      Latest: "3.1.4",
+      UpdateAvailable: true,
+      CanResetBoard: true,
+    }
+    const controllers: Partial<Controller>[] = [
+      { Name: "Overhead Panel", Serial: "SN-OVERHEAD", Firmware: outdated },
+      { Name: "Radio Panel", Serial: "SN-RADIO", Firmware: outdated },
+      { Name: "Glareshield", Serial: "SN-GLARE", Firmware: outdated },
+      {
+        Name: "Annunciator Panel",
+        Serial: "SN-ANNUNCIATOR",
+        Firmware: {
+          Current: "3.1.4",
+          Latest: "3.1.4",
+          UpdateAvailable: false,
+          CanResetBoard: false,
+        },
+      },
+      { Name: "Throttle", Serial: "JS-THROTTLE" },
+    ].map((controller) => ({
+      ...controller,
+      ConnectionStatus: "Detected",
+      Enabled: true,
+      Devices: [],
+      FirmwareJob: firmwareJobs[controller.Serial],
+    }))
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: { Controllers: controllers },
+    })
+  }
+
+  /**
+   * Publishes a compatible microcontroller board without MobiFlight firmware at COM3 with the firmware MobiFlight can install,
+   * and a MobiFlight controller. The microcontroller board has a firmware job, if given.
+   */
+  async initWithCompatibleBoard(
+    firmwareOptions: FirmwareOption[] = megaFirmwareOptions,
+    firmwareJob?: FirmwareJob,
+  ) {
+    const controllers: Partial<Controller>[] = [
+      {
+        Name: "Arduino Mega 2560",
+        Serial: "PORT-COM3",
+        Port: "COM3",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        Devices: [],
+        FirmwareOptions: firmwareOptions,
+        FirmwareJob: firmwareJob,
+      },
+      {
+        Name: "Radio Panel",
+        Serial: "SN-RADIO",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        Firmware: {
+          Current: "3.1.4",
+          Latest: "3.1.4",
+          UpdateAvailable: false,
+          CanResetBoard: false,
+        },
+        Devices: [],
+      },
+    ]
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: { Controllers: controllers },
+    })
+  }
+
+  /**
+   * Publishes a new Raspberry Pico in bootloader mode: it shows up as the USB drive E:\
+   * with the firmware for its drive and, if given, a firmware job
+   */
+  async initWithBoardInBootloaderMode(firmwareJob?: FirmwareJob) {
+    const controllers: Partial<Controller>[] = [
+      {
+        Name: "Raspberry Pico",
+        Serial: "PORT-E:\\",
+        Port: "E:\\",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        CanBeDisabled: false,
+        Devices: [],
+        FirmwareOptions: [
+          {
+            MobiFlightType: "MobiFlight RaspiPico",
+            FriendlyName: "Raspberry Pico",
+            Version: "3.1.4",
+            PartnerLevel: "Core",
+          },
+        ],
+        FirmwareJob: firmwareJob,
+      },
+    ]
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: { Controllers: controllers },
+    })
+  }
+
+  /**
+   * Publishes what the backend sends once the firmware is installed on the microcontroller board at COM3
+   * and the job uploads the device configuration: the microcontroller board as a MobiFlight controller
+   * with its new serial, still with the job that started at COM3
+   */
+  async uploadDeviceConfigurationAfterInstall(failed = false) {
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: {
+        Controllers: [
+          {
+            Name: "MobiFlight Mega",
+            Serial: "SN-NEW",
+            ConnectionStatus: "Detected",
+            Enabled: true,
+            Firmware: {
+              Current: "3.1.4",
+              Latest: "3.1.4",
+              UpdateAvailable: false,
+              CanResetBoard: true,
+            },
+            Devices: [],
+            FirmwareJob: {
+              Serial: "PORT-COM3",
+              Name: "Arduino Mega 2560",
+              Step: "UploadDeviceConfiguration",
+              StepNumber: 2,
+              StepCount: 2,
+              Failed: failed,
+            },
+          },
+        ],
+      },
+    })
+  }
+
+  /**
+   * Publishes the microcontroller board from COM3 after its firmware was installed, as "MobiFlight Mega",
+   * next to "Glareshield". It has the install job, if given.
+   */
+  async initWithControllerInstalledFromCOM3(firmwareJob?: FirmwareJob) {
+    const controllers: Partial<Controller>[] = [
+      {
+        Name: "MobiFlight Mega",
+        Serial: "SN-NEW",
+        FirmwareJob: firmwareJob,
+      },
+      { Name: "Glareshield", Serial: "SN-GLARE" },
+    ].map((controller) => ({
+      ...controller,
+      ConnectionStatus: "Detected",
+      Enabled: true,
+      Devices: [],
+      Firmware: {
+        Current: "3.1.4",
+        Latest: "3.1.4",
+        UpdateAvailable: false,
+        CanResetBoard: true,
+      },
+    }))
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: { Controllers: controllers },
+    })
+  }
+
+  /**
+   * Publishes what the backend sends once the firmware is installed on the microcontroller board at COM3:
+   * the microcontroller board as a MobiFlight controller with its new serial,
+   * then the job that finished.
+   * Its last step is "UploadDeviceConfiguration" if the install uploaded a device configuration.
+   */
+  async finishFirmwareInstall(
+    step: Extract<
+      FirmwareJobStep,
+      "InstallFirmware" | "UploadDeviceConfiguration"
+    > = "InstallFirmware",
+  ) {
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: {
+        Controllers: [
+          {
+            Name: "MobiFlight Mega",
+            Serial: "SN-NEW",
+            ConnectionStatus: "Detected",
+            Enabled: true,
+            Firmware: {
+              Current: "3.1.4",
+              Latest: "3.1.4",
+              UpdateAvailable: false,
+              CanResetBoard: true,
+            },
+            Devices: [],
+          },
+        ],
+      },
+    })
+    await this.mobiFlightPage.publishMessage({
+      key: "FirmwareJobFinished",
+      payload: {
+        Serial: "PORT-COM3",
+        ControllerSerial: "SN-NEW",
+        Step: step,
+      },
+    })
+  }
+
+  /**
+   * Publishes what the backend sends once the firmware is removed from the Overhead Panel at COM5:
+   * the microcontroller board as a port without MobiFlight firmware, then the job that finished
+   */
+  async finishFirmwareRemoval() {
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: {
+        Controllers: [
+          {
+            Name: "Arduino Mega 2560",
+            Serial: "PORT-COM5",
+            Port: "COM5",
+            ConnectionStatus: "Detected",
+            Enabled: true,
+            Devices: [],
+            FirmwareOptions: megaFirmwareOptions,
+          },
+          {
+            Name: "Radio Panel",
+            Serial: "SN-RADIO",
+            ConnectionStatus: "Detected",
+            Enabled: true,
+            Devices: [],
+          },
+        ],
+      },
+    })
+    await this.mobiFlightPage.publishMessage({
+      key: "FirmwareJobFinished",
+      payload: {
+        Serial: "SN-OVERHEAD",
+        ControllerSerial: "PORT-COM5",
+        Step: "RemoveFirmware",
+      },
+    })
+  }
+
   /** Publishes whether a project runs or is in test mode */
   async updateExecutionState(isRunning: boolean, isTesting: boolean) {
     await this.mobiFlightPage.publishMessage({
@@ -269,6 +556,18 @@ export class ControllerManagementPage {
       `${this.getPageUrl()}/${encodeURIComponent(serial)}`,
       { waitUntil: "networkidle" },
     )
+  }
+
+  /** Opens a route of the controller management, e.g. "/SN-1/edit", and lets the component with the testid throw */
+  async gotoPageAndTriggerError(testid: string, path = "") {
+    await this.mobiFlightPage.page.goto(
+      `${this.getPageUrl()}${path}?triggerError=true&testid=${testid}`,
+      { waitUntil: "networkidle" },
+    )
+  }
+
+  getInstallDrawer() {
+    return this.mobiFlightPage.page.getByTestId("install-firmware-drawer")
   }
 
   getDetailsSection() {

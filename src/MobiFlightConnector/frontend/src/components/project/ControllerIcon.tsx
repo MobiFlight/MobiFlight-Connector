@@ -61,8 +61,19 @@ const ControllerIcons = {
   arcaze: {
     generic: IconArcaze,
   },
+  // Boards without MobiFlight firmware show the logo of their microcontroller board
   serialport: {
     generic: IconUsb,
+    arduino: {
+      "Arduino Mega 2560": "/controller/board/arduino.png",
+      "Arduino Nano": "/controller/board/arduino.png",
+      "Arduino Pro Micro": "/controller/board/arduino.png",
+      "Arduino Uno": "/controller/board/arduino.png",
+    },
+    raspberryPi: {
+      "Raspberry Pico": "/controller/board/raspberry-pi.png",
+      "Raspberry Pico2": "/controller/board/raspberry-pi.png",
+    },
   },
 }
 

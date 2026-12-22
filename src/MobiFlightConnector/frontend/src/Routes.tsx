@@ -14,6 +14,10 @@ import AboutModal from "./components/modals/Aboutmodal"
 import SettingsModal from "./components/modals/SettingsModal"
 import ControllerDetails from "@/components/controllers/ControllerDetails"
 import ControllerManagementDialog from "@/components/controllers/ControllerManagementDialog"
+import DeviceConfigurationEditor from "@/components/controllers/DeviceConfigurationEditor"
+import InstallFirmwareDrawer from "@/components/controllers/InstallFirmwareDrawer"
+import ErrorFallback from "@/components/ErrorFallback"
+import { ErrorBoundary } from "react-error-boundary"
 
 export function AppRoutes() {
   const location = useLocation()
@@ -38,10 +42,26 @@ export function AppRoutes() {
           <Route index element={<ConfigListPage />} />
         </Route>
         <Route path="/controllers" element={<App />}>
-          <Route element={<ControllerManagementDialog />}>
+          <Route
+            element={
+              <ErrorBoundary FallbackComponent={ErrorFallback}>
+                <ControllerManagementDialog />
+              </ErrorBoundary>
+            }
+          >
             <Route index element={null} />
-            <Route path=":serial" element={<ControllerDetails />} />
+            <Route path=":serial" element={<ControllerDetails />}>
+              <Route path="install" element={<InstallFirmwareDrawer />} />
+            </Route>
           </Route>
+          <Route
+            path=":serial/edit"
+            element={
+              <ErrorBoundary FallbackComponent={ErrorFallback}>
+                <DeviceConfigurationEditor />
+              </ErrorBoundary>
+            }
+          />
         </Route>
         <Route index path="/index.html" element={<App />} />
 

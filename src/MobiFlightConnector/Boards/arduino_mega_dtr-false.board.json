@@ -56,13 +56,16 @@
       {
         "Name": "Prototyping Board - v2.1",
         "Description": "The device definitions for the Prototyping Board with version 2.1.x, now legacy",
-        "File": "prototyping-board.mega.mfmc",
-        "DefaultUpload": false
-      },{
+        "File": "prototyping-board.v2.1.mega.mfmc",
+        "DefaultUpload": false,
+        "Featured": false
+      },
+      {
         "Name": "Prototyping Board - v2.1 (Multiplexer)",
         "Description": "The device definitions, with Multiplexer, for the Prototyping Board from the Community Shop",
-        "File": "prototyping-board.mega.multiplexer.mfmc",
-        "DefaultUpload": false
+        "File": "prototyping-board.v2.1.mega.multiplexer.mfmc",
+        "DefaultUpload": false,
+        "Featured": false
       }
     ]
   },

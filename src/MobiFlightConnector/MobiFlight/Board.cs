@@ -20,6 +20,12 @@ namespace MobiFlight
         public string Description;
         public string File;
         public bool DefaultUpload = true;
+
+        /// <summary>
+        /// Whether the install drawer shows the device config right away;
+        /// if false, it's under "More configurations", e.g. for an older board version
+        /// </summary>
+        public bool Featured = true;
     }
 
     /// <summary>
@@ -216,6 +222,12 @@ namespace MobiFlight
         public DeviceConfigFile[] DeviceConfigs;
 
         /// <summary>
+        /// True if the firmware starts with one of its <see cref="DeviceConfigs"/> instead of an empty
+        /// device config, e.g. for a finished partner product
+        /// </summary>
+        public bool UsesBundledDeviceConfig;
+
+        /// <summary>
         /// The image resource
         /// </summary>
         public Image BoardIcon;
@@ -224,6 +236,13 @@ namespace MobiFlight
         /// The image resource
         /// </summary>
         public Image BoardPicture;
+
+        /// <summary>
+        /// The file of <see cref="BoardPicture"/>, relative to the app folder,
+        /// e.g. "Boards\mobiflight_mega.png"; null if the board has no picture
+        /// </summary>
+        [JsonIgnore]
+        public string BoardPicturePath;
 
         /// <summary>
         /// Provides the name of the firmware file for a given firmware version.
@@ -446,42 +465,32 @@ namespace MobiFlight
         }
 
         /// <summary>
-        /// Get the name for the Default Config
+        /// Lists the device config named after the firmware, e.g. "coreflighttech_fcu_mega.mfmc",
+        /// for a board definition from before <see cref="Info.DeviceConfigs"/> existed
         /// </summary>
-        /// <returns>The </returns>
-        protected string GetDefaultDeviceConfigFilePath()
+        public void AddDefaultDeviceConfig()
         {
-            return Path.Combine(BasePath, "config", $"{Info.FirmwareBaseName}.mfmc");
+            if (Info.DeviceConfigs != null) return;
+
+            var file = $"{Info.FirmwareBaseName}.mfmc";
+            if (!File.Exists(Path.Combine(GetDeviceConfigFolder(), file))) return;
+
+            Info.DeviceConfigs = new[]
+            {
+                new DeviceConfigFile
+                {
+                    Name = Info.MobiFlightType,
+                    Description = "Default device configuration.",
+                    File = file
+                }
+            };
         }
 
         public IEnumerable<DeviceConfigFile> GetExistingDeviceConfigFiles()
         {
-            // this is the fallback that we used before we had the DeviceConfigs property
-            if (Info.DeviceConfigs == null)
-            {
-                var DefaultDeviceConfigFile = GetDefaultDeviceConfigFilePath();
-                if (!File.Exists(DefaultDeviceConfigFile))
-                    return new List<DeviceConfigFile>();
+            if (Info.DeviceConfigs == null) return new List<DeviceConfigFile>();
 
-                return new List<DeviceConfigFile>
-                {
-                    new DeviceConfigFile
-                    {
-                        Name = "Default",
-                        Description = "Default device configuration.",
-                        File = DefaultDeviceConfigFile
-                    }
-                };
-            }
-
-            var configFolder = Path.Combine(BasePath, "config");
-
-            if (PartnerLevel==BoardPartnerLevel.Core)
-            {
-                // for the built-in boards, the folder structure is not the same as for community boards
-                configFolder = Path.Combine(BasePath, "Boards/config");
-            }
-
+            var configFolder = GetDeviceConfigFolder();
 
             return Info.DeviceConfigs
                     .Select(file => new DeviceConfigFile()
@@ -491,6 +500,26 @@ namespace MobiFlight
                         File = Path.Combine(configFolder, file.File)
                     })
                     .Where(file => File.Exists(file.File));
+        }
+
+        /// <summary>
+        /// The full path of a device configuration file that the board definition lists in <see cref="Info.DeviceConfigs"/>
+        /// </summary>
+        /// <param name="file">The file as the board definition lists it, e.g. "prototyping-board.mega.mfmc"</param>
+        /// <returns>The full path, or null if the board definition doesn't list the file</returns>
+        public string GetDeviceConfigFilePath(string file)
+        {
+            if (Info.DeviceConfigs?.Any(config => config.File == file) != true) return null;
+
+            return Path.Combine(GetDeviceConfigFolder(), file);
+        }
+
+        private string GetDeviceConfigFolder()
+        {
+            // for the built-in boards, the folder structure is not the same as for community boards
+            if (PartnerLevel == BoardPartnerLevel.Core) return Path.Combine(BasePath, "Boards/config");
+
+            return Path.Combine(BasePath, "config");
         }
     }
 }

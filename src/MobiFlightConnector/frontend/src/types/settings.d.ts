@@ -11,7 +11,6 @@ export default interface Settings {
   EnableMidiSupport: boolean
   ExcludedJoysticks: string[]
   ExcludedMidiBoards: string[]
-  FwAutoUpdateCheck: boolean
   HubHopAutoCheck: boolean
   IgnoredComPortsList: string
   Language: string

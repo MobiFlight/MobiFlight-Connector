@@ -73,7 +73,7 @@ namespace MobiFlight.UI.Panels
                     "frontend",
                     _frontendBaseUrl,
                     _frontendDistPath,
-                    new string[] { _frontendBaseUrl + "/presets" }
+                    new string[] { _frontendBaseUrl + "/presets", _frontendBaseUrl + "/Boards", _frontendBaseUrl + "/Community" }
                 );
 
                 staticPageHandler.RegisterWithWebView(webView);
@@ -92,6 +92,20 @@ namespace MobiFlight.UI.Panels
                 IndexFallback = false
             };
             staticPresetsHandler.RegisterWithWebView(webView);
+
+            // The board definitions keep their pictures next to them, e.g. in a community folder
+            foreach (var folder in new[] { "Boards", "Community" })
+            {
+                var staticBoardsHandler = new StaticPageWebResourceRequestHandler(
+                    folder,
+                    $"{_frontendBaseUrl}/{folder}",
+                    Application.StartupPath
+                )
+                {
+                    IndexFallback = false
+                };
+                staticBoardsHandler.RegisterWithWebView(webView);
+            }
 
             var addButtonHandler = new AddCloseButtonHandlerOnNavigationCompleted();
             addButtonHandler.AddExclusionFilter(_frontendBaseUrl);

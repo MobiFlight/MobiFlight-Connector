@@ -385,6 +385,17 @@
       "Description": "{{controllerName}} wird in diesem Profil verwendet und erfordert eine manuelle Zuordnung, damit Dein Projekt korrekt funktioniert.",
       "Action": "Controller zuordnen"
     },
+    "FirmwareUpdateAvailable": {
+      "Title": "Neue Firmware verfügbar!",
+      "Description_one": "Einer deiner Controller kann aktualisiert werden.",
+      "Description_other": "{{count}} deiner Controller können aktualisiert werden.",
+      "Action": "Controller anzeigen"
+    },
+    "NewControllerFound": {
+      "Title": "Neuer Controller gefunden!",
+      "Description": "{{name}} an {{port}} kann für MobiFlight eingerichtet werden.",
+      "Action": "Controller anzeigen"
+    },
     "SimConnectionLost": {
       "Title": "Verbindung verloren",
       "Description": "Die Verbindung zu {{simType}} ist abgebrochen."
@@ -409,7 +420,6 @@
   },
   "Startup": {
     "Starting": "Starte MobiFlight...",
-    "CheckingFirmwareUpdates": "Suche nach Firmware-Updates...",
     "ScanningControllers": "Suche nach verbundenen Controllern...",
     "LoadingLastConfig": "Lade letzte Konfiguration...",
     "Finished": "Fertig.",
