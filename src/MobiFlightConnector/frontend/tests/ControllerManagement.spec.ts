@@ -1823,6 +1823,47 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Device form shows the settings of the selected device", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDeviceConfigurations()
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+    await page.getByRole("link", { name: "Edit device configuration" }).click()
+    const devices = page.getByRole("list", { name: "Devices" })
+    const name = page.getByLabel("Name", { exact: true })
+    const pin = page.getByLabel("Pin", { exact: true })
+
+    await test.step("Select the first device", async () => {
+      await expect(name).toHaveValue("Battery master")
+      await expect(pin).toHaveText("22")
+    })
+
+    await test.step("Select another device", async () => {
+      await devices.getByRole("button", { name: "Gear down LED" }).click()
+      await expect(name).toHaveValue("Gear down LED")
+      await expect(pin).toHaveText("8")
+    })
+
+    await test.step("Show all pins, with the used ones disabled", async () => {
+      await pin.click()
+      const options = page.getByRole("option")
+      await expect(options).toHaveText(["2", "3", "8", "20", "21", "22", "23"])
+      // its own pin stays enabled; the LCD display uses 20 and 21
+      const enabledOptions = page.getByRole("option", { disabled: false })
+      await expect(enabledOptions).toHaveText(["8", "23"])
+      await page.keyboard.press("Escape")
+    })
+
+    await test.step("Select a new device right away", async () => {
+      await page.getByRole("button", { name: "Add device" }).click()
+      await page.getByRole("button", { name: /^Button Push/ }).click()
+      await expect(name).toHaveValue("Button")
+      await expect(pin).toHaveText("23")
+    })
+  })
+
   test("Controller Management - Add device drawer adds a device", async ({
     controllerManagementPage,
     page,
@@ -2674,6 +2715,23 @@ test.describe("Verify Error Boundary", () => {
 
     // the device configuration stays usable
     await expect(page.getByTestId("device-configuration-editor")).toBeVisible()
+    const errorFallback = page.getByTestId("error-fallback")
+    await expect(errorFallback).toBeVisible()
+    await expect(errorFallback).toContainText("Ooops... something went wrong!")
+  })
+
+  test("Verify Error Boundary device form", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPageAndTriggerError(
+      "device-form",
+      "/SN-OVERHEAD/edit",
+    )
+    await controllerManagementPage.initWithDeviceConfigurations()
+
+    // the device list stays usable
+    await expect(page.getByRole("list", { name: "Devices" })).toBeVisible()
     const errorFallback = page.getByTestId("error-fallback")
     await expect(errorFallback).toBeVisible()
     await expect(errorFallback).toContainText("Ooops... something went wrong!")

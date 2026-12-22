@@ -1,4 +1,5 @@
 import AddDeviceDrawer from "@/components/controllers/AddDeviceDrawer"
+import DeviceForm from "@/components/controllers/DeviceForm"
 import FirmwareJobProgress from "@/components/controllers/FirmwareJobProgress"
 import FirmwareJobSucceeded from "@/components/controllers/FirmwareJobSucceeded"
 import ErrorFallback from "@/components/ErrorFallback"
@@ -116,6 +117,10 @@ const DeviceConfigurationEditor = () => {
     !uploadedDevices?.some((uploaded) => isEqual(uploaded, device))
   const changeCount = draft && devices ? devices.filter(isNew).length : 0
 
+  // by position, because the name can change
+  const [selectedIndex, setSelectedIndex] = useState(0)
+  const selectedDevice = devices?.[selectedIndex]
+
   const readOnlyReason = runningJob
     ? t("ControllerManagement.DeviceConfiguration.ReadOnly.FirmwareJob")
     : isOutdated
@@ -127,8 +132,14 @@ const DeviceConfigurationEditor = () => {
     const device = createDevice(type, controller, devices)
     if (!device) return
     setDraft([...devices, device])
+    setSelectedIndex(devices.length)
     // otherwise the filter could hide the new device
     setFilterText("")
+  }
+
+  const discardChanges = () => {
+    setDraft(undefined)
+    setSelectedIndex(0)
   }
 
   const filteredDevices = devices?.filter((device) =>
@@ -248,49 +259,77 @@ const DeviceConfigurationEditor = () => {
                   </span>
                 </CardContent>
               </Card>
-            ) : filteredDevices?.length === 0 ? (
-              <p className="text-muted-foreground">
-                {t("ControllerManagement.DeviceConfiguration.NoMatch")}
-              </p>
             ) : (
-              <ScrollArea className="min-h-0 grow">
-                <ul
-                  aria-label={listLabel}
-                  className="border-border divide-border flex flex-col divide-y rounded-md border"
-                >
-                  {filteredDevices?.map((device) => (
-                    <li
-                      key={`${device.Type}-${device.Name}`}
-                      className="flex flex-row items-center gap-3 px-3 py-2"
+              <div className="flex min-h-0 grow flex-row items-start gap-6">
+                {filteredDevices?.length === 0 ? (
+                  <p className="text-muted-foreground grow">
+                    {t("ControllerManagement.DeviceConfiguration.NoMatch")}
+                  </p>
+                ) : (
+                  <ScrollArea className="h-full min-w-0 grow">
+                    <ul
+                      aria-label={listLabel}
+                      className="border-border divide-border flex flex-col divide-y overflow-hidden rounded-md border"
                     >
-                      <DeviceIcon
-                        variant={device.Type as DeviceElementType}
-                        className="h-5 w-5 shrink-0"
+                      {filteredDevices?.map((device) => (
+                        <li
+                          key={`${device.Type}-${device.Name}`}
+                          aria-current={
+                            device === selectedDevice ? "true" : undefined
+                          }
+                          className="hover:bg-muted/40 aria-current:bg-primary/10"
+                        >
+                          <button
+                            type="button"
+                            className="focus-visible:bg-muted flex w-full cursor-pointer flex-row items-center gap-3 px-3 py-2 text-left outline-hidden"
+                            onClick={() =>
+                              setSelectedIndex(devices.indexOf(device))
+                            }
+                          >
+                            <DeviceIcon
+                              variant={device.Type as DeviceElementType}
+                              className="h-5 w-5 shrink-0"
+                            />
+                            <span className="flex min-w-0 grow flex-col">
+                              <span className="truncate font-medium">
+                                {device.Name}
+                              </span>
+                              <span className="text-muted-foreground text-xs">
+                                {t(`Types.${device.Type}`, {
+                                  defaultValue: device.Type,
+                                })}
+                              </span>
+                            </span>
+                            {isNew(device) && (
+                              <Badge variant="secondary">
+                                {t(
+                                  "ControllerManagement.DeviceConfiguration.New",
+                                )}
+                              </Badge>
+                            )}
+                            <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                              {device.Type === "LcdDisplay"
+                                ? formatI2CAddress(device.Address)
+                                : getDevicePins(device).join(" · ")}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </ScrollArea>
+                )}
+                {selectedDevice && (
+                  <div className="w-96 shrink-0">
+                    <ErrorBoundary FallbackComponent={ErrorFallback}>
+                      <DeviceForm
+                        device={selectedDevice}
+                        devices={devices}
+                        pins={controller?.Pins ?? []}
                       />
-                      <div className="flex min-w-0 grow flex-col">
-                        <span className="truncate font-medium">
-                          {device.Name}
-                        </span>
-                        <span className="text-muted-foreground text-xs">
-                          {t(`Types.${device.Type}`, {
-                            defaultValue: device.Type,
-                          })}
-                        </span>
-                      </div>
-                      {isNew(device) && (
-                        <Badge variant="secondary">
-                          {t("ControllerManagement.DeviceConfiguration.New")}
-                        </Badge>
-                      )}
-                      <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                        {device.Type === "LcdDisplay"
-                          ? formatI2CAddress(device.Address)
-                          : getDevicePins(device).join(" · ")}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </ScrollArea>
+                    </ErrorBoundary>
+                  </div>
+                )}
+              </div>
             )}
             {changeCount > 0 && (
               <div className="border-border mt-auto flex flex-row items-center justify-between gap-4 border-t pt-4">
@@ -302,7 +341,7 @@ const DeviceConfigurationEditor = () => {
                     },
                   )}
                 </span>
-                <Button variant="secondary" onClick={() => setDraft(undefined)}>
+                <Button variant="secondary" onClick={discardChanges}>
                   {t("Dialog.General.DiscardChanges")}
                 </Button>
               </div>

@@ -169,6 +169,10 @@
           "ShiftRegister": "Many LEDs on 3 pins"
         }
       },
+      "Form": {
+        "Name": "Name",
+        "Pin": "Pin"
+      },
       "New": "New",
       "PendingChanges_one": "{{count}} change not uploaded",
       "PendingChanges_other": "{{count}} changes not uploaded",
