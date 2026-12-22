@@ -99,7 +99,7 @@
         "UploadDeviceConfiguration": {
           "Running": "Gerätekonfiguration wird hochgeladen",
           "Failed": "Die Gerätekonfiguration konnte nicht hochgeladen werden.",
-          "Succeeded": "Firmware und Gerätekonfiguration erfolgreich installiert"
+          "Succeeded": "Gerätekonfiguration erfolgreich übernommen"
         },
         "RemoveFirmware": {
           "Running": "Firmware wird entfernt",

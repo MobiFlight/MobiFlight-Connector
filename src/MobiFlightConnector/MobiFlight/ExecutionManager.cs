@@ -511,7 +511,7 @@ namespace MobiFlight
             }
 
             var steps = CreateFlashSteps(module, FirmwareUpdateStep.CreateInstall(module));
-            if (file is not null) steps.Add(DeviceConfigurationUploadStep.Create(module, mobiFlightCache, file));
+            if (file is not null) steps.Add(DeviceConfigurationUploadStep.Create(module, mobiFlightCache, () => Firmware.Config.LoadFromFile(file)));
             return steps;
         }
 
@@ -586,6 +586,32 @@ namespace MobiFlight
             var finishedStep = uploadedDeviceConfig ? DeviceConfigurationUploadStep.Name : FirmwareUpdateStep.InstallName;
             await FirmwareJobs.RunAsync(serial, steps, () => module.Serial, name: module.Name, onSucceeded: () =>
                 MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = module.Serial, Step = finishedStep }));
+        }
+
+        /// <summary>
+        /// Uploads the edited devices to a MobiFlight board, as a firmware job (issue #1694)
+        /// </summary>
+        /// <param name="devices">All devices of the device configuration; an empty list removes every device from the board</param>
+        public virtual async Task UploadDeviceConfigurationAsync(string serial, List<Firmware.BaseDevice> devices)
+        {
+            var module = mobiFlightCache.GetModuleBySerial(serial);
+            if (module is null || devices is null)
+            {
+                Log.Instance.log($"Cannot upload the device configuration to {serial}: the {(module is null ? "controller is unknown" : "devices are missing")}.", LogSeverity.Error);
+                return;
+            }
+
+            var step = DeviceConfigurationUploadStep.Create(module, mobiFlightCache, () => new Firmware.Config { Items = devices });
+            await RunDeviceConfigurationJobAsync(serial, module.Name, [step]);
+        }
+
+        /// <summary>
+        /// Runs the job that uploads the device configuration and tells the frontend that it succeeded
+        /// </summary>
+        internal async Task RunDeviceConfigurationJobAsync(string serial, string name, IReadOnlyList<FirmwareJobStep> steps)
+        {
+            await FirmwareJobs.RunAsync(serial, steps, name: name, onSucceeded: () =>
+                MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = serial, Step = DeviceConfigurationUploadStep.Name }));
         }
 
         /// <summary>

@@ -1,11 +1,8 @@
 import AddDeviceDrawer from "@/components/controllers/AddDeviceDrawer"
+import DeviceConfigurationStatus from "@/components/controllers/DeviceConfigurationStatus"
 import DeviceForm from "@/components/controllers/DeviceForm"
-import FirmwareJobProgress from "@/components/controllers/FirmwareJobProgress"
-import FirmwareJobSucceeded from "@/components/controllers/FirmwareJobSucceeded"
+import DeviceList from "@/components/controllers/DeviceList"
 import ErrorFallback from "@/components/ErrorFallback"
-import DeviceIcon from "@/components/icons/DeviceIcon"
-import FirmwareActionIcon from "@/components/icons/FirmwareActionIcon"
-import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -15,41 +12,23 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import {
-  formatI2CAddress,
-  getDevicePins,
-  updateFirmware,
-} from "@/lib/controller"
+import { uploadDeviceConfiguration } from "@/lib/controller"
 import {
   AddableDeviceType,
   createDevice,
   getNameProblem,
 } from "@/lib/deviceConfiguration"
+import { useAppMessage } from "@/lib/hooks/appMessage"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
-import {
-  SUCCEEDED_FIRMWARE_JOB_DURATION,
-  useSucceededFirmwareJobs,
-} from "@/lib/hooks/useSucceededFirmwareJobs"
 import { useControllerStore } from "@/stores/controllerStore"
-import { FirmwareDevice, FirmwareJobStep } from "@/types/controller"
-import { DeviceElementType } from "@/types/deviceElements"
+import { FirmwareDevice } from "@/types/controller"
+import { FirmwareJobFinished } from "@/types/messages"
 import { IconChevronLeft, IconPlus } from "@tabler/icons-react"
 import { isEqual } from "lodash-es"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
-import { useLocation, useNavigate, useParams } from "react-router"
-
-/** Matches part of the name, or one of the pins exactly, so "2" doesn't find pin 22 */
-const matchesFilter = (device: FirmwareDevice, filterText: string) => {
-  const text = filterText.trim().toLowerCase()
-  return (
-    text === "" ||
-    device.Name.toLowerCase().includes(text) ||
-    getDevicePins(device).includes(text)
-  )
-}
+import { useNavigate, useParams } from "react-router"
 
 /** Shows the device configuration of the controller in the route */
 const DeviceConfigurationEditor = () => {
@@ -64,29 +43,8 @@ const DeviceConfigurationEditor = () => {
   const [filterText, setFilterText] = useState("")
   const [isAddDeviceOpen, setIsAddDeviceOpen] = useState(false)
 
-  const succeededFirmwareJobs = useSucceededFirmwareJobs()
-
   const job = controller?.FirmwareJob
   const runningJob = job && !job.Failed ? job : undefined
-
-  // An install finishes before this view opens, so its success comes with the navigation.
-  // The browser keeps the state on reload and when going back, so it is cleared right away.
-  const { pathname, state } = useLocation()
-  const [installedStep, setInstalledStep] = useState(
-    (state as { succeededStep?: FirmwareJobStep } | null)?.succeededStep,
-  )
-  useEffect(() => {
-    if (!installedStep) return
-    navigate(pathname, { replace: true, state: null })
-    const timer = setTimeout(
-      () => setInstalledStep(undefined),
-      SUCCEEDED_FIRMWARE_JOB_DURATION,
-    )
-    return () => clearTimeout(timer)
-  }, [installedStep, pathname, navigate])
-
-  const succeededStep =
-    installedStep ?? (serial ? succeededFirmwareJobs[serial] : undefined)
   const isOutdated = !!controller?.Firmware?.UpdateAvailable
 
   // A firmware job disconnects the controller for a moment, and an update keeps the device configuration,
@@ -116,6 +74,12 @@ const DeviceConfigurationEditor = () => {
   const uploadedDevices = deviceConfiguration?.Items
   const devices = uploadedDevices && (draft ?? uploadedDevices)
   const hasChanges = !!draft && !isEqual(draft, uploadedDevices)
+
+  useAppMessage("FirmwareJobFinished", (message) => {
+    const { ControllerSerial, Step } = message.payload as FirmwareJobFinished
+    if (ControllerSerial === serial && Step === "UploadDeviceConfiguration")
+      setDraft(undefined)
+  })
 
   // by position, because the name can change
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -160,22 +124,19 @@ const DeviceConfigurationEditor = () => {
   }
 
   const applyChanges = () => {
-    if (!devices || !selectedDevice) return
+    if (!controller || !devices) return
     // stays on the selected device if its name has a problem, otherwise shows the first one that has
-    const invalidDevice = [selectedDevice, ...devices].find((device) =>
-      getNameProblem(device, devices),
+    const invalidDevice = [selectedDevice, ...devices].find(
+      (device) => device && getNameProblem(device, devices),
     )
     setShowNameProblems(!!invalidDevice)
     if (invalidDevice) setSelectedIndex(devices.indexOf(invalidDevice))
+    else uploadDeviceConfiguration(controller.Serial, devices)
   }
 
-  const filteredDevices = devices
-    ?.map((device, index) => ({ device, index }))
-    .filter(({ device }) => matchesFilter(device, filterText))
   const filterPlaceholder = t(
     "ControllerManagement.DeviceConfiguration.FilterPlaceholder",
   )
-  const listLabel = t("ControllerManagement.Details.Devices")
 
   return (
     <Card
@@ -183,7 +144,7 @@ const DeviceConfigurationEditor = () => {
       data-testid="device-configuration-editor"
     >
       <CardHeader>
-        <div className="flex flex-row items-start gap-2">
+        <div className="flex flex-row flex-wrap items-start gap-2">
           <Button
             variant="ghost"
             size="icon"
@@ -198,42 +159,14 @@ const DeviceConfigurationEditor = () => {
             </CardTitle>
             <CardDescription>{controller?.Name ?? serial}</CardDescription>
           </div>
+          {controller && (
+            <div className="ml-auto self-center">
+              <DeviceConfigurationStatus controller={controller} />
+            </div>
+          )}
         </div>
       </CardHeader>
       <CardContent className="flex min-h-0 grow flex-col gap-2">
-        {controller && (runningJob || succeededStep || isOutdated) && (
-          <Alert
-            role="status"
-            className="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 p-3"
-          >
-            {runningJob ? (
-              <FirmwareJobProgress
-                job={runningJob}
-                label={controller.Name}
-                className="w-72"
-              />
-            ) : succeededStep ? (
-              <FirmwareJobSucceeded step={succeededStep} />
-            ) : (
-              <>
-                <span className="text-sm">
-                  {t(
-                    "ControllerManagement.DeviceConfiguration.FirmwareOutdated",
-                    { version: controller.Firmware?.Current },
-                  )}
-                </span>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => updateFirmware(controller.Serial)}
-                >
-                  <FirmwareActionIcon action="Update" />
-                  {t("ControllerManagement.Details.UpdateFirmware")}
-                </Button>
-              </>
-            )}
-          </Alert>
-        )}
         {!devices ? (
           <p className="text-muted-foreground">
             {t("ControllerManagement.Devices.Disconnected")}
@@ -288,56 +221,14 @@ const DeviceConfigurationEditor = () => {
               </Card>
             ) : (
               <div className="flex min-h-0 grow flex-row items-start gap-6">
-                {filteredDevices?.length === 0 ? (
-                  <p className="text-muted-foreground grow">
-                    {t("ControllerManagement.DeviceConfiguration.NoMatch")}
-                  </p>
-                ) : (
-                  <ScrollArea className="h-full min-w-0 grow">
-                    <ul
-                      aria-label={listLabel}
-                      className="border-border divide-border flex flex-col divide-y overflow-hidden rounded-md border"
-                    >
-                      {filteredDevices?.map(({ device, index }) => (
-                        <li
-                          key={index}
-                          aria-current={
-                            index === selectedIndex ? "true" : undefined
-                          }
-                          className="hover:bg-muted/40 aria-current:bg-primary/10"
-                        >
-                          <button
-                            type="button"
-                            className="focus-visible:bg-muted flex w-full cursor-pointer flex-row items-center gap-3 px-3 py-2 text-left outline-hidden"
-                            onClick={() => setSelectedIndex(index)}
-                          >
-                            <DeviceIcon
-                              variant={device.Type as DeviceElementType}
-                              className="h-5 w-5 shrink-0"
-                            />
-                            <span className="flex min-w-0 grow flex-col">
-                              <span className="truncate font-medium">
-                                {device.Name}
-                              </span>
-                              <span className="text-muted-foreground text-xs">
-                                {t(`Types.${device.Type}`, {
-                                  defaultValue: device.Type,
-                                })}
-                              </span>
-                            </span>
-                            <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                              {device.Type === "LcdDisplay"
-                                ? formatI2CAddress(device.Address)
-                                : getDevicePins(device).join(" · ")}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </ScrollArea>
-                )}
+                <DeviceList
+                  devices={devices}
+                  filterText={filterText}
+                  selectedIndex={selectedIndex}
+                  onSelect={setSelectedIndex}
+                />
                 {selectedDevice && (
-                  <div className="w-96 shrink-0">
+                  <div className="min-w-0 flex-1">
                     <ErrorBoundary FallbackComponent={ErrorFallback}>
                       <DeviceForm
                         device={selectedDevice}
@@ -355,10 +246,14 @@ const DeviceConfigurationEditor = () => {
             )}
             {hasChanges && (
               <div className="border-border mt-auto flex flex-row justify-end gap-2 border-t pt-4">
-                <Button variant="outline" onClick={discardChanges}>
+                <Button
+                  variant="outline"
+                  disabled={!!readOnlyReason}
+                  onClick={discardChanges}
+                >
                   {t("Dialog.General.DiscardChanges")}
                 </Button>
-                <Button onClick={applyChanges}>
+                <Button disabled={!!readOnlyReason} onClick={applyChanges}>
                   {t("Dialog.General.ApplyChanges")}
                 </Button>
               </div>

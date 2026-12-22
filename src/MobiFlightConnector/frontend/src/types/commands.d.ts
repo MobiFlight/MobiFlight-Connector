@@ -1,4 +1,5 @@
 import Settings from "./settings"
+import { FirmwareDevice } from "./controller"
 
 // FrontendMessages are messages
 // that are sent from the frontend to the backend
@@ -296,6 +297,12 @@ export interface CommandControllerAction extends CommandMessageBase {
          * missing to build your own
          */
         deviceConfig?: string
+      }
+    | {
+        action: "uploadDeviceConfiguration"
+        serial: string
+        /** All devices of the device configuration, not only the changed ones */
+        devices: FirmwareDevice[]
       }
 }
 

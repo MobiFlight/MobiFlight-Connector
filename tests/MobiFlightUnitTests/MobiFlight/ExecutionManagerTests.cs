@@ -3569,6 +3569,24 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task RunDeviceConfigurationJobAsync_ShouldPublishThatTheJobFinished_OnlyWhenItSucceeds(bool succeeds)
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+
+            // Act
+            await _executionManager.RunDeviceConfigurationJobAsync("SN-1", "Overhead Panel", [new FirmwareJobStep("UploadDeviceConfiguration", () => Task.FromResult(succeeds))]);
+
+            // Assert
+            var finished = GetPublishedMessages<FirmwareJobFinished>().SingleOrDefault();
+            Assert.AreEqual(succeeds ? "SN-1" : null, finished?.ControllerSerial);
+            Assert.AreEqual(succeeds ? "UploadDeviceConfiguration" : null, finished?.Step);
+            Assert.AreEqual(!succeeds, _executionManager.FirmwareJobs.GetJob("SN-1")?.Failed ?? false);
+        }
+
+        [TestMethod]
         public async Task RunInstallJobAsync_ShouldPublishTheNewSerial_WhenTheJobSucceeds()
         {
             // Arrange

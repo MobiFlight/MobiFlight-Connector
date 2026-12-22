@@ -99,7 +99,7 @@
         "UploadDeviceConfiguration": {
           "Running": "cargando la configuración de dispositivos",
           "Failed": "No se pudo cargar la configuración de dispositivos.",
-          "Succeeded": "Firmware y configuración de dispositivos instalados correctamente"
+          "Succeeded": "Configuración de dispositivos aplicada correctamente"
         },
         "RemoveFirmware": {
           "Running": "eliminando el firmware",

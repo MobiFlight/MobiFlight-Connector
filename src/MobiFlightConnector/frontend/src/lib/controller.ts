@@ -114,6 +114,16 @@ export const installFirmware = (
     },
   } as CommandControllerAction)
 
+/** Starts a firmware job that replaces all devices on the controller with the given ones */
+export const uploadDeviceConfiguration = (
+  serial: string,
+  devices: FirmwareDevice[],
+) =>
+  messageExchange.publish({
+    key: "CommandControllerAction",
+    payload: { action: "uploadDeviceConfiguration", serial, devices },
+  } as CommandControllerAction)
+
 // Temporary until the firmware is managed in the controller management (issue #1694)
 /** Opens the classic controller settings, with the controller selected if a serial is given */
 export const openClassicControllerSettings = (serial?: string) =>

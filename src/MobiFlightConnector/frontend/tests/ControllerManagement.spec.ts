@@ -1645,7 +1645,7 @@ test.describe("Controller Management", () => {
       )
       await expect(page).toHaveURL(/\/controllers\/SN-NEW$/)
       await expect(details).toContainText(
-        "Successfully installed firmware and device configuration",
+        "Successfully applied device configuration",
       )
     })
   })
@@ -1738,7 +1738,7 @@ test.describe("Controller Management", () => {
       )
       await expect(page).toHaveURL(/\/controllers\/SN-NEW$/)
       await expect(controllerManagementPage.getDetailsSection()).toContainText(
-        "Successfully installed firmware and device configuration",
+        "Successfully applied device configuration",
       )
     })
   })
@@ -1971,6 +1971,127 @@ test.describe("Controller Management", () => {
       await page.getByRole("button", { name: "Discard changes" }).click()
       await name.fill("")
       await expect(name).toHaveAttribute("aria-invalid", "false")
+    })
+  })
+
+  test("Controller Management - Apply changes uploads the device configuration", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandControllerAction")
+    await controllerManagementPage.initWithDeviceConfigurations()
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+    await page.getByRole("link", { name: "Edit device configuration" }).click()
+    const rows = page
+      .getByRole("list", { name: "Devices" })
+      .getByRole("listitem")
+    const name = page.getByLabel("Name", { exact: true })
+    const applyButton = page.getByRole("button", { name: "Apply changes" })
+    const discardButton = page.getByRole("button", { name: "Discard changes" })
+    const failure = page.getByText("Uploading the device configuration failed.")
+    const uploadJob = {
+      Serial: "SN-OVERHEAD",
+      Name: "Overhead Panel",
+      Step: "UploadDeviceConfiguration",
+      StepNumber: 1,
+      StepCount: 1,
+    } as const
+
+    await test.step("Don't upload while a name has a problem", async () => {
+      await name.fill("Battery: 1")
+      await applyButton.click()
+      await expect(name).toHaveAttribute("aria-invalid", "true")
+      expect(await mobiFlightPage.getTrackedCommands()).toHaveLength(0)
+    })
+
+    await test.step("Upload all devices", async () => {
+      await name.fill("Battery 1")
+      await applyButton.click()
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(command?.payload).toMatchObject({
+        action: "uploadDeviceConfiguration",
+        serial: "SN-OVERHEAD",
+        devices: [
+          { Type: "Button", Name: "Battery 1", Pin: "22" },
+          { Type: "Encoder", Name: "Heading knob" },
+          { Type: "Output", Name: "Gear down LED" },
+          { Type: "LcdDisplay", Name: "Altimeter display" },
+          { Type: "Stepper", Name: "Flaps gauge" },
+          {
+            Type: "InputMultiplexer",
+            Name: "Switches",
+            Selector: { PinSx: ["45", "46", "47", "48"] },
+          },
+        ],
+      })
+    })
+
+    await test.step("Keep the changes, read-only, while the upload runs", async () => {
+      await controllerManagementPage.initWithDeviceConfigurations(undefined, {
+        ...uploadJob,
+        Failed: false,
+      })
+      await expect(
+        page.getByRole("progressbar", { name: "Overhead Panel" }),
+      ).toBeVisible()
+      await expect(name).toHaveValue("Battery 1")
+      await expect(name).toBeDisabled()
+      await expect(applyButton).toBeDisabled()
+      await expect(discardButton).toBeDisabled()
+    })
+
+    await test.step("Keep the changes after the upload failed", async () => {
+      await controllerManagementPage.initWithDeviceConfigurations(undefined, {
+        ...uploadJob,
+        Failed: true,
+      })
+      await expect(failure).toBeVisible()
+      await expect(name).toHaveValue("Battery 1")
+      await expect(name).toBeEnabled()
+    })
+
+    await test.step("Upload the current changes on the next try", async () => {
+      await name.fill("Battery 2")
+      await applyButton.click()
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(command?.payload).toMatchObject({
+        action: "uploadDeviceConfiguration",
+        devices: [{ Name: "Battery 2" }, {}, {}, {}, {}, {}],
+      })
+    })
+
+    await test.step("Show the devices of the controller after the upload succeeded", async () => {
+      await controllerManagementPage.initWithDeviceConfigurations()
+      await mobiFlightPage.publishMessage({
+        key: "FirmwareJobFinished",
+        payload: {
+          Serial: "SN-OVERHEAD",
+          ControllerSerial: "SN-OVERHEAD",
+          Step: "UploadDeviceConfiguration",
+        },
+      })
+      await expect(
+        page.getByText("Successfully applied device configuration"),
+      ).toBeVisible()
+      await expect(failure).toHaveCount(0)
+      await expect(applyButton).toHaveCount(0)
+      await expect(name).toHaveValue("Battery master")
+    })
+
+    await test.step("Upload an empty device configuration", async () => {
+      for (let count = 5; count >= 0; count--) {
+        await page.getByRole("button", { name: "Remove" }).click()
+        await expect(rows).toHaveCount(count)
+      }
+      await applyButton.click()
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(command?.payload).toEqual({
+        action: "uploadDeviceConfiguration",
+        serial: "SN-OVERHEAD",
+        devices: [],
+      })
     })
   })
 
