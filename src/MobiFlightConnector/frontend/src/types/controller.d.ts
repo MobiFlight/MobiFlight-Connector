@@ -22,6 +22,8 @@ export type Controller = {
   ConnectionStatus?: ConnectionStatus
   /** Undefined means enabled */
   Enabled?: boolean
+  /** False for a controller that can't be disabled, e.g. a board in bootloader mode; undefined means it can */
+  CanBeDisabled?: boolean
   /** For serial ports without MobiFlight firmware */
   Port?: string
   Serial: string

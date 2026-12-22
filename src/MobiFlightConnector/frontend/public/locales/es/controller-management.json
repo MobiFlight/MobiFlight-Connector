@@ -35,6 +35,7 @@
       "NotResponding": "No responde"
     },
     "EnableController": "Activar {{name}}",
+    "CannotDisableController": "No podemos desactivar un controlador en modo de arranque.",
     "Details": {
       "Label": "Detalles",
       "Type": "Tipo",

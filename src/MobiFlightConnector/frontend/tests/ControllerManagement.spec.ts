@@ -1491,6 +1491,18 @@ test.describe("Controller Management", () => {
       ).toBeVisible()
     })
 
+    await test.step("Explain why a board in bootloader mode can't be disabled", async () => {
+      const enabledSwitch = details.getByRole("switch", {
+        name: "Enable Raspberry Pico",
+      })
+      await expect(enabledSwitch).toBeDisabled()
+      await expect(
+        details
+          .getByTitle("We can’t disable a controller in boot mode.")
+          .getByRole("switch"),
+      ).toBeVisible()
+    })
+
     await test.step("Show that the job waits for the board to connect", async () => {
       await controllerManagementPage.initWithBoardInBootloaderMode({
         Serial: "PORT-E:\\",

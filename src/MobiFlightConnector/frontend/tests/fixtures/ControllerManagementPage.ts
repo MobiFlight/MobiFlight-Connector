@@ -338,6 +338,7 @@ export class ControllerManagementPage {
         Port: "E:\\",
         ConnectionStatus: "Detected",
         Enabled: true,
+        CanBeDisabled: false,
         Devices: [],
         FirmwareOptions: [
           {

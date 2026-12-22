@@ -35,6 +35,7 @@
       "NotResponding": "Not responding"
     },
     "EnableController": "Enable {{name}}",
+    "CannotDisableController": "We can’t disable a controller in boot mode.",
     "Details": {
       "Label": "Details",
       "Type": "Type",

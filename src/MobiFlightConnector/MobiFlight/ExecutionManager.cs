@@ -718,6 +718,8 @@ namespace MobiFlight
                         Port = m.Port,
                         ConnectionStatus = m.ConnectionStatus,
                         Enabled = m.Type != MobiFlightModule.TYPE_IGNORED,
+                        // Ignoring works for serial ports only
+                        CanBeDisabled = IsBoardInBootloaderMode(m) ? false : null,
                         VendorId = vendorId,
                         ProductId = productId,
                         FirmwareOptions = CreateFirmwareOptions(BoardDefinitions.GetBoardsByHardwareIdOrUsbVolumeLabel(m.HardwareId))

@@ -41,6 +41,14 @@ namespace MobiFlight.Base
         public bool? Enabled { get; set; }
 
         /// <summary>
+        /// False for a controller the user can't disable, e.g. a board in bootloader mode, which shows up as a USB drive.
+        /// Only set for the controller list, never persisted.
+        /// </summary>
+        [JsonIgnoreWhenPersistedToFile]
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public bool? CanBeDisabled { get; set; }
+
+        /// <summary>
         /// The serial port of a compatible board without MobiFlight firmware. Only set for the controller list, never persisted.
         /// </summary>
         [JsonIgnoreWhenPersistedToFile]

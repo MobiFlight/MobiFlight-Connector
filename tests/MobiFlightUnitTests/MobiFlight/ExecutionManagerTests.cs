@@ -3220,6 +3220,7 @@ namespace MobiFlight.Tests
             Assert.AreEqual("Raspberry Pico", drive.Name);
             Assert.AreEqual(ConnectionStatus.Detected, drive.ConnectionStatus);
             CollectionAssert.Contains(drive.FirmwareOptions.Select(o => o.MobiFlightType).ToList(), "MobiFlight RaspiPico");
+            Assert.IsFalse(drive.CanBeDisabled);
         }
 
         [TestMethod]

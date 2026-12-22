@@ -130,7 +130,8 @@ sequenceDiagram
 
 - **Wait matches by firmware type only.** Two Picos flashed at the same time could swap. We are
   going to force jobs for boards that change their port to run one after another, so only one such
-  board is flashed at a time. Until then, flash them one by one.
+  board is flashed at a time. Until then, flash them one by one. See #1149 "Pro Micro boards cannot
+  update firmware in parallel".
 - **A Pico is still a rough experience.** File Explorer opens for the boot drive, and its row
   changes identity during a job. See #3730 "Controller management: smoother firmware jobs for the
   Raspberry Pi Pico".

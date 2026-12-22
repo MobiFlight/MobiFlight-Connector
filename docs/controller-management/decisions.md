@@ -367,6 +367,7 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 **D60 The firmware fixes are buttons that open the classic controller settings for now.** "Update firmware" (firmware outdated) and "Install firmware" (compatible board, detected and enabled) open the classic settings with that controller selected, until the new firmware flow replaces them. There is no button for "In use" (the user closes the other application), disabled (the Enabled switch is the fix), "Not responding" and duplicate serials (D64).
 - PO: "in my opinion, we can add buttons already and simply open the classic controller settings with the controller selected (which should be possible) for now."
 - 2026-12-18; buttons instead of a hint only on 2026-12-19.
+- Changed 2026-12-22: the new firmware flow is here. "Update firmware" starts the update job, and "Install firmware" opens the install drawer (D74–D76).
 
 **D61 The controller list shows that a problem exists; the details say what it is and how to fix it.** In the list, the status chip shows the problem (with a warning icon for "In use" and "Not responding"). A firmware update or install is offered right in the row as a button (D65). A firmware icon next to the name was tried and dropped: the type chip already says "Compatible controller", and an icon without a function doesn't help.
 - PO: "Why don't we only show that a problem exists and then we click on the controller and see more details there, e.g. how to solve it, or a button."

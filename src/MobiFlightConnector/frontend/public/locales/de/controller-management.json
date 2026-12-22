@@ -35,6 +35,7 @@
       "NotResponding": "Reagiert nicht"
     },
     "EnableController": "{{name}} aktivieren",
+    "CannotDisableController": "Wir können einen Controller im Boot-Modus nicht deaktivieren.",
     "Details": {
       "Label": "Details",
       "Type": "Typ",
