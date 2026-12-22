@@ -349,9 +349,10 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 **D55 Connection status: Detected, Disconnected, In use, Not responding, shown as chips for now.** "Detected" instead of "Connected", because the Enabled switch already says whether MobiFlight uses the controller. PO's idea for later: a small status dot (grey = disconnected, green = connected); "let the UX team figure it out."
 - 2026-12-16.
 
-**D56 The USB vendor and product ID (VID/PID) identify the board on an ignored port, and are shown for troubleshooting.**
+**D56 The USB vendor and product ID (VID/PID) are shown for troubleshooting.**
 - PO: "switch to VendorId and ProductId because we want to show that for troubleshooting anyways."
 - 2026-12-16.
+- **Changed 2026-12-22:** VID/PID no longer identify the board on an ignored port. A disabled MobiFlight board is shown at the port it was last seen at.
 
 **D57 The HID and MIDI support switches sit in the page header, on the right, for now.** PO: "We likely will be moving them later."
 - 2026-12-15.

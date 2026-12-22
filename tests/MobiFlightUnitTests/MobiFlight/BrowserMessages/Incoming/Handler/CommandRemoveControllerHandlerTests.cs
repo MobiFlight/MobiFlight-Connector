@@ -69,6 +69,20 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
         }
 
         [TestMethod]
+        public void Handle_ShouldStopIgnoringItsPortAndForgetIt_WhenControllerIsAMobiFlightBoard()
+        {
+            // Arrange
+            store.RegisterDetectedController("SN-1", "Overhead Panel", ControllerType.MobiFlight, [], "COM7");
+
+            // Act
+            handler.Handle(new CommandRemoveController { Serial = "SN-1" });
+
+            // Assert
+            mockExecutionManager.Verify(m => m.SetSerialPortControllerEnabled("SN-1", true), Times.Once);
+            Assert.IsFalse(store.GetAll().ContainsKey("SN-1"));
+        }
+
+        [TestMethod]
         [DataRow(null)]
         [DataRow("")]
         public void Handle_ShouldKeepAllControllers_WhenSerialIsMissing(string serial)

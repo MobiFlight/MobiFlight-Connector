@@ -357,8 +357,8 @@ namespace MobiFlight
 
             mobiFlightCache.GetModules().ToList().ForEach(controller =>
             {
-                ControllerSettings.RegisterDetectedController(controller.Serial, controller.Name, ControllerType.MobiFlight, []);
                 var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(controller.HardwareId);
+                ControllerSettings.RegisterDetectedController(controller.Serial, controller.Name, ControllerType.MobiFlight, [], controller.Port);
                 connectedControllers.Add(new Controller()
                 {
                     Name = controller.Name,
@@ -421,7 +421,7 @@ namespace MobiFlight
                 {
                     Name = entry.Value.Name,
                     Serial = entry.Key,
-                    Port = SerialNumber.GetPort(entry.Key),
+                    Port = entry.Value.Port ?? SerialNumber.GetPort(entry.Key),
                     ConnectionStatus = ConnectionStatus.Disconnected,
                     Enabled = entry.Value.Enabled
                 });
@@ -702,34 +702,56 @@ namespace MobiFlight
 
         /// <summary>
         /// Creates the controller list entries for compatible boards without MobiFlight firmware, for ignored ports and for busy ports.
-        /// They have no serial yet, so the port identifies them. An ignored port shows the name of the MobiFlight board
-        /// that was disabled there, as long as the same kind of board is connected to it.
+        /// They have no serial yet, so the port identifies them. An ignored port shows the MobiFlight board that was disabled
+        /// there, with its serial.
         /// A board in bootloader mode, e.g. a new Raspberry Pi Pico, shows up as a USB drive; its drive is its port.
         /// </summary>
         internal static List<Controller> CreatePortControllers(IEnumerable<MobiFlightModuleInfo> detectedModules, IReadOnlyDictionary<string, ControllerSettingsEntry> knownControllers)
         {
             return detectedModules
                 .Where(m => !m.HasMfFirmware() && (IsSerialPort(m.Port) || IsBoardInBootloaderMode(m)))
-                .Select(m =>
-                {
-                    var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(m.HardwareId);
-                    return new Controller
-                    {
-                        Name = IsLastSeenBoard(knownControllers, m)
-                            ? knownControllers[SerialNumber.CreatePortSerial(m.Port)].Name
-                            : m.Board?.Info?.FriendlyName ?? m.Name,
-                        Serial = SerialNumber.CreatePortSerial(m.Port),
-                        Port = m.Port,
-                        ConnectionStatus = m.ConnectionStatus,
-                        Enabled = m.Type != MobiFlightModule.TYPE_IGNORED,
-                        // Ignoring works for serial ports only
-                        CanBeDisabled = IsBoardInBootloaderMode(m) ? false : null,
-                        VendorId = vendorId,
-                        ProductId = productId,
-                        FirmwareOptions = CreateFirmwareOptions(BoardDefinitions.GetBoardsByHardwareIdOrUsbVolumeLabel(m.HardwareId))
-                    };
-                })
+                .Select(m => CreateDisabledBoardController(m, knownControllers) ?? CreatePortController(m))
                 .ToList();
+        }
+
+        /// <summary>
+        /// The disabled MobiFlight board last seen at this ignored port
+        /// </summary>
+        private static Controller CreateDisabledBoardController(MobiFlightModuleInfo ignoredPort, IReadOnlyDictionary<string, ControllerSettingsEntry> knownControllers)
+        {
+            var board = knownControllers.FirstOrDefault(entry => !entry.Value.Enabled && entry.Value.Port == ignoredPort.Port);
+            if (board.Key is null) return null;
+
+            var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(ignoredPort.HardwareId);
+
+            return new Controller
+            {
+                Name = board.Value.Name,
+                Serial = board.Key,
+                Port = ignoredPort.Port,
+                ConnectionStatus = ignoredPort.ConnectionStatus,
+                Enabled = false,
+                VendorId = vendorId,
+                ProductId = productId
+            };
+        }
+
+        private static Controller CreatePortController(MobiFlightModuleInfo m)
+        {
+            var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(m.HardwareId);
+            return new Controller
+            {
+                Name = m.Board?.Info?.FriendlyName ?? m.Name,
+                Serial = SerialNumber.CreatePortSerial(m.Port),
+                Port = m.Port,
+                ConnectionStatus = m.ConnectionStatus,
+                Enabled = m.Type != MobiFlightModule.TYPE_IGNORED,
+                // Ignoring works for serial ports only
+                CanBeDisabled = IsBoardInBootloaderMode(m) ? false : null,
+                VendorId = vendorId,
+                ProductId = productId,
+                FirmwareOptions = CreateFirmwareOptions(BoardDefinitions.GetBoardsByHardwareIdOrUsbVolumeLabel(m.HardwareId))
+            };
         }
 
         private static bool IsSerialPort(string port)
@@ -745,40 +767,36 @@ namespace MobiFlight
             return !IsSerialPort(module.Port) && module.Board?.UsbDriveSettings is not null;
         }
 
-        private static bool IsLastSeenBoard(IReadOnlyDictionary<string, ControllerSettingsEntry> knownControllers, MobiFlightModuleInfo detectedModule)
-        {
-            if (!knownControllers.TryGetValue(SerialNumber.CreatePortSerial(detectedModule.Port), out var lastSeenBoard)) return false;
-
-            var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(detectedModule.HardwareId);
-            return vendorId is not null && lastSeenBoard.VendorId == vendorId && lastSeenBoard.ProductId == productId;
-        }
-
         /// <summary>
         /// Enables or disables a MobiFlight board or a compatible board by ignoring its port,
-        /// like "Ignore COM port" in the classic MobiFlight settings (issue #1694)
+        /// like "Ignore COM port" in the classic MobiFlight settings (issue #1694).
+        /// A MobiFlight board that is disconnected is disabled at the port it was last seen at.
         /// </summary>
         /// <returns><see langword="false"/> if the port of the controller is unknown.</returns>
         public virtual bool SetSerialPortControllerEnabled(string serial, bool enabled)
         {
-            var module = SerialNumber.IsPortSerial(serial) ? null : mobiFlightCache.GetModuleBySerial(serial);
-            var port = module?.Port ?? SerialNumber.GetPort(serial);
-
+            var port = GetSerialPort(serial);
             if (string.IsNullOrEmpty(port)) return false;
 
-            var portSerial = SerialNumber.CreatePortSerial(port);
-            if (enabled)
-            {
-                ControllerSettings.Remove(portSerial);
-            }
-            else if (module is not null)
-            {
-                var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(module.HardwareId);
-                ControllerSettings.RememberIgnoredPort(portSerial, module.Name, vendorId, productId);
-            }
+            // The board keeps its row while its port is ignored
+            if (SerialNumber.IsMobiFlightSerial(serial)) ControllerSettings.SetEnabled(serial, enabled);
 
             mobiFlightCache.SetPortIgnored(port, !enabled);
             PublishConnectedDevices();
             return true;
+        }
+
+        /// <summary>
+        /// Where the board is connected, or for a disconnected MobiFlight board, where it was last seen
+        /// </summary>
+        private string GetSerialPort(string serial)
+        {
+            if (SerialNumber.IsPortSerial(serial)) return SerialNumber.GetPort(serial);
+
+            var connectedBoard = mobiFlightCache.GetModuleBySerial(serial);
+            if (connectedBoard is not null) return connectedBoard.Port;
+
+            return ControllerSettings.GetAll().GetValueOrDefault(serial)?.Port;
         }
 
         private void FrontendUpdateTimer_Execute(object sender, EventArgs e)

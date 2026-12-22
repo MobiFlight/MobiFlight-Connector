@@ -3129,10 +3129,7 @@ namespace MobiFlight.Tests
                 .SetValue(board.Object, new Firmware.Config());
 
             var detectedBoards = new List<MobiFlightModule> { board.Object };
-            var cache = new Mock<MobiFlightCache> { CallBase = true };
-            cache.Setup(c => c.GetModules()).Returns(() => detectedBoards);
-            typeof(ExecutionManager).GetField("mobiFlightCache", BindingFlags.NonPublic | BindingFlags.Instance)
-                .SetValue(_executionManager, cache.Object);
+            UseMobiFlightCache(detectedBoards);
 
             _executionManager.PublishConnectedDevices();
             detectedBoards.Clear();
@@ -3265,35 +3262,38 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
-        [DataRow("VID_2341&PID_0042&REV_0100&MI_00", "Overhead Panel")]
-        [DataRow("VID_1B4F&PID_9206", "Arduino Mega 2560")]
-        [DataRow(null, "Arduino Mega 2560")]
-        public void CreatePortControllers_ShouldShowTheLastSeenBoard_WhenTheSameKindOfBoardIsAtTheIgnoredPort(string connectedHardwareId, string expectedName)
+        [DataRow("COM7", "SN-1", "Overhead Panel")]
+        [DataRow("COM8", "PORT-COM7", "Arduino Mega 2560")]
+        public void CreatePortControllers_ShouldShowTheDisabledBoard_WhenItWasLastSeenAtTheIgnoredPort(string lastPort, string expectedSerial, string expectedName)
         {
             // Arrange
             List<MobiFlightModuleInfo> detectedModules =
             [
-                new() { Port = "COM7", Type = MobiFlightModule.TYPE_IGNORED, HardwareId = connectedHardwareId, Board = CreateBoard("Arduino Mega 2560") },
+                new() { Port = "COM7", Type = MobiFlightModule.TYPE_IGNORED, Board = CreateBoard("Arduino Mega 2560") },
             ];
             var knownControllers = new Dictionary<string, ControllerSettingsEntry>
             {
-                ["PORT-COM7"] = new() { Name = "Overhead Panel", Type = ControllerType.MobiFlight, Enabled = false, VendorId = "2341", ProductId = "0042" }
+                ["SN-1"] = new() { Name = "Overhead Panel", Type = ControllerType.MobiFlight, Enabled = false, Port = lastPort }
             };
 
             // Act
             var controllers = ExecutionManager.CreatePortControllers(detectedModules, knownControllers);
 
             // Assert
-            Assert.AreEqual(expectedName, controllers.Single().Name);
+            var ignoredPort = controllers.Single();
+            Assert.AreEqual(expectedSerial, ignoredPort.Serial);
+            Assert.AreEqual(expectedName, ignoredPort.Name);
+            Assert.IsFalse(ignoredPort.Enabled);
         }
 
         [TestMethod]
-        public void PublishConnectedDevices_ShouldListIgnoredPortAsDisconnected_WhenItsBoardIsNotConnected()
+        public void PublishConnectedDevices_ShouldListDisabledMobiFlightBoardAsDisconnectedAtItsLastPort_WhenItIsNotConnected()
         {
             // Arrange
             var json = "{}";
             var store = new ControllerSettingsStore(() => json, updated => json = updated);
-            store.RememberIgnoredPort("PORT-COM7", "Overhead Panel", "2341", "0042");
+            store.RegisterDetectedController("SN-1", "Overhead Panel", ControllerType.MobiFlight, [], "COM7");
+            store.SetEnabled("SN-1", false);
             _executionManager.ControllerSettings = store;
 
             // Act
@@ -3301,11 +3301,62 @@ namespace MobiFlight.Tests
 
             // Assert
             var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
-            var ignoredPort = controllers.Single(c => c.Serial == "PORT-COM7");
-            Assert.AreEqual("Overhead Panel", ignoredPort.Name);
-            Assert.AreEqual("COM7", ignoredPort.Port);
-            Assert.AreEqual(ConnectionStatus.Disconnected, ignoredPort.ConnectionStatus);
-            Assert.IsFalse(ignoredPort.Enabled);
+            var board = controllers.Single(c => c.Serial == "SN-1");
+            Assert.AreEqual("Overhead Panel", board.Name);
+            Assert.AreEqual("COM7", board.Port);
+            Assert.AreEqual(ConnectionStatus.Disconnected, board.ConnectionStatus);
+            Assert.IsFalse(board.Enabled);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void SetSerialPortControllerEnabled_ShouldChangeTheLastPort_WhenTheMobiFlightBoardIsDisconnected(bool enabled)
+        {
+            // Arrange
+            var json = "{}";
+            var store = new ControllerSettingsStore(() => json, updated => json = updated);
+            store.RegisterDetectedController("SN-1", "Overhead Panel", ControllerType.MobiFlight, [], "COM7");
+            store.SetEnabled("SN-1", !enabled);
+            _executionManager.ControllerSettings = store;
+            var cache = UseMobiFlightCache([]);
+
+            // Act
+            var result = _executionManager.SetSerialPortControllerEnabled("SN-1", enabled);
+
+            // Assert
+            Assert.IsTrue(result);
+            Assert.AreEqual(enabled, store.GetAll()["SN-1"].Enabled);
+            cache.Verify(c => c.SetPortIgnored("COM7", !enabled), Times.Once);
+        }
+
+        [TestMethod]
+        public void SetSerialPortControllerEnabled_ShouldReturnFalse_WhenThePortOfTheBoardIsUnknown()
+        {
+            // Arrange
+            var json = "{}";
+            _executionManager.ControllerSettings = new ControllerSettingsStore(() => json, updated => json = updated);
+            var cache = UseMobiFlightCache([]);
+
+            // Act
+            var result = _executionManager.SetSerialPortControllerEnabled("SN-1", false);
+
+            // Assert
+            Assert.IsFalse(result);
+            cache.Verify(c => c.SetPortIgnored(It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
+        }
+
+        /// <summary>
+        /// Replaces the MobiFlight cache that the execution manager creates itself
+        /// </summary>
+        private Mock<MobiFlightCache> UseMobiFlightCache(List<MobiFlightModule> detectedBoards)
+        {
+            var cache = new Mock<MobiFlightCache> { CallBase = true };
+            cache.Setup(c => c.GetModules()).Returns(() => detectedBoards);
+            cache.Setup(c => c.SetPortIgnored(It.IsAny<string>(), It.IsAny<bool>()));
+            typeof(ExecutionManager).GetField("mobiFlightCache", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(_executionManager, cache.Object);
+            return cache;
         }
 
         private static Board CreateBoard(string friendlyName)

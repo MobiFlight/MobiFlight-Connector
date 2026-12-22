@@ -179,38 +179,35 @@ namespace MobiFlightUnitTests.Controllers
 
         #endregion
 
-        #region Ignored ports
+        #region MobiFlight boards
 
         [TestMethod]
-        public void RememberIgnoredPort_ShouldPersistTheBoardAsDisabled_WhenPortGetsIgnored()
+        public void RegisterDetectedController_ShouldRecordTheLastPort_WhenMobiFlightBoardIsAtAnotherPort()
         {
             // Arrange
             var store = CreateStore();
+            store.RegisterDetectedController("SN-1", "Overhead Panel", ControllerType.MobiFlight, [], "COM7");
 
             // Act
-            store.RememberIgnoredPort("PORT-COM7", "Overhead Panel", "2341", "0042");
+            store.RegisterDetectedController("SN-1", "Overhead Panel", ControllerType.MobiFlight, [], "COM8");
 
             // Assert
-            var entry = CreateStore(persistedJson).GetAll()["PORT-COM7"];
-            Assert.AreEqual("Overhead Panel", entry.Name);
-            Assert.AreEqual(ControllerType.MobiFlight, entry.Type);
-            Assert.IsFalse(entry.Enabled);
-            Assert.AreEqual("2341", entry.VendorId);
-            Assert.AreEqual("0042", entry.ProductId);
+            var entry = CreateStore(persistedJson).GetAll()["SN-1"];
+            Assert.AreEqual("COM8", entry.Port);
         }
 
         [TestMethod]
-        public void Remove_ShouldForgetThePort_WhenPortIsNoLongerIgnored()
+        public void Remove_ShouldForgetTheController_WhenItIsKnown()
         {
             // Arrange
             var store = CreateStore();
-            store.RememberIgnoredPort("PORT-COM7", "Overhead Panel", "2341", "0042");
+            store.RegisterDetectedController("SN-1", "Overhead Panel", ControllerType.MobiFlight, [], "COM7");
 
             // Act
-            store.Remove("PORT-COM7");
+            store.Remove("SN-1");
 
             // Assert
-            Assert.DoesNotContain("PORT-COM7", CreateStore(persistedJson).GetAll().Keys);
+            Assert.DoesNotContain("SN-1", CreateStore(persistedJson).GetAll().Keys);
         }
 
         #endregion
