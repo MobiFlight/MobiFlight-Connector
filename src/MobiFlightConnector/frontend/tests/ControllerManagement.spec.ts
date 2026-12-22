@@ -1757,6 +1757,7 @@ test.describe("Controller Management", () => {
       .getByRole("listitem")
     const filter = page.getByRole("textbox", { name: "Filter by name or pin" })
     const emptyHint = "Add your first device to get started."
+    const addButton = page.getByRole("button", { name: "Add device" })
 
     await test.step("Offer the device configuration only for MobiFlight controllers", async () => {
       await page.getByRole("link", { name: "Yoke" }).click()
@@ -1769,6 +1770,7 @@ test.describe("Controller Management", () => {
       await expect(
         page.getByRole("heading", { name: "Edit device configuration" }),
       ).toBeVisible()
+      await expect(addButton).toHaveCount(1)
     })
 
     await test.step("Show every device with its type and pins in the order of the configuration", async () => {
@@ -1816,10 +1818,7 @@ test.describe("Controller Management", () => {
         page.getByRole("heading", { name: "No devices yet" }),
       ).toBeVisible()
       await expect(page.getByText(emptyHint)).toBeVisible()
-      // in the toolbar and in the note
-      await expect(
-        page.getByRole("button", { name: "Add device" }),
-      ).toHaveCount(2)
+      await expect(addButton).toHaveCount(1)
       await expect(filter).toBeDisabled()
     })
   })

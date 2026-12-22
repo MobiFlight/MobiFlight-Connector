@@ -181,10 +181,12 @@ const DeviceConfigurationEditor = () => {
                 disabled={devices.length === 0}
                 onChange={(e) => setFilterText(e.target.value)}
               />
-              <Button variant="outline" size="sm" className="h-8">
-                <IconPlus />
-                {t("ControllerManagement.DeviceConfiguration.AddDevice")}
-              </Button>
+              {devices.length > 0 && (
+                <Button variant="outline" size="sm" className="h-8">
+                  <IconPlus />
+                  {t("ControllerManagement.DeviceConfiguration.AddDevice")}
+                </Button>
+              )}
             </div>
             {devices.length === 0 ? (
               <Card>
