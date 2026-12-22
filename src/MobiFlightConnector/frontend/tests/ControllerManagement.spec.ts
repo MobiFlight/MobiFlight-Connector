@@ -1908,6 +1908,91 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Device form edits an encoder", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandControllerAction")
+    await controllerManagementPage.initWithDeviceConfigurations()
+    await page.getByRole("link", { name: "Radio Panel" }).click()
+    await page.getByRole("link", { name: "Edit device configuration" }).click()
+    const rows = page
+      .getByRole("list", { name: "Devices" })
+      .getByRole("listitem")
+    const leftPin = page.getByLabel("Left pin")
+    const rightPin = page.getByLabel("Right pin")
+    const encoderType = page.getByLabel("Encoder type")
+
+    await test.step("Add an encoder with the first two free pins", async () => {
+      await page.getByRole("button", { name: "Add device" }).click()
+      await page.getByRole("button", { name: /^Encoder/ }).click()
+      await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+        "Encoder",
+      )
+      await expect(leftPin).toHaveText("2")
+      await expect(rightPin).toHaveText("3")
+      await expect(encoderType).toHaveText("1 detent per cycle (11)")
+      await expect(rows).toHaveText([/^Encoder.*2 · 3$/])
+    })
+
+    await test.step("Don't offer the pin of the other direction", async () => {
+      await leftPin.click()
+      await expect(page.getByRole("option", { disabled: false })).toHaveText([
+        "2",
+        "4",
+      ])
+      await page.getByRole("option", { name: "4" }).click()
+      await expect(leftPin).toHaveText("4")
+      await rightPin.click()
+      await page.getByRole("option", { name: "2" }).click()
+      await expect(rows).toHaveText([/^Encoder.*4 · 2$/])
+    })
+
+    await test.step("Change the encoder type", async () => {
+      await encoderType.click()
+      await expect(page.getByRole("option")).toHaveText([
+        "1 detent per cycle (11)",
+        "1 detent per cycle (00)",
+        "2 detents per cycle (00, 11)",
+        "2 detents per cycle (01, 10)",
+        "4 detents per cycle",
+      ])
+      await page.getByRole("option", { name: "4 detents per cycle" }).click()
+      await expect(encoderType).toHaveText("4 detents per cycle")
+    })
+
+    await test.step("Upload the encoder", async () => {
+      await page.getByRole("button", { name: "Apply changes" }).click()
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(command?.payload).toEqual({
+        action: "uploadDeviceConfiguration",
+        serial: "SN-RADIO",
+        devices: [
+          {
+            Type: "Encoder",
+            Name: "Encoder",
+            PinLeft: "4",
+            PinRight: "2",
+            EncoderType: "4",
+          },
+        ],
+      })
+    })
+
+    await test.step("Show the settings of an existing encoder", async () => {
+      await page.getByRole("button", { name: "Discard changes" }).click()
+      await page.getByRole("button", { name: "Go back" }).click()
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await page
+        .getByRole("link", { name: "Edit device configuration" })
+        .click()
+      await page.getByRole("button", { name: "Heading knob" }).click()
+      await expect(encoderType).toHaveText("1 detent per cycle (11)")
+    })
+  })
+
   test("Controller Management - Device names are checked before the changes are applied", async ({
     controllerManagementPage,
     page,
@@ -2194,6 +2279,12 @@ test.describe("Controller Management", () => {
           name: "You have reached the limit of 1 for this board",
         }),
       ).toBeDisabled()
+      // an encoder needs two pins, a button only one
+      await expect(
+        inputs.getByRole("button", {
+          name: "Encoder There are not enough free pins left",
+        }),
+      ).toBeDisabled()
       await inputs.getByRole("button", { name: /^Button/ }).click()
       await expect(devices).toHaveText([
         /^Button.*2$/,
@@ -2205,7 +2296,9 @@ test.describe("Controller Management", () => {
     await test.step("Grey out a type when no pin is free", async () => {
       await addButton.click()
       await expect(
-        inputs.getByRole("button", { name: "There is no free pin left" }),
+        inputs.getByRole("button", {
+          name: "Button There are not enough free pins left",
+        }),
       ).toBeDisabled()
       await page.keyboard.press("Escape")
       await expect(drawer).toHaveCount(0)

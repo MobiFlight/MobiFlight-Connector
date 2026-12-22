@@ -152,7 +152,7 @@
       "Add": {
         "Description": "Selecciona un tipo de dispositivo para añadirlo.",
         "LimitReached": "Has alcanzado el límite de {{limit}} para esta placa",
-        "NoFreePin": "No queda ningún pin libre",
+        "NotEnoughPins": "No quedan suficientes pines libres",
         "Inputs": "Entradas",
         "Outputs": "Salidas",
         "Types": {
@@ -177,7 +177,17 @@
           "ReservedCharacter": "Estos caracteres no están permitidos: {{characters}}",
           "AlreadyUsed": "Otro dispositivo ya tiene este nombre."
         },
-        "Pin": "Pin"
+        "Pin": "Pin",
+        "PinLeft": "Pin izquierdo",
+        "PinRight": "Pin derecho",
+        "EncoderType": "Tipo de encoder",
+        "EncoderTypes": {
+          "0": "1 posición por ciclo (11)",
+          "1": "1 posición por ciclo (00)",
+          "2": "2 posiciones por ciclo (00, 11)",
+          "3": "2 posiciones por ciclo (01, 10)",
+          "4": "4 posiciones por ciclo"
+        }
       },
       "ReadOnly": {
         "FirmwareOutdated": "Actualiza el firmware para hacer cambios.",

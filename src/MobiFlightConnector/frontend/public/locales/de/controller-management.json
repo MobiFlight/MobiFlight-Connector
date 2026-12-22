@@ -152,7 +152,7 @@
       "Add": {
         "Description": "Wähle einen Gerätetyp, um ihn hinzuzufügen.",
         "LimitReached": "Du hast das Limit von {{limit}} für dieses Board erreicht",
-        "NoFreePin": "Es ist kein Pin mehr frei",
+        "NotEnoughPins": "Es sind nicht genug freie Pins übrig",
         "Inputs": "Eingänge",
         "Outputs": "Ausgänge",
         "Types": {
@@ -177,7 +177,17 @@
           "ReservedCharacter": "Diese Zeichen sind nicht erlaubt: {{characters}}",
           "AlreadyUsed": "Ein anderes Gerät hat bereits diesen Namen."
         },
-        "Pin": "Pin"
+        "Pin": "Pin",
+        "PinLeft": "Linker Pin",
+        "PinRight": "Rechter Pin",
+        "EncoderType": "Encoder-Typ",
+        "EncoderTypes": {
+          "0": "1 Rastung pro Zyklus (11)",
+          "1": "1 Rastung pro Zyklus (00)",
+          "2": "2 Rastungen pro Zyklus (00, 11)",
+          "3": "2 Rastungen pro Zyklus (01, 10)",
+          "4": "4 Rastungen pro Zyklus"
+        }
       },
       "ReadOnly": {
         "FirmwareOutdated": "Aktualisiere die Firmware, um Änderungen vorzunehmen.",

@@ -152,7 +152,7 @@
       "Add": {
         "Description": "Select a device type to add it.",
         "LimitReached": "You have reached the limit of {{limit}} for this board",
-        "NoFreePin": "There is no free pin left",
+        "NotEnoughPins": "There are not enough free pins left",
         "Inputs": "Inputs",
         "Outputs": "Outputs",
         "Types": {
@@ -177,7 +177,17 @@
           "ReservedCharacter": "These characters are not allowed: {{characters}}",
           "AlreadyUsed": "Another device already has this name."
         },
-        "Pin": "Pin"
+        "Pin": "Pin",
+        "PinLeft": "Left pin",
+        "PinRight": "Right pin",
+        "EncoderType": "Encoder type",
+        "EncoderTypes": {
+          "0": "1 detent per cycle (11)",
+          "1": "1 detent per cycle (00)",
+          "2": "2 detents per cycle (00, 11)",
+          "3": "2 detents per cycle (01, 10)",
+          "4": "4 detents per cycle"
+        }
       },
       "ReadOnly": {
         "FirmwareOutdated": "Update the firmware to make changes.",

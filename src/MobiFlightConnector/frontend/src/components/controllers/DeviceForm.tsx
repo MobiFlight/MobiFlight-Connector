@@ -1,4 +1,5 @@
 import ComboBox from "@/components/ComboBox"
+import PinField from "@/components/controllers/PinField"
 import DeviceIcon from "@/components/icons/DeviceIcon"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -14,6 +15,9 @@ import { BoardPin, FirmwareDevice } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
 import { IconTrash } from "@tabler/icons-react"
 import { useTranslation } from "react-i18next"
+
+/** The values the firmware knows, in the order of the classic controller settings */
+const ENCODER_TYPES = ["0", "1", "2", "3", "4"]
 
 type DeviceFormProps = {
   device: FirmwareDevice
@@ -46,8 +50,11 @@ const DeviceForm = ({
   const nameProblem = showNameProblem
     ? getNameProblem(device, devices)
     : undefined
-  const otherDevices = devices.filter((other) => other !== device)
-  const freePins = getFreePins(pins, otherDevices)
+  const pinFieldProps = {
+    pins,
+    freePins: getFreePins(pins, devices),
+    disabled: !!readOnlyReason,
+  }
 
   return (
     <section
@@ -100,26 +107,56 @@ const DeviceForm = ({
         )}
       </div>
       {(device.Type === "Button" || device.Type === "Output") && (
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="device-pin">
-            {t("ControllerManagement.DeviceConfiguration.Form.Pin")}
-          </Label>
-          <ComboBox
-            id="device-pin"
-            items={pins}
-            selected={pins.find((pin) => `${pin.Pin}` === device.Pin)}
-            getValue={(pin) => `${pin.Pin}`}
-            getLabel={(pin) => pin.Name}
-            isSelected={(pin, selected) => pin.Pin === selected?.Pin}
-            // selecting the current pin again would clear it
-            setSelected={(pin) =>
-              pin && onChange({ ...device, Pin: `${pin.Pin}` })
-            }
-            disabled={!!readOnlyReason}
-            isItemDisabled={(pin) => !freePins.includes(pin)}
-            align="start"
+        <PinField
+          id="device-pin"
+          label={t("ControllerManagement.DeviceConfiguration.Form.Pin")}
+          value={device.Pin}
+          onChange={(Pin) => onChange({ ...device, Pin })}
+          {...pinFieldProps}
+        />
+      )}
+      {device.Type === "Encoder" && (
+        <>
+          <PinField
+            id="device-pin-left"
+            label={t("ControllerManagement.DeviceConfiguration.Form.PinLeft")}
+            value={device.PinLeft}
+            onChange={(PinLeft) => onChange({ ...device, PinLeft })}
+            {...pinFieldProps}
           />
-        </div>
+          <PinField
+            id="device-pin-right"
+            label={t("ControllerManagement.DeviceConfiguration.Form.PinRight")}
+            value={device.PinRight}
+            onChange={(PinRight) => onChange({ ...device, PinRight })}
+            {...pinFieldProps}
+          />
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="device-encoder-type">
+              {t("ControllerManagement.DeviceConfiguration.Form.EncoderType")}
+            </Label>
+            <ComboBox
+              id="device-encoder-type"
+              variant="nofilter"
+              widthClass="w-72"
+              items={ENCODER_TYPES}
+              selected={device.EncoderType}
+              getValue={(type) => type}
+              getLabel={(type) =>
+                t(
+                  `ControllerManagement.DeviceConfiguration.Form.EncoderTypes.${type}`,
+                )
+              }
+              isSelected={(type, selected) => type === selected}
+              // selecting the current type again would clear it
+              setSelected={(EncoderType) =>
+                EncoderType && onChange({ ...device, EncoderType })
+              }
+              disabled={!!readOnlyReason}
+              align="start"
+            />
+          </div>
+        </>
       )}
     </section>
   )
