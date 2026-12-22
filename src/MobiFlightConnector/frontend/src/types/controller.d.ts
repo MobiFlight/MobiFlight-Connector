@@ -52,6 +52,8 @@ export type ControllerFirmware = {
 export type FirmwareJob = {
   /** The serial of the controller the job started on, e.g. "PORT-COM5"; it stays when the controller gets its new serial */
   Serial: string
+  /** The name of the controller when the job started, e.g. "Arduino Mega 2560" */
+  Name: string
   /** The step that runs or failed */
   Step: FirmwareJobStep
   /** The number of that step, starting at 1 */

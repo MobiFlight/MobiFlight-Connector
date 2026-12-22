@@ -12,6 +12,12 @@ namespace MobiFlight.Base
         public string Serial { get; init; }
 
         /// <summary>
+        /// The name of the controller when the job started, e.g. "Arduino Mega 2560". Installing or removing
+        /// the firmware renames the controller, so the controller list keeps sorting it by this name until the job is done.
+        /// </summary>
+        public string Name { get; init; }
+
+        /// <summary>
         /// The step that runs or failed, e.g. "UpdateFirmware"
         /// </summary>
         public string Step { get; init; }

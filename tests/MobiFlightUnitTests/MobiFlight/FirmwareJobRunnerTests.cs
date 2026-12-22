@@ -185,6 +185,30 @@ namespace MobiFlightUnitTests.MobiFlight
         }
 
         [TestMethod]
+        public async Task RunAsync_ShouldKeepTheNameOfTheController_WhenTheJobMovesToTheNewSerial()
+        {
+            // Arrange
+            string controllerSerial = null;
+            FirmwareJob jobOfTheController = null;
+            var installFirmware = new FirmwareJobStep("InstallFirmware", () =>
+            {
+                controllerSerial = "SN-1";
+                return Task.FromResult(true);
+            });
+            var uploadDeviceConfiguration = new FirmwareJobStep("UploadDeviceConfiguration", () =>
+            {
+                jobOfTheController = runner.GetJob("SN-1");
+                return Task.FromResult(true);
+            });
+
+            // Act
+            await runner.RunAsync("PORT-COM5", [installFirmware, uploadDeviceConfiguration], () => controllerSerial, name: "Arduino Mega 2560");
+
+            // Assert
+            Assert.AreEqual("Arduino Mega 2560", jobOfTheController.Name);
+        }
+
+        [TestMethod]
         public async Task RunAsync_ShouldKeepTheFailedStepOnTheNewSerial_WhenAStepFailsAfterTheSerialChanged()
         {
             // Arrange

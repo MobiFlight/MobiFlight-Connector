@@ -440,15 +440,15 @@ namespace MobiFlight
                 return;
             }
 
-            await RunUpdateJobAsync(serial, CreateFlashSteps(module, FirmwareUpdateStep.Create(module)));
+            await RunUpdateJobAsync(serial, module.Name, CreateFlashSteps(module, FirmwareUpdateStep.Create(module)));
         }
 
         /// <summary>
         /// Runs the update job and tells the frontend that it succeeded
         /// </summary>
-        internal async Task RunUpdateJobAsync(string serial, IReadOnlyList<FirmwareJobStep> steps)
+        internal async Task RunUpdateJobAsync(string serial, string name, IReadOnlyList<FirmwareJobStep> steps)
         {
-            await FirmwareJobs.RunAsync(serial, steps, onSucceeded: () =>
+            await FirmwareJobs.RunAsync(serial, steps, name: name, onSucceeded: () =>
                 MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = serial, Step = FirmwareUpdateStep.Name }));
         }
 
@@ -534,7 +534,7 @@ namespace MobiFlight
                 return;
             }
 
-            await RunRemoveJobAsync(serial, module.Port, CreateRemoveSteps(module));
+            await RunRemoveJobAsync(serial, module.Name, module.Port, CreateRemoveSteps(module));
         }
 
         /// <summary>
@@ -552,9 +552,9 @@ namespace MobiFlight
         /// <summary>
         /// Runs the remove job. If it succeeded, forgets the controller and tells the frontend the serial of the port it became.
         /// </summary>
-        internal async Task RunRemoveJobAsync(string serial, string port, IReadOnlyList<FirmwareJobStep> steps)
+        internal async Task RunRemoveJobAsync(string serial, string name, string port, IReadOnlyList<FirmwareJobStep> steps)
         {
-            await FirmwareJobs.RunAsync(serial, steps, onSucceeded: () =>
+            await FirmwareJobs.RunAsync(serial, steps, name: name, onSucceeded: () =>
             {
                 ControllerSettings.Remove(serial);
                 PublishConnectedDevices();
@@ -577,7 +577,7 @@ namespace MobiFlight
             // the step tells the frontend whether a device configuration was uploaded
             var uploadedDeviceConfig = steps.Any(step => step.Name == DeviceConfigurationUploadStep.Name);
             var finishedStep = uploadedDeviceConfig ? DeviceConfigurationUploadStep.Name : FirmwareUpdateStep.InstallName;
-            await FirmwareJobs.RunAsync(serial, steps, () => module.Serial, onSucceeded: () =>
+            await FirmwareJobs.RunAsync(serial, steps, () => module.Serial, name: module.Name, onSucceeded: () =>
                 MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = module.Serial, Step = finishedStep }));
         }
 

@@ -24,6 +24,7 @@ import {
   getConnectionStatus,
   getControllerType,
   getFirmwareAction,
+  getNameForSorting,
   openClassicControllerSettings,
   retryFirmwareJob,
   updateFirmware,
@@ -75,7 +76,7 @@ const ControllerManagementDialog = () => {
       (c) => activeType === "all" || getControllerType(c.Serial) === activeType,
     )
     .filter((c) => c.Name.toLowerCase().includes(normalizedSearchText))
-    .sort((a, b) => a.Name.localeCompare(b.Name))
+    .sort((a, b) => getNameForSorting(a).localeCompare(getNameForSorting(b)))
 
   return (
     <div className="flex grow flex-row overflow-hidden">

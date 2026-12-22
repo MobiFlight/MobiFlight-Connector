@@ -3378,7 +3378,7 @@ namespace MobiFlight.Tests
             _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
 
             // Act
-            await _executionManager.RunUpdateJobAsync("SN-1", [new FirmwareJobStep("UpdateFirmware", () => Task.FromResult(true))]);
+            await _executionManager.RunUpdateJobAsync("SN-1", "Overhead Panel", [new FirmwareJobStep("UpdateFirmware", () => Task.FromResult(true))]);
 
             // Assert
             var finished = GetPublishedMessages<FirmwareJobFinished>().Single();
@@ -3394,7 +3394,7 @@ namespace MobiFlight.Tests
             _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
 
             // Act
-            await _executionManager.RunUpdateJobAsync("SN-1", [new FirmwareJobStep("UpdateFirmware", () => Task.FromResult(false))]);
+            await _executionManager.RunUpdateJobAsync("SN-1", "Overhead Panel", [new FirmwareJobStep("UpdateFirmware", () => Task.FromResult(false))]);
 
             // Assert
             Assert.IsEmpty(GetPublishedMessages<FirmwareJobFinished>());
@@ -3520,7 +3520,7 @@ namespace MobiFlight.Tests
             _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
 
             // Act
-            await _executionManager.RunRemoveJobAsync("SN-1", "COM5", [new FirmwareJobStep("RemoveFirmware", () => Task.FromResult(true))]);
+            await _executionManager.RunRemoveJobAsync("SN-1", "Overhead Panel", "COM5", [new FirmwareJobStep("RemoveFirmware", () => Task.FromResult(true))]);
 
             // Assert
             Assert.IsFalse(store.GetAll().ContainsKey("SN-1"));
@@ -3545,7 +3545,7 @@ namespace MobiFlight.Tests
             _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
 
             // Act
-            await _executionManager.RunRemoveJobAsync("SN-1", "COM5", [new FirmwareJobStep("RemoveFirmware", () => Task.FromResult(false))]);
+            await _executionManager.RunRemoveJobAsync("SN-1", "Overhead Panel", "COM5", [new FirmwareJobStep("RemoveFirmware", () => Task.FromResult(false))]);
 
             // Assert
             Assert.IsTrue(store.GetAll().ContainsKey("SN-1"));

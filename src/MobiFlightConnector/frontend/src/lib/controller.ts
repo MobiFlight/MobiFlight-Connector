@@ -44,6 +44,13 @@ export const firmwareJobStartedOn = (
   serial: string | undefined,
 ) => !!controller.FirmwareJob && controller.FirmwareJob.Serial === serial
 
+/**
+ * The name the controller list sorts the controller by. Installing or removing the firmware renames the
+ * controller, so it keeps the name it had when its firmware job started, as long as it has the job.
+ */
+export const getNameForSorting = (controller: Partial<Controller>) =>
+  controller.FirmwareJob?.Name ?? controller.Name ?? ""
+
 /** What the user can do about the firmware of a controller */
 export type FirmwareAction = "Update" | "Install"
 

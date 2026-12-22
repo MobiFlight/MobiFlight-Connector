@@ -24,6 +24,7 @@ namespace MobiFlight
         private sealed class Job
         {
             public string Serial { get; init; }
+            public string Name { get; init; }
             public IReadOnlyList<FirmwareJobStep> Steps { get; init; }
             public Func<string> CurrentSerial { get; init; }
             public Action OnSucceeded { get; init; }
@@ -60,8 +61,9 @@ namespace MobiFlight
         /// e.g. installing the firmware turns "PORT-COM5" into "SN-…". The job moves to that serial before the next step.</param>
         /// <param name="onSucceeded">Called once every step succeeded,
         /// also when that happens on a later try.</param>
+        /// <param name="name">The name of the controller when the job starts.</param>
         /// <returns><see langword="true"/> if every step succeeded.</returns>
-        public async Task<bool> RunAsync(string serial, IReadOnlyList<FirmwareJobStep> steps, Func<string> currentSerial = null, Action onSucceeded = null)
+        public async Task<bool> RunAsync(string serial, IReadOnlyList<FirmwareJobStep> steps, Func<string> currentSerial = null, Action onSucceeded = null, string name = null)
         {
             ArgumentException.ThrowIfNullOrEmpty(serial);
             ArgumentNullException.ThrowIfNull(steps);
@@ -73,7 +75,7 @@ namespace MobiFlight
                 return false;
             }
 
-            return await RunJobAsync(serial, new Job { Serial = serial, Steps = steps, CurrentSerial = currentSerial, OnSucceeded = onSucceeded });
+            return await RunJobAsync(serial, new Job { Serial = serial, Name = name, Steps = steps, CurrentSerial = currentSerial, OnSucceeded = onSucceeded });
         }
 
         /// <summary>
@@ -111,7 +113,7 @@ namespace MobiFlight
             var steps = job.Steps;
             for (var index = job.SucceededSteps; index < steps.Count; index++)
             {
-                job.State = new FirmwareJob { Serial = job.Serial, Step = steps[index].Name, StepNumber = index + 1, StepCount = steps.Count };
+                job.State = new FirmwareJob { Serial = job.Serial, Name = job.Name, Step = steps[index].Name, StepNumber = index + 1, StepCount = steps.Count };
                 jobs[serial] = job;
                 onJobsChanged?.Invoke();
 

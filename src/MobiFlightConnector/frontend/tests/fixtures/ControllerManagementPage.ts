@@ -380,6 +380,7 @@ export class ControllerManagementPage {
             Devices: [],
             FirmwareJob: {
               Serial: "PORT-COM3",
+              Name: "Arduino Mega 2560",
               Step: "UploadDeviceConfiguration",
               StepNumber: 2,
               StepCount: 2,
@@ -388,6 +389,36 @@ export class ControllerManagementPage {
           },
         ],
       },
+    })
+  }
+
+  /**
+   * Publishes the microcontroller board from COM3 after its firmware was installed, as "MobiFlight Mega",
+   * next to "Glareshield". It has the install job, if given.
+   */
+  async initWithControllerInstalledFromCOM3(firmwareJob?: FirmwareJob) {
+    const controllers: Partial<Controller>[] = [
+      {
+        Name: "MobiFlight Mega",
+        Serial: "SN-NEW",
+        FirmwareJob: firmwareJob,
+      },
+      { Name: "Glareshield", Serial: "SN-GLARE" },
+    ].map((controller) => ({
+      ...controller,
+      ConnectionStatus: "Detected",
+      Enabled: true,
+      Devices: [],
+      Firmware: {
+        Current: "3.1.4",
+        Latest: "3.1.4",
+        UpdateAvailable: false,
+        CanResetBoard: true,
+      },
+    }))
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: { Controllers: controllers },
     })
   }
 
