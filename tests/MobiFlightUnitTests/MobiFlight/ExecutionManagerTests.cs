@@ -3346,6 +3346,33 @@ namespace MobiFlight.Tests
             cache.Verify(c => c.SetPortIgnored(It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
         }
 
+        [TestMethod]
+        [DataRow(false, true)]
+        [DataRow(true, false)]
+        public void ModuleConnected_ShouldIgnoreTheNewPort_WhenTheBoardIsDisabled(bool enabled, bool expectedIgnored)
+        {
+            // Arrange
+            var json = "{}";
+            var store = new ControllerSettingsStore(() => json, updated => json = updated);
+            store.RegisterDetectedController("SN-1", "Overhead Panel", ControllerType.MobiFlight, [], "COM7");
+            store.SetEnabled("SN-1", enabled);
+            _executionManager.ControllerSettings = store;
+            var cache = UseMobiFlightCache([]);
+
+            var board = new Mock<MobiFlightModule>("COM8", new Board { Info = new Info { FriendlyName = "Arduino Mega 2560" } }) { CallBase = true };
+            board.Setup(m => m.Name).Returns("Overhead Panel");
+            board.Setup(m => m.Serial).Returns("SN-1");
+            var moduleConnected = typeof(ExecutionManager).GetMethod("ModuleCache_ModuleConnected", BindingFlags.NonPublic | BindingFlags.Instance);
+
+            // Act
+            moduleConnected.Invoke(_executionManager, [board.Object, EventArgs.Empty]);
+
+            // Assert
+            cache.Verify(c => c.SetPortIgnored("COM8", true), expectedIgnored ? Times.Once() : Times.Never());
+            Assert.AreEqual(enabled, store.GetAll()["SN-1"].Enabled);
+            Assert.AreEqual(expectedIgnored ? "COM8" : "COM7", store.GetAll()["SN-1"].Port);
+        }
+
         /// <summary>
         /// Replaces the MobiFlight cache that the execution manager creates itself
         /// </summary>

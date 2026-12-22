@@ -1432,10 +1432,24 @@ namespace MobiFlight
 
         private void ModuleCache_ModuleConnected(object sender, EventArgs e)
         {
+            // A disabled board that shows up at a new port is disabled there too
+            if (sender is MobiFlightModule board && IsDisabledMobiFlightBoard(board.Serial))
+            {
+                ControllerSettings.RegisterDetectedController(board.Serial, board.Name, ControllerType.MobiFlight, [], board.Port);
+                SetSerialPortControllerEnabled(board.Serial, false);
+                return;
+            }
+
             TestModeStop();
             Stop();
             this.OnModuleConnected?.Invoke(sender, e);
             PublishConnectedDevices();
+        }
+
+        private bool IsDisabledMobiFlightBoard(string serial)
+        {
+            return SerialNumber.IsMobiFlightSerial(serial)
+                && ControllerSettings.GetAll().GetValueOrDefault(serial)?.Enabled == false;
         }
 
         private void sim_AircraftChanged(object sender, string e)
