@@ -14,21 +14,30 @@ type DeviceFormProps = {
   devices: FirmwareDevice[]
   /** The pins of the board */
   pins: BoardPin[]
+  /** Why the settings can't be changed; undefined if they can */
+  readOnlyReason?: string
+  onChange: (device: FirmwareDevice) => void
 }
 
-/** Shows the settings of a device */
-const DeviceForm = ({ device, devices, pins }: DeviceFormProps) => {
+/** Edits the settings of a device: first the name, then the pins, then the other options */
+const DeviceForm = ({
+  device,
+  devices,
+  pins,
+  readOnlyReason,
+  onChange,
+}: DeviceFormProps) => {
   const { t } = useTranslation("controller-management")
   const { trigger } = useErrorFallbackTest()
   trigger("device-form")
 
-  const hasSinglePin = device.Type === "Button" || device.Type === "Output"
   const otherDevices = devices.filter((other) => other !== device)
   const freePins = getFreePins(pins, otherDevices)
 
   return (
     <section
       aria-label={device.Name}
+      title={readOnlyReason}
       className="border-border flex flex-col gap-6 rounded-md border p-4"
     >
       <div className="flex flex-row items-center gap-3">
@@ -44,9 +53,14 @@ const DeviceForm = ({ device, devices, pins }: DeviceFormProps) => {
         <Label htmlFor="device-name">
           {t("ControllerManagement.DeviceConfiguration.Form.Name")}
         </Label>
-        <Input id="device-name" value={device.Name} readOnly />
+        <Input
+          id="device-name"
+          value={device.Name}
+          disabled={!!readOnlyReason}
+          onChange={(e) => onChange({ ...device, Name: e.target.value })}
+        />
       </div>
-      {hasSinglePin && (
+      {(device.Type === "Button" || device.Type === "Output") && (
         <div className="flex flex-col gap-2">
           <Label htmlFor="device-pin">
             {t("ControllerManagement.DeviceConfiguration.Form.Pin")}
@@ -58,7 +72,11 @@ const DeviceForm = ({ device, devices, pins }: DeviceFormProps) => {
             getValue={(pin) => `${pin.Pin}`}
             getLabel={(pin) => pin.Name}
             isSelected={(pin, selected) => pin.Pin === selected?.Pin}
-            setSelected={() => {}}
+            // selecting the current pin again would clear it
+            setSelected={(pin) =>
+              pin && onChange({ ...device, Pin: `${pin.Pin}` })
+            }
+            disabled={!!readOnlyReason}
             isItemDisabled={(pin) => !freePins.includes(pin)}
             align="start"
           />

@@ -22,7 +22,12 @@ import {
   getDevicePins,
   updateFirmware,
 } from "@/lib/controller"
-import { AddableDeviceType, createDevice } from "@/lib/deviceConfiguration"
+import {
+  AddableDeviceType,
+  createDevice,
+  EditedDevice,
+  getDeviceChange,
+} from "@/lib/deviceConfiguration"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import {
   SUCCEEDED_FIRMWARE_JOB_DURATION,
@@ -32,7 +37,6 @@ import { useControllerStore } from "@/stores/controllerStore"
 import { FirmwareDevice, FirmwareJobStep } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
 import { IconChevronLeft, IconPlus } from "@tabler/icons-react"
-import { isEqual } from "lodash-es"
 import { useEffect, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
@@ -109,13 +113,13 @@ const DeviceConfigurationEditor = () => {
       : undefined)
 
   // The devices with the changes that aren't uploaded yet; undefined without changes
-  const [draft, setDraft] = useState<FirmwareDevice[]>()
+  const [draft, setDraft] = useState<EditedDevice[]>()
   const uploadedDevices = deviceConfiguration?.Items
-  const devices = uploadedDevices && (draft ?? uploadedDevices)
-  // compares the content, because every controller list from the backend has new objects
-  const isNew = (device: FirmwareDevice) =>
-    !uploadedDevices?.some((uploaded) => isEqual(uploaded, device))
-  const changeCount = draft && devices ? devices.filter(isNew).length : 0
+  const editedDevices =
+    uploadedDevices &&
+    (draft ?? uploadedDevices.map((device) => ({ device, original: device })))
+  const devices = editedDevices?.map(({ device }) => device)
+  const changeCount = editedDevices?.filter(getDeviceChange).length ?? 0
 
   // by position, because the name can change
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -128,23 +132,34 @@ const DeviceConfigurationEditor = () => {
       : undefined
 
   const addDevice = (type: AddableDeviceType) => {
-    if (!devices) return
+    if (!editedDevices || !devices) return
     const device = createDevice(type, controller, devices)
     if (!device) return
-    setDraft([...devices, device])
+    setDraft([...editedDevices, { device }])
     setSelectedIndex(devices.length)
     // otherwise the filter could hide the new device
     setFilterText("")
   }
+
+  const updateSelectedDevice = (device: FirmwareDevice) =>
+    setDraft(
+      editedDevices?.map((edited, index) =>
+        index === selectedIndex ? { ...edited, device } : edited,
+      ),
+    )
 
   const discardChanges = () => {
     setDraft(undefined)
     setSelectedIndex(0)
   }
 
-  const filteredDevices = devices?.filter((device) =>
-    matchesFilter(device, filterText),
-  )
+  const filteredDevices = editedDevices
+    ?.map((edited, index) => ({
+      device: edited.device,
+      change: getDeviceChange(edited),
+      index,
+    }))
+    .filter(({ device }) => matchesFilter(device, filterText))
   const filterPlaceholder = t(
     "ControllerManagement.DeviceConfiguration.FilterPlaceholder",
   )
@@ -271,20 +286,18 @@ const DeviceConfigurationEditor = () => {
                       aria-label={listLabel}
                       className="border-border divide-border flex flex-col divide-y overflow-hidden rounded-md border"
                     >
-                      {filteredDevices?.map((device) => (
+                      {filteredDevices?.map(({ device, change, index }) => (
                         <li
-                          key={`${device.Type}-${device.Name}`}
+                          key={index}
                           aria-current={
-                            device === selectedDevice ? "true" : undefined
+                            index === selectedIndex ? "true" : undefined
                           }
                           className="hover:bg-muted/40 aria-current:bg-primary/10"
                         >
                           <button
                             type="button"
                             className="focus-visible:bg-muted flex w-full cursor-pointer flex-row items-center gap-3 px-3 py-2 text-left outline-hidden"
-                            onClick={() =>
-                              setSelectedIndex(devices.indexOf(device))
-                            }
+                            onClick={() => setSelectedIndex(index)}
                           >
                             <DeviceIcon
                               variant={device.Type as DeviceElementType}
@@ -300,10 +313,10 @@ const DeviceConfigurationEditor = () => {
                                 })}
                               </span>
                             </span>
-                            {isNew(device) && (
+                            {change && (
                               <Badge variant="secondary">
                                 {t(
-                                  "ControllerManagement.DeviceConfiguration.New",
+                                  `ControllerManagement.DeviceConfiguration.${change}`,
                                 )}
                               </Badge>
                             )}
@@ -325,6 +338,8 @@ const DeviceConfigurationEditor = () => {
                         device={selectedDevice}
                         devices={devices}
                         pins={controller?.Pins ?? []}
+                        readOnlyReason={readOnlyReason}
+                        onChange={updateSelectedDevice}
                       />
                     </ErrorBoundary>
                   </div>

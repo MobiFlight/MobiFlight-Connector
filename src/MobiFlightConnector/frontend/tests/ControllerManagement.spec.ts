@@ -1823,7 +1823,7 @@ test.describe("Controller Management", () => {
     })
   })
 
-  test("Controller Management - Device form shows the settings of the selected device", async ({
+  test("Controller Management - Device form edits the selected device", async ({
     controllerManagementPage,
     page,
   }) => {
@@ -1832,6 +1832,7 @@ test.describe("Controller Management", () => {
     await page.getByRole("link", { name: "Overhead Panel" }).click()
     await page.getByRole("link", { name: "Edit device configuration" }).click()
     const devices = page.getByRole("list", { name: "Devices" })
+    const rows = devices.getByRole("listitem")
     const name = page.getByLabel("Name", { exact: true })
     const pin = page.getByLabel("Pin", { exact: true })
 
@@ -1856,11 +1857,51 @@ test.describe("Controller Management", () => {
       await page.keyboard.press("Escape")
     })
 
-    await test.step("Select a new device right away", async () => {
+    await test.step("Change the pin of a device", async () => {
+      await pin.click()
+      await page.getByRole("option", { name: "23" }).click()
+      await expect(pin).toHaveText("23")
+      await expect(rows.nth(2)).toHaveText(/^Gear down LED.*Changed23$/)
+      await expect(page.getByText("1 change not uploaded")).toBeVisible()
+    })
+
+    await test.step("Keep the pin when it is selected again", async () => {
+      await pin.click()
+      await page.getByRole("option", { name: "23" }).click()
+      await expect(pin).toHaveText("23")
+    })
+
+    await test.step("Change the name of a device", async () => {
+      await devices.getByRole("button", { name: "Battery master" }).click()
+      await name.fill("Battery 1")
+      await expect(rows.first()).toHaveText(/^Battery 1.*Changed22$/)
+      await expect(page.getByText("2 changes not uploaded")).toBeVisible()
+    })
+
+    await test.step("Remove the mark when the old name is back", async () => {
+      await name.fill("Battery master")
+      await expect(rows.first()).toHaveText(/^Battery master[^C]*22$/)
+      await expect(page.getByText("1 change not uploaded")).toBeVisible()
+    })
+
+    await test.step("Select a new device right away, with the pin that is free now", async () => {
       await page.getByRole("button", { name: "Add device" }).click()
       await page.getByRole("button", { name: /^Button Push/ }).click()
       await expect(name).toHaveValue("Button")
-      await expect(pin).toHaveText("23")
+      await expect(pin).toHaveText("8")
+    })
+
+    await test.step("Keep a new device marked as new when it is changed", async () => {
+      await name.fill("Master caution")
+      await expect(rows.last()).toHaveText(/^Master caution.*New8$/)
+      await expect(page.getByText("2 changes not uploaded")).toBeVisible()
+    })
+
+    await test.step("Discard the changes", async () => {
+      await page.getByRole("button", { name: "Discard changes" }).click()
+      await expect(rows).toHaveCount(6)
+      await expect(rows.nth(2)).toHaveText(/^Gear down LED[^C]*8$/)
+      await expect(page.getByText(/not uploaded/)).toHaveCount(0)
     })
   })
 
@@ -1983,9 +2024,12 @@ test.describe("Controller Management", () => {
         .click()
       await expect(note).toBeVisible()
       await expect(addButton).toBeDisabled()
+      await expect(page.getByLabel("Name", { exact: true })).toBeDisabled()
+      await expect(page.getByLabel("Pin", { exact: true })).toBeDisabled()
+      // on the button and on the form
       await expect(
         page.getByTitle("Update the firmware to make changes."),
-      ).toBeVisible()
+      ).toHaveCount(2)
       await updateButton.click()
       const command = (await mobiFlightPage.getTrackedCommands())?.pop()
       expect(command?.key).toBe("CommandControllerAction")
@@ -2011,7 +2055,7 @@ test.describe("Controller Management", () => {
       await expect(addButton).toBeDisabled()
       await expect(
         page.getByTitle("Wait until the controller is ready."),
-      ).toBeVisible()
+      ).toHaveCount(2)
     })
 
     await test.step("Keep the progress and the devices while the update disconnects the controller", async () => {
