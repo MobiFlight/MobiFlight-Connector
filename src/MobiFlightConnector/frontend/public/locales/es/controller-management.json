@@ -148,6 +148,7 @@
         "Title": "Aún no hay dispositivos",
         "Hint": "Añade tu primer dispositivo para empezar."
       },
+      "AddDevice": "Añadir dispositivo",
       "NoMatch": "Ningún dispositivo coincide con tu filtro.",
       "FirmwareOutdated": "El firmware {{version}} está desactualizado. Actualízalo para hacer cambios."
     }

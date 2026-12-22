@@ -148,6 +148,7 @@
         "Title": "Noch keine Geräte",
         "Hint": "Füge dein erstes Gerät hinzu, um loszulegen."
       },
+      "AddDevice": "Gerät hinzufügen",
       "NoMatch": "Keine Geräte entsprechen deinem Filter.",
       "FirmwareOutdated": "Firmware {{version}} ist veraltet. Aktualisiere sie, um Änderungen vorzunehmen."
     }

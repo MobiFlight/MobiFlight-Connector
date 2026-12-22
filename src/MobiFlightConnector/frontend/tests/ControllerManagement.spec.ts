@@ -1816,6 +1816,10 @@ test.describe("Controller Management", () => {
         page.getByRole("heading", { name: "No devices yet" }),
       ).toBeVisible()
       await expect(page.getByText(emptyHint)).toBeVisible()
+      // in the toolbar and in the note
+      await expect(
+        page.getByRole("button", { name: "Add device" }),
+      ).toHaveCount(2)
       await expect(filter).toBeDisabled()
     })
   })

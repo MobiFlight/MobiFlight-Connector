@@ -26,7 +26,7 @@ import {
 import { useControllerStore } from "@/stores/controllerStore"
 import { FirmwareDevice, FirmwareJobStep } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
-import { IconChevronLeft } from "@tabler/icons-react"
+import { IconChevronLeft, IconPlus } from "@tabler/icons-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate, useParams } from "react-router"
@@ -181,6 +181,10 @@ const DeviceConfigurationEditor = () => {
                 disabled={devices.length === 0}
                 onChange={(e) => setFilterText(e.target.value)}
               />
+              <Button variant="outline" size="sm" className="h-8">
+                <IconPlus />
+                {t("ControllerManagement.DeviceConfiguration.AddDevice")}
+              </Button>
             </div>
             {devices.length === 0 ? (
               <Card>
@@ -191,6 +195,10 @@ const DeviceConfigurationEditor = () => {
                   <p className="text-muted-foreground max-w-md text-sm">
                     {t("ControllerManagement.DeviceConfiguration.Empty.Hint")}
                   </p>
+                  <Button size="sm" className="mt-2">
+                    <IconPlus />
+                    {t("ControllerManagement.DeviceConfiguration.AddDevice")}
+                  </Button>
                 </CardContent>
               </Card>
             ) : filteredDevices?.length === 0 ? (

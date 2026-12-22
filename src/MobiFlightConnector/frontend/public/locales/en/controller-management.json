@@ -148,6 +148,7 @@
         "Title": "No devices yet",
         "Hint": "Add your first device to get started."
       },
+      "AddDevice": "Add device",
       "NoMatch": "No devices match your filter.",
       "FirmwareOutdated": "Firmware {{version}} is outdated. Update it to make changes."
     }
