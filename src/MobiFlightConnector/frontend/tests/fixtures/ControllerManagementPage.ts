@@ -327,6 +327,36 @@ export class ControllerManagementPage {
   }
 
   /**
+   * Publishes a new Raspberry Pico in bootloader mode: it shows up as the USB drive E:\
+   * with the firmware for its drive and, if given, a firmware job
+   */
+  async initWithBoardInBootloaderMode(firmwareJob?: FirmwareJob) {
+    const controllers: Partial<Controller>[] = [
+      {
+        Name: "Raspberry Pico",
+        Serial: "PORT-E:\\",
+        Port: "E:\\",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        Devices: [],
+        FirmwareOptions: [
+          {
+            MobiFlightType: "MobiFlight RaspiPico",
+            FriendlyName: "Raspberry Pico",
+            Version: "3.1.4",
+            PartnerLevel: "Core",
+          },
+        ],
+        FirmwareJob: firmwareJob,
+      },
+    ]
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: { Controllers: controllers },
+    })
+  }
+
+  /**
    * Publishes what the backend sends once the firmware is installed on the microcontroller board at COM3
    * and the job uploads the device configuration: the microcontroller board as a MobiFlight controller
    * with its new serial, still with the job that started at COM3

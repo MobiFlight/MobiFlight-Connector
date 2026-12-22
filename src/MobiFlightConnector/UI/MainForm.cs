@@ -1386,12 +1386,10 @@ namespace MobiFlight.UI
             var module = (sender as MobiFlightModule);
             if (module == null) return;
 
-            // When we open the settings dialog
-            // many of these module connected events
-            // are on purpose because we are 
-            // flashing & resetting modules
-            // in such cases we don't want the auto-detect feature
-            if (SettingsDialogActive) return;
+            // No pop-ups while the settings dialog is open: it shows new controllers itself.
+            // No pop-ups while firmware jobs run: the boards they flash come and go.
+            var muteControllerPopUps = SettingsDialogActive || execManager.FirmwareJobsRunning;
+            if (muteControllerPopUps) return;
 
             // This board is not flashed yet
             var boardsForFirmwareInstall = ExecutionManager.GetBoardsForFirmwareInstall([module.ToMobiFlightModuleInfo()]);

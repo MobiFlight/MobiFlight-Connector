@@ -87,6 +87,14 @@
           "Failed": "Die Firmware konnte nicht installiert werden.",
           "Succeeded": "Firmware erfolgreich installiert"
         },
+        "ReconnectController": {
+          "Running": "Verbindung zum Controller wird hergestellt",
+          "Failed": "Der Controller hat nach dem Flashen nicht geantwortet."
+        },
+        "WaitForControllerConnect": {
+          "Running": "Warten, bis sich der Controller verbindet",
+          "Failed": "Der Controller hat sich nicht wieder verbunden."
+        },
         "UploadDeviceConfiguration": {
           "Running": "Gerätekonfiguration wird hochgeladen",
           "Failed": "Die Gerätekonfiguration konnte nicht hochgeladen werden.",
@@ -96,6 +104,10 @@
           "Running": "Firmware wird entfernt",
           "Failed": "Die Firmware konnte nicht entfernt werden.",
           "Succeeded": "Firmware erfolgreich entfernt"
+        },
+        "ClearFirmwareInfo": {
+          "Running": "Entfernen wird abgeschlossen",
+          "Failed": "Die Firmware konnte nicht entfernt werden."
         }
       }
     },

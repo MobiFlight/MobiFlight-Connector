@@ -87,6 +87,14 @@
           "Failed": "Installing the firmware failed.",
           "Succeeded": "Successfully installed firmware"
         },
+        "ReconnectController": {
+          "Running": "connecting to the controller",
+          "Failed": "The controller didn’t respond after flashing."
+        },
+        "WaitForControllerConnect": {
+          "Running": "waiting for the controller to connect",
+          "Failed": "The controller didn’t connect again."
+        },
         "UploadDeviceConfiguration": {
           "Running": "uploading the device configuration",
           "Failed": "Uploading the device configuration failed.",
@@ -96,6 +104,10 @@
           "Running": "removing the firmware",
           "Failed": "Removing the firmware failed.",
           "Succeeded": "Successfully removed firmware"
+        },
+        "ClearFirmwareInfo": {
+          "Running": "finishing the removal",
+          "Failed": "Removing the firmware failed."
         }
       }
     },

@@ -1475,6 +1475,80 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Install a board in bootloader mode and wait for it to connect", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    const details = controllerManagementPage.getDetailsSection()
+
+    await test.step("Offer the install for a board in bootloader mode", async () => {
+      await controllerManagementPage.initWithBoardInBootloaderMode()
+      await page.getByRole("link", { name: "Raspberry Pico" }).click()
+      await expect(
+        details.getByRole("link", { name: "Install firmware" }),
+      ).toBeVisible()
+    })
+
+    await test.step("Show that the job waits for the board to connect", async () => {
+      await controllerManagementPage.initWithBoardInBootloaderMode({
+        Serial: "PORT-E:\\",
+        Step: "WaitForControllerConnect",
+        StepNumber: 2,
+        StepCount: 3,
+        Failed: false,
+      })
+      await expect(
+        details.getByRole("progressbar", { name: "Raspberry Pico" }),
+      ).toHaveAttribute(
+        "aria-valuetext",
+        /Step 2 of 3 · waiting for the controller to connect/,
+      )
+    })
+  })
+
+  test("Controller Management - Install reconnects to a board that keeps its port", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    const details = controllerManagementPage.getDetailsSection()
+    const reconnectJob = {
+      Serial: "PORT-COM3",
+      Step: "ReconnectController" as const,
+      StepNumber: 2,
+      StepCount: 3,
+      Failed: false,
+    }
+
+    await test.step("Show that the job connects to the controller again", async () => {
+      await controllerManagementPage.initWithCompatibleBoard(
+        undefined,
+        reconnectJob,
+      )
+      await page.getByRole("link", { name: "Arduino Mega 2560" }).click()
+      await expect(
+        details.getByRole("progressbar", { name: "Arduino Mega 2560" }),
+      ).toHaveAttribute(
+        "aria-valuetext",
+        /Step 2 of 3 · connecting to the controller/,
+      )
+    })
+
+    await test.step("Offer to try again when the controller didn't respond", async () => {
+      await controllerManagementPage.initWithCompatibleBoard(undefined, {
+        ...reconnectJob,
+        Failed: true,
+      })
+      await expect(details).toContainText(
+        "The controller didn’t respond after flashing.",
+      )
+      await expect(
+        details.getByRole("link", { name: "Try again" }),
+      ).toBeVisible()
+    })
+  })
+
   test("Controller Management - Install keeps showing the controller while its new serial uploads the device configuration", async ({
     controllerManagementPage,
     page,
@@ -1642,6 +1716,21 @@ test.describe("Controller Management", () => {
         key: "CommandControllerAction",
         payload: { action: "retryFirmwareJob", serial: "SN-OVERHEAD" },
       })
+    })
+
+    await test.step("Show that the job finishes the removal", async () => {
+      await controllerManagementPage.initWithOutdatedControllers({
+        "SN-OVERHEAD": {
+          Serial: "SN-OVERHEAD",
+          Step: "ClearFirmwareInfo",
+          StepNumber: 2,
+          StepCount: 2,
+          Failed: false,
+        },
+      })
+      await expect(
+        details.getByRole("progressbar", { name: "Overhead Panel" }),
+      ).toHaveAttribute("aria-valuetext", /Step 2 of 2 · finishing the removal/)
     })
   })
 

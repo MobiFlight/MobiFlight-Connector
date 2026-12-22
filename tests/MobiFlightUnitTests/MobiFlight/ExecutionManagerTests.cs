@@ -3200,6 +3200,29 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public void CreatePortControllers_ShouldListABoardInBootloaderMode_WithTheFirmwareForItsUsbDrive()
+        {
+            // Arrange
+            BoardDefinitions.LoadDefinitions();
+            var pico = BoardDefinitions.GetBoardByMobiFlightType("MobiFlight RaspiPico");
+            List<MobiFlightModuleInfo> detectedModules =
+            [
+                new() { Port = "E:\\", Type = "Raspberry Pico", Name = "Raspberry Pico", Board = pico, HardwareId = "RPI-RP2" },
+            ];
+
+            // Act
+            var controllers = ExecutionManager.CreatePortControllers(detectedModules, new Dictionary<string, ControllerSettingsEntry>());
+
+            // Assert
+            var drive = controllers.Single();
+            Assert.AreEqual("PORT-E:\\", drive.Serial);
+            Assert.AreEqual("E:\\", drive.Port);
+            Assert.AreEqual("Raspberry Pico", drive.Name);
+            Assert.AreEqual(ConnectionStatus.Detected, drive.ConnectionStatus);
+            CollectionAssert.Contains(drive.FirmwareOptions.Select(o => o.MobiFlightType).ToList(), "MobiFlight RaspiPico");
+        }
+
+        [TestMethod]
         [DataRow(0x2341, "2341")]
         [DataRow(0x42, "0042")]
         [DataRow(0, null)]
@@ -3424,6 +3447,29 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public async Task RunInstallJobAsync_ShouldPublishTheInstall_WhenTheJobWaitedForTheBoardWithoutUploadingADeviceConfiguration()
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+            var module = new MobiFlightModule(new MobiFlightModuleInfo { Port = "E:\\", Board = CreateBoard("Raspberry Pico") });
+            var installFirmware = new FirmwareJobStep("InstallFirmware", () => Task.FromResult(true));
+            var waitForControllerConnect = new FirmwareJobStep("WaitForControllerConnect", () =>
+            {
+                // the board came back with its serial
+                module.Serial = "SN-NEW";
+                return Task.FromResult(true);
+            });
+
+            // Act
+            await _executionManager.RunInstallJobAsync("PORT-E:\\", module, [installFirmware, waitForControllerConnect]);
+
+            // Assert
+            var finished = GetPublishedMessages<FirmwareJobFinished>().Single();
+            Assert.AreEqual("SN-NEW", finished.ControllerSerial);
+            Assert.AreEqual("InstallFirmware", finished.Step);
+        }
+
+        [TestMethod]
         public async Task RunInstallJobAsync_ShouldNotPublishTheNewSerial_WhenTheJobFails()
         {
             // Arrange
@@ -3508,6 +3554,23 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        [DataRow(false, new[] { "RemoveFirmware", "ClearFirmwareInfo" }, DisplayName = "board that keeps its port")]
+        [DataRow(true, new[] { "RemoveFirmware" }, DisplayName = "board that is reset for flashing")]
+        public void CreateRemoveSteps_ShouldClearTheFirmwareInfoOnlyOnABoardThatKeepsItsPort(bool forceResetOnFirmwareUpdate, string[] expectedSteps)
+        {
+            // Arrange
+            var board = CreateInstallableBoard("MobiFlight Mega", "Arduino Mega 2560");
+            board.Connection = new Connection { ForceResetOnFirmwareUpdate = forceResetOnFirmwareUpdate };
+            var module = new MobiFlightModule(new MobiFlightModuleInfo { Port = "COM5", Board = board });
+
+            // Act
+            var steps = _executionManager.CreateRemoveSteps(module);
+
+            // Assert
+            CollectionAssert.AreEqual(expectedSteps, steps.Select(step => step.Name).ToArray());
+        }
+
+        [TestMethod]
         public async Task RemoveFirmwareAsync_ShouldNotStartAJob_WhenTheControllerIsUnknown()
         {
             // Arrange
@@ -3561,23 +3624,41 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
-        public void CreateInstallSteps_ShouldOnlyInstallTheFirmware_WhenTheUserBuildsTheirOwn()
+        public void CreateInstallSteps_ShouldNotUploadADeviceConfiguration_WhenTheUserBuildsTheirOwn()
         {
             // Act
             var steps = _executionManager.CreateInstallSteps(CreateModuleWithDeviceConfig(), null);
 
             // Assert
-            CollectionAssert.AreEqual(new[] { "InstallFirmware" }, steps.Select(step => step.Name).ToArray());
+            CollectionAssert.AreEqual(new[] { "InstallFirmware", "ReconnectController" }, steps.Select(step => step.Name).ToArray());
         }
 
         [TestMethod]
-        public void CreateInstallSteps_ShouldUploadTheDeviceConfigurationAfterTheFirmware_WhenTheUserChoseOne()
+        public void CreateInstallSteps_ShouldReconnectToTheBoardBeforeUploadingTheDeviceConfiguration_WhenItKeepsItsPort()
         {
             // Act
             var steps = _executionManager.CreateInstallSteps(CreateModuleWithDeviceConfig(), "prototyping-board.mega.mfmc");
 
             // Assert
-            CollectionAssert.AreEqual(new[] { "InstallFirmware", "UploadDeviceConfiguration" }, steps.Select(step => step.Name).ToArray());
+            CollectionAssert.AreEqual(new[] { "InstallFirmware", "ReconnectController", "UploadDeviceConfiguration" }, steps.Select(step => step.Name).ToArray());
+        }
+
+        [TestMethod]
+        [DataRow("E:\\", DisplayName = "board in bootloader mode")]
+        [DataRow("COM5", DisplayName = "board that is reset for flashing")]
+        public void CreateInstallSteps_ShouldWaitForTheBoardBeforeUploadingTheDeviceConfiguration_WhenItsPortGoesAwayWhileFlashing(string port)
+        {
+            // Arrange
+            var module = CreateModuleWithDeviceConfig();
+            var board = module.Board;
+            board.Connection = new Connection { ForceResetOnFirmwareUpdate = true, TimeoutForFirmwareUpdate = 15000 };
+            module = new MobiFlightModule(new MobiFlightModuleInfo { Port = port, Board = board });
+
+            // Act
+            var steps = _executionManager.CreateInstallSteps(module, "prototyping-board.mega.mfmc");
+
+            // Assert
+            CollectionAssert.AreEqual(new[] { "InstallFirmware", "WaitForControllerConnect", "UploadDeviceConfiguration" }, steps.Select(step => step.Name).ToArray());
         }
 
         [TestMethod]

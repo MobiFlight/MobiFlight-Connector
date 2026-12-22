@@ -63,8 +63,11 @@ export type FirmwareJob = {
 export type FirmwareJobStep =
   | "UpdateFirmware"
   | "InstallFirmware"
+  | "ReconnectController"
+  | "WaitForControllerConnect"
   | "UploadDeviceConfiguration"
   | "RemoveFirmware"
+  | "ClearFirmwareInfo"
 
 /** A firmware MobiFlight can install on a compatible microcontroller board */
 export type FirmwareOption = {

@@ -4,8 +4,8 @@ using System.Threading.Tasks;
 namespace MobiFlight
 {
     /// <summary>
-    /// The firmware job step that flashes the latest firmware of the module's board definition
-    /// and connects to the board again, like the classic controller settings do (issue #1694)
+    /// The firmware job steps that flash the latest firmware or the reset firmware of the module's board
+    /// definition (issue #1694). They only flash; the steps after them deal with the board that comes back.
     /// </summary>
     public static class FirmwareUpdateStep
     {
@@ -16,49 +16,46 @@ namespace MobiFlight
         /// <summary>
         /// Updates a MobiFlight board
         /// </summary>
-        public static FirmwareJobStep Create(MobiFlightModule module, MobiFlightCache cache)
+        public static FirmwareJobStep Create(MobiFlightModule module)
         {
-            return new FirmwareJobStep(Name, () => UpdateAsync(module, cache));
+            return new FirmwareJobStep(Name, () => UpdateAsync(module));
         }
 
         /// <summary>
         /// Installs the firmware on a compatible board. The classic controller settings flash it the same way as an update.
         /// </summary>
-        public static FirmwareJobStep CreateInstall(MobiFlightModule module, MobiFlightCache cache)
+        public static FirmwareJobStep CreateInstall(MobiFlightModule module)
         {
-            return new FirmwareJobStep(InstallName, () => UpdateAsync(module, cache));
+            return new FirmwareJobStep(InstallName, () => UpdateAsync(module));
         }
 
         /// <summary>
         /// Removes the MobiFlight firmware by flashing the reset firmware of the board definition,
         /// like "Reset board" in the classic controller settings
         /// </summary>
-        public static FirmwareJobStep CreateRemove(MobiFlightModule module, MobiFlightCache cache)
+        public static FirmwareJobStep CreateRemove(MobiFlightModule module)
         {
-            return new FirmwareJobStep(RemoveName, () => RemoveAsync(module, cache));
+            return new FirmwareJobStep(RemoveName, () => RemoveAsync(module));
         }
 
-        private static async Task<bool> RemoveAsync(MobiFlightModule module, MobiFlightCache cache)
+        private static Task<bool> RemoveAsync(MobiFlightModule module)
         {
-            if (!await FlashAsync(module, () => MobiFlightFirmwareUpdater.Reset(module))) return false;
-
-            // The board has no MobiFlight firmware anymore, so it can't be asked for its info.
-            // Without the old version and serial it becomes a compatible microcontroller board again.
-            var boardDefinitions = BoardDefinitions.GetBoardsByHardwareId(module.HardwareId);
-            if (boardDefinitions.Count > 0) module.Board = boardDefinitions[0];
-            module.Version = null;
-            module.Serial = null;
-            module.Name = module.Board.Info.FriendlyName;
-
-            cache.RefreshModule(module);
-            return true;
+            return FlashAsync(module, () => MobiFlightFirmwareUpdater.Reset(module));
         }
 
-        private static async Task<bool> UpdateAsync(MobiFlightModule module, MobiFlightCache cache)
+        /// <summary>
+        /// Whether the board's port goes away while it is flashed. A board that is reset for flashing,
+        /// e.g. a Pro Micro or a Pico, flashes in its bootloader and comes back on a port after it.
+        /// A board in bootloader mode has the same board definition, so it goes the same way.
+        /// </summary>
+        public static bool PortGoesAwayWhileFlashing(MobiFlightModule module)
         {
-            if (!await FlashAsync(module, () => MobiFlightFirmwareUpdater.Update(module))) return false;
+            return module.Board.Connection?.ForceResetOnFirmwareUpdate ?? false;
+        }
 
-            return Reconnect(module, cache);
+        private static Task<bool> UpdateAsync(MobiFlightModule module)
+        {
+            return FlashAsync(module, () => MobiFlightFirmwareUpdater.Update(module));
         }
 
         private static async Task<bool> FlashAsync(MobiFlightModule module, Func<bool> flash)
@@ -72,28 +69,6 @@ namespace MobiFlight
                 return false;
             }
             return await flashing;
-        }
-
-        private static bool Reconnect(MobiFlightModule module, MobiFlightCache cache)
-        {
-            if (module.Connect() != ConnectResult.Connected)
-            {
-                Log.Instance.log($"{module.Name} ({module.Port}) did not respond after the firmware update.", LogSeverity.Error);
-                return false;
-            }
-
-            var info = module.GetInfo() as MobiFlightModuleInfo;
-            module.LoadConfig();
-
-            // Issue 611: a flash that failed leaves a board without MobiFlight firmware, so without a serial
-            if (string.IsNullOrEmpty(info?.Serial))
-            {
-                Log.Instance.log($"{module.Name} ({module.Port}) has no MobiFlight firmware after the update.", LogSeverity.Error);
-                return false;
-            }
-
-            cache.RefreshModule(module);
-            return true;
         }
     }
 }

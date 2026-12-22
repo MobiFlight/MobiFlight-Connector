@@ -440,7 +440,7 @@ namespace MobiFlight
                 return;
             }
 
-            await RunUpdateJobAsync(serial, [FirmwareUpdateStep.Create(module, mobiFlightCache)]);
+            await RunUpdateJobAsync(serial, CreateFlashSteps(module, FirmwareUpdateStep.Create(module)));
         }
 
         /// <summary>
@@ -470,7 +470,7 @@ namespace MobiFlight
             }
 
             // the USB id of the microcontroller board and the MobiFlight type together find the board definition
-            var boardDefinition = GetInstallableBoards(BoardDefinitions.GetBoardsByHardwareId(moduleInfo.HardwareId))
+            var boardDefinition = GetInstallableBoards(BoardDefinitions.GetBoardsByHardwareIdOrUsbVolumeLabel(moduleInfo.HardwareId))
                 .Find(b => b.Info.MobiFlightType == mobiFlightType);
             if (boardDefinition is null)
             {
@@ -496,14 +496,29 @@ namespace MobiFlight
         /// <returns>The steps, or null if the board definition doesn't list the device configuration</returns>
         internal List<FirmwareJobStep> CreateInstallSteps(MobiFlightModule module, string deviceConfig)
         {
-            List<FirmwareJobStep> steps = [FirmwareUpdateStep.CreateInstall(module, mobiFlightCache)];
-            if (string.IsNullOrEmpty(deviceConfig)) return steps;
+            string file = null;
+            if (!string.IsNullOrEmpty(deviceConfig))
+            {
+                file = module.Board.GetDeviceConfigFilePath(deviceConfig);
+                if (file is null) return null;
+            }
 
-            var file = module.Board.GetDeviceConfigFilePath(deviceConfig);
-            if (file is null) return null;
-
-            steps.Add(DeviceConfigurationUploadStep.Create(module, mobiFlightCache, file));
+            var steps = CreateFlashSteps(module, FirmwareUpdateStep.CreateInstall(module));
+            if (file is not null) steps.Add(DeviceConfigurationUploadStep.Create(module, mobiFlightCache, file));
             return steps;
+        }
+
+        /// <summary>
+        /// The step that flashes the board, followed by the step that connects to it again: a board that keeps
+        /// its port gets reconnected, and the job waits for a board whose port goes away while it is flashed
+        /// </summary>
+        internal List<FirmwareJobStep> CreateFlashSteps(MobiFlightModule module, FirmwareJobStep flashStep)
+        {
+            var stepAfterFlashing = FirmwareUpdateStep.PortGoesAwayWhileFlashing(module)
+                ? WaitForControllerConnectStep.Create(module, mobiFlightCache)
+                : ReconnectControllerStep.Create(module, mobiFlightCache);
+
+            return [flashStep, stepAfterFlashing];
         }
 
         /// <summary>
@@ -519,7 +534,19 @@ namespace MobiFlight
                 return;
             }
 
-            await RunRemoveJobAsync(serial, module.Port, [FirmwareUpdateStep.CreateRemove(module, mobiFlightCache)]);
+            await RunRemoveJobAsync(serial, module.Port, CreateRemoveSteps(module));
+        }
+
+        /// <summary>
+        /// The step that flashes the reset firmware. A board that keeps its port is then turned back into
+        /// a compatible board; the regular detection adds a board whose port goes away while it is flashed.
+        /// </summary>
+        internal List<FirmwareJobStep> CreateRemoveSteps(MobiFlightModule module)
+        {
+            var removeStep = FirmwareUpdateStep.CreateRemove(module);
+            if (FirmwareUpdateStep.PortGoesAwayWhileFlashing(module)) return [removeStep];
+
+            return [removeStep, ClearFirmwareInfoStep.Create(module, mobiFlightCache)];
         }
 
         /// <summary>
@@ -547,9 +574,11 @@ namespace MobiFlight
         internal async Task RunInstallJobAsync(string serial, MobiFlightModule module, IReadOnlyList<FirmwareJobStep> steps)
         {
             // the firmware gives the board its serial, and the steps after it run for that serial;
-            // the last step tells the frontend whether a device configuration was uploaded
+            // the step tells the frontend whether a device configuration was uploaded
+            var uploadedDeviceConfig = steps.Any(step => step.Name == DeviceConfigurationUploadStep.Name);
+            var finishedStep = uploadedDeviceConfig ? DeviceConfigurationUploadStep.Name : FirmwareUpdateStep.InstallName;
             await FirmwareJobs.RunAsync(serial, steps, () => module.Serial, onSucceeded: () =>
-                MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = module.Serial, Step = steps[^1].Name }));
+                MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = module.Serial, Step = finishedStep }));
         }
 
         /// <summary>
@@ -601,17 +630,22 @@ namespace MobiFlight
                 .ToList();
         }
 
-        // Like the classic controller settings: flashing resets the board and its port, which the port scan and auto connect must not pick up
+        /// <summary>
+        /// Whether a firmware job runs. The detection of boards keeps running, so that a board whose port goes
+        /// away while it is flashed is found again; the messages about new boards wait until the jobs are done.
+        /// </summary>
+        public bool FirmwareJobsRunning { get; private set; }
+
+        // Like the classic controller settings, auto connect pauses while flashing
         private void OnFirmwareJobsRunningChanged(bool running)
         {
+            FirmwareJobsRunning = running;
             if (running)
             {
                 AutoConnectStop();
-                mobiFlightCache.PauseModuleScan();
                 return;
             }
 
-            mobiFlightCache.ResumeModuleScan();
             AutoConnectStart();
         }
 
@@ -666,13 +700,12 @@ namespace MobiFlight
         /// Creates the controller list entries for compatible boards without MobiFlight firmware, for ignored ports and for busy ports.
         /// They have no serial yet, so the port identifies them. An ignored port shows the name of the MobiFlight board
         /// that was disabled there, as long as the same kind of board is connected to it.
+        /// A board in bootloader mode, e.g. a new Raspberry Pi Pico, shows up as a USB drive; its drive is its port.
         /// </summary>
         internal static List<Controller> CreatePortControllers(IEnumerable<MobiFlightModuleInfo> detectedModules, IReadOnlyDictionary<string, ControllerSettingsEntry> knownControllers)
         {
             return detectedModules
-                .Where(m => !m.HasMfFirmware()
-                            // USB drives, e.g. a board in bootloader mode, have no COM port
-                            && (m.Port?.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ?? false))
+                .Where(m => !m.HasMfFirmware() && (IsSerialPort(m.Port) || IsBoardInBootloaderMode(m)))
                 .Select(m =>
                 {
                     var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(m.HardwareId);
@@ -687,10 +720,23 @@ namespace MobiFlight
                         Enabled = m.Type != MobiFlightModule.TYPE_IGNORED,
                         VendorId = vendorId,
                         ProductId = productId,
-                        FirmwareOptions = CreateFirmwareOptions(BoardDefinitions.GetBoardsByHardwareId(m.HardwareId))
+                        FirmwareOptions = CreateFirmwareOptions(BoardDefinitions.GetBoardsByHardwareIdOrUsbVolumeLabel(m.HardwareId))
                     };
                 })
                 .ToList();
+        }
+
+        private static bool IsSerialPort(string port)
+        {
+            return port?.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ?? false;
+        }
+
+        /// <summary>
+        /// A board in bootloader mode shows up as a USB drive that its board definition knows by the volume label
+        /// </summary>
+        private static bool IsBoardInBootloaderMode(MobiFlightModuleInfo module)
+        {
+            return !IsSerialPort(module.Port) && module.Board?.UsbDriveSettings is not null;
         }
 
         private static bool IsLastSeenBoard(IReadOnlyDictionary<string, ControllerSettingsEntry> knownControllers, MobiFlightModuleInfo detectedModule)

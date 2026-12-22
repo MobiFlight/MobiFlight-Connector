@@ -87,6 +87,14 @@
           "Failed": "No se pudo instalar el firmware.",
           "Succeeded": "Firmware instalado correctamente"
         },
+        "ReconnectController": {
+          "Running": "conectando con el controlador",
+          "Failed": "El controlador no respondió después de flashear."
+        },
+        "WaitForControllerConnect": {
+          "Running": "esperando a que el controlador se conecte",
+          "Failed": "El controlador no se volvió a conectar."
+        },
         "UploadDeviceConfiguration": {
           "Running": "cargando la configuración de dispositivos",
           "Failed": "No se pudo cargar la configuración de dispositivos.",
@@ -96,6 +104,10 @@
           "Running": "eliminando el firmware",
           "Failed": "No se pudo eliminar el firmware.",
           "Succeeded": "Firmware eliminado correctamente"
+        },
+        "ClearFirmwareInfo": {
+          "Running": "finalizando la eliminación",
+          "Failed": "No se pudo eliminar el firmware."
         }
       }
     },

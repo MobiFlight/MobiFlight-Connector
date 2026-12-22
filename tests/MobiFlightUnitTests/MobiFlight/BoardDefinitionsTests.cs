@@ -20,5 +20,32 @@ namespace MobiFlightUnitTests.MobiFlight
             var board = BoardDefinitions.GetBoardByMobiFlightType(mobiFlightType);
             Assert.AreEqual(boardPicturePath, board.Info.BoardPicturePath);
         }
+
+        [TestMethod]
+        public void GetBoardsByHardwareIdOrUsbVolumeLabel_ShouldFindTheBoardsOfAUsbDrive_WhenTheBoardIsInBootloaderMode()
+        {
+            // Arrange
+            BoardDefinitions.LoadDefinitions();
+
+            // Act
+            var boards = BoardDefinitions.GetBoardsByHardwareIdOrUsbVolumeLabel("RPI-RP2");
+
+            // Assert
+            CollectionAssert.Contains(boards.ConvertAll(b => b.Info.MobiFlightType), "MobiFlight RaspiPico");
+            Assert.IsTrue(boards.TrueForAll(b => b.UsbDriveSettings?.VolumeLabel == "RPI-RP2"));
+        }
+
+        [TestMethod]
+        public void GetBoardsByHardwareIdOrUsbVolumeLabel_ShouldFindTheBoardsByTheirUsbId_WhenTheBoardIsAtASerialPort()
+        {
+            // Arrange
+            BoardDefinitions.LoadDefinitions();
+
+            // Act
+            var boards = BoardDefinitions.GetBoardsByHardwareIdOrUsbVolumeLabel("VID_2341&PID_0042");
+
+            // Assert
+            CollectionAssert.Contains(boards.ConvertAll(b => b.Info.MobiFlightType), "MobiFlight Mega");
+        }
     }
 }

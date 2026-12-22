@@ -70,6 +70,19 @@ namespace MobiFlight
         }
 
         /// <summary>
+        /// Finds the board definitions of a detected microcontroller board without MobiFlight firmware.
+        /// A board in bootloader mode, e.g. a new Raspberry Pi Pico, shows up as a USB drive,
+        /// and its hardware id is the volume label of that drive.
+        /// </summary>
+        /// <param name="hardwareId">The USB VID/PID of the board, or the volume label of its USB drive</param>
+        /// <returns>All matching board definitions, or an empty list if none found.</returns>
+        public static List<Board> GetBoardsByHardwareIdOrUsbVolumeLabel(String hardwareId)
+        {
+            var boardsByHardwareId = GetBoardsByHardwareId(hardwareId);
+            return boardsByHardwareId.Count > 0 ? boardsByHardwareId : GetBoardsByUsbVolumeLabel(hardwareId);
+        }
+
+        /// <summary>
         /// Finds a board definition by matching against the manufacturer's name for the board.
         /// </summary>
         /// <param name="friendlyName">The name to search for</param>
