@@ -178,13 +178,21 @@ const DeviceConfigurationEditor = () => {
                 placeholder={filterPlaceholder}
                 aria-label={filterPlaceholder}
                 value={filterText}
+                disabled={devices.length === 0}
                 onChange={(e) => setFilterText(e.target.value)}
               />
             </div>
             {devices.length === 0 ? (
-              <p className="text-muted-foreground">
-                {t("ControllerManagement.Devices.Empty")}
-              </p>
+              <Card>
+                <CardContent className="flex flex-col items-center gap-2 p-8 text-center">
+                  <h3 className="text-lg font-semibold">
+                    {t("ControllerManagement.DeviceConfiguration.Empty.Title")}
+                  </h3>
+                  <p className="text-muted-foreground max-w-md text-sm">
+                    {t("ControllerManagement.DeviceConfiguration.Empty.Hint")}
+                  </p>
+                </CardContent>
+              </Card>
             ) : filteredDevices?.length === 0 ? (
               <p className="text-muted-foreground">
                 {t("ControllerManagement.DeviceConfiguration.NoMatch")}

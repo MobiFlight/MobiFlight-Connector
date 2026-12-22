@@ -1756,6 +1756,8 @@ test.describe("Controller Management", () => {
       .getByRole("list", { name: "Devices" })
       .getByRole("listitem")
     const filter = page.getByRole("textbox", { name: "Filter by name or pin" })
+    const emptyHint =
+      "Add the buttons, encoders, displays and other devices you wired to your board."
 
     await test.step("Offer the device configuration only for MobiFlight controllers", async () => {
       await page.getByRole("link", { name: "Yoke" }).click()
@@ -1812,8 +1814,10 @@ test.describe("Controller Management", () => {
       await editButton.click()
       await expect(page).toHaveURL(/\/controllers\/SN-RADIO\/edit$/)
       await expect(
-        page.getByText("This controller has no devices."),
+        page.getByRole("heading", { name: "No devices yet" }),
       ).toBeVisible()
+      await expect(page.getByText(emptyHint)).toBeVisible()
+      await expect(filter).toBeDisabled()
     })
   })
 

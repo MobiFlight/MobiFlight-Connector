@@ -144,6 +144,10 @@
     "DeviceConfiguration": {
       "Title": "Gerätekonfiguration bearbeiten",
       "FilterPlaceholder": "Nach Name oder Pin filtern",
+      "Empty": {
+        "Title": "Noch keine Geräte",
+        "Hint": "Füge die Taster, Encoder, Displays und anderen Geräte hinzu, die du an dein Board angeschlossen hast."
+      },
       "NoMatch": "Keine Geräte entsprechen deinem Filter.",
       "FirmwareOutdated": "Firmware {{version}} ist veraltet. Aktualisiere sie, um Änderungen vorzunehmen."
     }

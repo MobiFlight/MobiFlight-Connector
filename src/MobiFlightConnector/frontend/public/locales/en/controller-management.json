@@ -144,6 +144,10 @@
     "DeviceConfiguration": {
       "Title": "Edit device configuration",
       "FilterPlaceholder": "Filter by name or pin",
+      "Empty": {
+        "Title": "No devices yet",
+        "Hint": "Add the buttons, encoders, displays and other devices you wired to your board."
+      },
       "NoMatch": "No devices match your filter.",
       "FirmwareOutdated": "Firmware {{version}} is outdated. Update it to make changes."
     }
