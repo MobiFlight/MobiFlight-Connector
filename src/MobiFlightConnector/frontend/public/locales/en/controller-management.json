@@ -146,7 +146,7 @@
       "FilterPlaceholder": "Filter by name or pin",
       "Empty": {
         "Title": "No devices yet",
-        "Hint": "Add the buttons, encoders, displays and other devices you wired to your board."
+        "Hint": "Add your first device to get started."
       },
       "NoMatch": "No devices match your filter.",
       "FirmwareOutdated": "Firmware {{version}} is outdated. Update it to make changes."

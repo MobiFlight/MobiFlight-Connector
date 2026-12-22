@@ -146,7 +146,7 @@
       "FilterPlaceholder": "Filtrar por nombre o pin",
       "Empty": {
         "Title": "Aún no hay dispositivos",
-        "Hint": "Añade los botones, encoders, pantallas y otros dispositivos que has conectado a tu placa."
+        "Hint": "Añade tu primer dispositivo para empezar."
       },
       "NoMatch": "Ningún dispositivo coincide con tu filtro.",
       "FirmwareOutdated": "El firmware {{version}} está desactualizado. Actualízalo para hacer cambios."

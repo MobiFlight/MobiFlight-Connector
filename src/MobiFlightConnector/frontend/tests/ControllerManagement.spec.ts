@@ -1756,8 +1756,7 @@ test.describe("Controller Management", () => {
       .getByRole("list", { name: "Devices" })
       .getByRole("listitem")
     const filter = page.getByRole("textbox", { name: "Filter by name or pin" })
-    const emptyHint =
-      "Add the buttons, encoders, displays and other devices you wired to your board."
+    const emptyHint = "Add your first device to get started."
 
     await test.step("Offer the device configuration only for MobiFlight controllers", async () => {
       await page.getByRole("link", { name: "Yoke" }).click()
