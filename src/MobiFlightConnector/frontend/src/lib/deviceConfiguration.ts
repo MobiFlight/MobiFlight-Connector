@@ -69,3 +69,22 @@ export const createDevice = (
   if (!pin) return undefined
   return { Type: type, Name: getFreeName(type, devices), Pin: `${pin.Pin}` }
 }
+
+/** Same rules as MobiFlightModule.IsValidDeviceName: the firmware uses these characters as separators */
+export const MAX_DEVICE_NAME_LENGTH = 16
+export const RESERVED_NAME_CHARACTERS = [":", ".", ";", ",", "#", "/", "|"]
+
+/** Why the board can't use the name of the device; undefined if it can */
+export const getNameProblem = (
+  device: FirmwareDevice,
+  devices: FirmwareDevice[],
+): "Required" | "TooLong" | "ReservedCharacter" | "AlreadyUsed" | undefined => {
+  const name = device.Name
+  if (name.trim() === "") return "Required"
+  if (name.length > MAX_DEVICE_NAME_LENGTH) return "TooLong"
+  if (RESERVED_NAME_CHARACTERS.some((character) => name.includes(character)))
+    return "ReservedCharacter"
+  if (devices.some((other) => other !== device && other.Name === name))
+    return "AlreadyUsed"
+  return undefined
+}

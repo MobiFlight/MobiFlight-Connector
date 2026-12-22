@@ -171,6 +171,12 @@
       },
       "Form": {
         "Name": "Nombre",
+        "NameError": {
+          "Required": "Introduce un nombre.",
+          "TooLong": "El nombre puede tener hasta {{max}} caracteres.",
+          "ReservedCharacter": "Estos caracteres no están permitidos: {{characters}}",
+          "AlreadyUsed": "Otro dispositivo ya tiene este nombre."
+        },
         "Pin": "Pin"
       },
       "ReadOnly": {

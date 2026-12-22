@@ -1908,6 +1908,72 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Device names are checked before the changes are applied", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDeviceConfigurations()
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+    await page.getByRole("link", { name: "Edit device configuration" }).click()
+    const devices = page.getByRole("list", { name: "Devices" })
+    const name = page.getByLabel("Name", { exact: true })
+    const applyButton = page.getByRole("button", { name: "Apply changes" })
+
+    await test.step("Show no problem before the user applies the changes", async () => {
+      await name.fill("Battery: 1")
+      await expect(name).toHaveAttribute("aria-invalid", "false")
+    })
+
+    await test.step("Show the problem of another device", async () => {
+      await devices.getByRole("button", { name: "Heading knob" }).click()
+      await applyButton.click()
+      await expect(name).toHaveValue("Battery: 1")
+      await expect(name).toHaveAttribute("aria-invalid", "true")
+      await expect(name).toHaveAccessibleDescription(
+        "These characters are not allowed: : . ; , # / |",
+      )
+    })
+
+    await test.step("Update the problem while the user types", async () => {
+      await name.fill("")
+      await expect(name).toHaveAccessibleDescription("Please enter a name.")
+      await name.fill("12345678901234567")
+      await expect(name).toHaveAccessibleDescription(
+        "The name can have up to 16 characters.",
+      )
+      await name.fill("1234567890123456")
+      await expect(name).toHaveAttribute("aria-invalid", "false")
+    })
+
+    for (const character of [":", ".", ";", ",", "#", "/", "|"]) {
+      await test.step(`Don't allow ${character} in a name`, async () => {
+        await name.fill(`A${character}B`)
+        await expect(name).toHaveAttribute("aria-invalid", "true")
+      })
+    }
+
+    await test.step("Stay on the device that got a used name", async () => {
+      await name.fill("Battery master")
+      await devices.getByRole("button", { name: "Heading knob" }).click()
+      await name.fill("Battery master")
+      await applyButton.click()
+      await expect(devices.getByRole("listitem").nth(1)).toHaveAttribute(
+        "aria-current",
+        "true",
+      )
+      await expect(name).toHaveAccessibleDescription(
+        "Another device already has this name.",
+      )
+    })
+
+    await test.step("Show no problem after Discard", async () => {
+      await page.getByRole("button", { name: "Discard changes" }).click()
+      await name.fill("")
+      await expect(name).toHaveAttribute("aria-invalid", "false")
+    })
+  })
+
   test("Controller Management - Device form removes the selected device", async ({
     controllerManagementPage,
     page,

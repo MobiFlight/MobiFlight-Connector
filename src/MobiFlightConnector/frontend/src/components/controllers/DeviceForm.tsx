@@ -3,7 +3,12 @@ import DeviceIcon from "@/components/icons/DeviceIcon"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { getFreePins } from "@/lib/deviceConfiguration"
+import {
+  getFreePins,
+  getNameProblem,
+  MAX_DEVICE_NAME_LENGTH,
+  RESERVED_NAME_CHARACTERS,
+} from "@/lib/deviceConfiguration"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import { BoardPin, FirmwareDevice } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
@@ -18,6 +23,8 @@ type DeviceFormProps = {
   pins: BoardPin[]
   /** Why the settings can't be changed; undefined if they can */
   readOnlyReason?: string
+  /** Whether a problem with the name is shown, after the user tried to apply the changes */
+  showNameProblem: boolean
   onChange: (device: FirmwareDevice) => void
   onRemove: () => void
 }
@@ -28,6 +35,7 @@ const DeviceForm = ({
   devices,
   pins,
   readOnlyReason,
+  showNameProblem,
   onChange,
   onRemove,
 }: DeviceFormProps) => {
@@ -35,6 +43,9 @@ const DeviceForm = ({
   const { trigger } = useErrorFallbackTest()
   trigger("device-form")
 
+  const nameProblem = showNameProblem
+    ? getNameProblem(device, devices)
+    : undefined
   const otherDevices = devices.filter((other) => other !== device)
   const freePins = getFreePins(pins, otherDevices)
 
@@ -70,9 +81,23 @@ const DeviceForm = ({
         <Input
           id="device-name"
           value={device.Name}
+          className={nameProblem ? "border-red-500" : ""}
+          aria-invalid={!!nameProblem}
+          aria-describedby={nameProblem ? "device-name-error" : undefined}
           disabled={!!readOnlyReason}
           onChange={(e) => onChange({ ...device, Name: e.target.value })}
         />
+        {nameProblem && (
+          <p id="device-name-error" className="text-sm text-red-500">
+            {t(
+              `ControllerManagement.DeviceConfiguration.Form.NameError.${nameProblem}`,
+              {
+                max: MAX_DEVICE_NAME_LENGTH,
+                characters: RESERVED_NAME_CHARACTERS.join(" "),
+              },
+            )}
+          </p>
+        )}
       </div>
       {(device.Type === "Button" || device.Type === "Output") && (
         <div className="flex flex-col gap-2">

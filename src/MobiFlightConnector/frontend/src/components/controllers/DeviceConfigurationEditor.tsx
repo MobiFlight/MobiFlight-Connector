@@ -21,7 +21,11 @@ import {
   getDevicePins,
   updateFirmware,
 } from "@/lib/controller"
-import { AddableDeviceType, createDevice } from "@/lib/deviceConfiguration"
+import {
+  AddableDeviceType,
+  createDevice,
+  getNameProblem,
+} from "@/lib/deviceConfiguration"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import {
   SUCCEEDED_FIRMWARE_JOB_DURATION,
@@ -116,6 +120,7 @@ const DeviceConfigurationEditor = () => {
   // by position, because the name can change
   const [selectedIndex, setSelectedIndex] = useState(0)
   const selectedDevice = devices?.[selectedIndex]
+  const [showNameProblems, setShowNameProblems] = useState(false)
 
   const readOnlyReason = runningJob
     ? t("ControllerManagement.DeviceConfiguration.ReadOnly.FirmwareJob")
@@ -151,6 +156,17 @@ const DeviceConfigurationEditor = () => {
   const discardChanges = () => {
     setDraft(undefined)
     setSelectedIndex(0)
+    setShowNameProblems(false)
+  }
+
+  const applyChanges = () => {
+    if (!devices || !selectedDevice) return
+    // stays on the selected device if its name has a problem, otherwise shows the first one that has
+    const invalidDevice = [selectedDevice, ...devices].find((device) =>
+      getNameProblem(device, devices),
+    )
+    setShowNameProblems(!!invalidDevice)
+    if (invalidDevice) setSelectedIndex(devices.indexOf(invalidDevice))
   }
 
   const filteredDevices = devices
@@ -328,6 +344,7 @@ const DeviceConfigurationEditor = () => {
                         devices={devices}
                         pins={controller?.Pins ?? []}
                         readOnlyReason={readOnlyReason}
+                        showNameProblem={showNameProblems}
                         onChange={updateSelectedDevice}
                         onRemove={removeSelectedDevice}
                       />
@@ -341,7 +358,9 @@ const DeviceConfigurationEditor = () => {
                 <Button variant="outline" onClick={discardChanges}>
                   {t("Dialog.General.DiscardChanges")}
                 </Button>
-                <Button>{t("Dialog.General.ApplyChanges")}</Button>
+                <Button onClick={applyChanges}>
+                  {t("Dialog.General.ApplyChanges")}
+                </Button>
               </div>
             )}
           </>
