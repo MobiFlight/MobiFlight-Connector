@@ -142,7 +142,9 @@
       "Install": "Install"
     },
     "DeviceConfiguration": {
-      "Title": "Edit device configuration"
+      "Title": "Edit device configuration",
+      "FilterPlaceholder": "Filter by name or pin",
+      "NoMatch": "No devices match your filter."
     }
   }
 }

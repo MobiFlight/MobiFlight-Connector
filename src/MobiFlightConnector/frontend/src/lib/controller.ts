@@ -1,7 +1,11 @@
 import { ControllerType } from "@/types/config"
 import messageExchange from "@/lib/messageExchange"
 import { CommandControllerAction, CommandMainMenu } from "@/types/commands"
-import { ConnectionStatus, Controller } from "@/types/controller"
+import {
+  ConnectionStatus,
+  Controller,
+  FirmwareDevice,
+} from "@/types/controller"
 
 /**
  * Derives the controller type from its serial.
@@ -127,3 +131,52 @@ export const getShiftRegisterPins = (pinCount: number) =>
     { length: pinCount },
     (_, index) => `${SHIFT_REGISTER_PIN_PREFIX} ${index}`,
   )
+
+// The LED module model whose chip select pin is used; TM1637 modules have none
+const LED_MODULE_MODEL_MAX72XX = "0"
+// The auto zero pin of a stepper without auto zero
+const STEPPER_NO_AUTO_ZERO_PIN = "0"
+
+/**
+ * The pins a device of the device configuration uses, in the order of its fields. Same rules as the classic
+ * controller settings. An LCD display uses the I2C pins of the board, which aren't part of the device.
+ */
+export const getDevicePins = (device: FirmwareDevice): string[] => {
+  switch (device.Type) {
+    case "Button":
+    case "AnalogInput":
+    case "Output":
+      return [device.Pin]
+    case "Encoder":
+      return [device.PinLeft, device.PinRight]
+    case "InputShiftRegister":
+    case "ShiftRegister":
+      return [device.LatchPin, device.ClockPin, device.DataPin]
+    case "InputMultiplexer":
+      return [device.DataPin, ...device.Selector.PinSx]
+    case "LedModule":
+      return device.ModelType === LED_MODULE_MODEL_MAX72XX &&
+        device.ClsPin !== ""
+        ? [device.DinPin, device.ClsPin, device.ClkPin]
+        : [device.DinPin, device.ClkPin]
+    case "Stepper": {
+      // in driver mode, pins 3 and 4 repeat pins 1 and 2
+      const pins = [
+        ...new Set([device.Pin1, device.Pin2, device.Pin3, device.Pin4]),
+      ]
+      return device.BtnPin === STEPPER_NO_AUTO_ZERO_PIN
+        ? pins
+        : [...pins, device.BtnPin]
+    }
+    case "Servo":
+      return [device.DataPin]
+    case "CustomDevice":
+      return device.ConfiguredPins.filter((pin) => pin !== "")
+    case "LcdDisplay":
+      return []
+  }
+}
+
+/** The I2C address of an LCD display as it is usually written, e.g. "0x27" */
+export const formatI2CAddress = (address: number) =>
+  `0x${address.toString(16).toUpperCase().padStart(2, "0")}`

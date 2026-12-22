@@ -1,17 +1,35 @@
+import DeviceIcon from "@/components/icons/DeviceIcon"
 import { Button } from "@/components/ui/button"
 import {
   Card,
+  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { formatI2CAddress, getDevicePins } from "@/lib/controller"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import { useControllerStore } from "@/stores/controllerStore"
+import { FirmwareDevice } from "@/types/controller"
+import { DeviceElementType } from "@/types/deviceElements"
 import { IconChevronLeft } from "@tabler/icons-react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router"
 
-/** Edits the device configuration of the controller in the route. For now only the place the install leads to (issue #1694). */
+/** Matches part of the name, or one of the pins exactly, so "2" doesn't find pin 22 */
+const matchesFilter = (device: FirmwareDevice, filterText: string) => {
+  const text = filterText.trim().toLowerCase()
+  return (
+    text === "" ||
+    device.Name.toLowerCase().includes(text) ||
+    getDevicePins(device).includes(text)
+  )
+}
+
+/** Shows the device configuration of the controller in the route */
 const DeviceConfigurationEditor = () => {
   const { t } = useTranslation("controller-management")
   const { trigger } = useErrorFallbackTest()
@@ -21,10 +39,20 @@ const DeviceConfigurationEditor = () => {
   const controller = useControllerStore((state) =>
     state.allControllers.find((c) => c.Serial === serial),
   )
+  const [filterText, setFilterText] = useState("")
+
+  const devices = controller?.DeviceConfiguration?.Items
+  const filteredDevices = devices?.filter((device) =>
+    matchesFilter(device, filterText),
+  )
+  const filterPlaceholder = t(
+    "ControllerManagement.DeviceConfiguration.FilterPlaceholder",
+  )
+  const listLabel = t("ControllerManagement.Details.Devices")
 
   return (
     <Card
-      className="flex grow flex-col border-none shadow-none"
+      className="flex min-h-0 grow flex-col border-none shadow-none"
       data-testid="device-configuration-editor"
     >
       <CardHeader>
@@ -45,6 +73,68 @@ const DeviceConfigurationEditor = () => {
           </div>
         </div>
       </CardHeader>
+      <CardContent className="flex min-h-0 grow flex-col gap-2">
+        {!devices ? (
+          <p className="text-muted-foreground">
+            {t("ControllerManagement.Devices.Disconnected")}
+          </p>
+        ) : (
+          <>
+            <div className="flex flex-row flex-wrap items-center gap-2 pb-2">
+              <Input
+                className="h-8 w-48 md:w-64"
+                placeholder={filterPlaceholder}
+                aria-label={filterPlaceholder}
+                value={filterText}
+                onChange={(e) => setFilterText(e.target.value)}
+              />
+            </div>
+            {devices.length === 0 ? (
+              <p className="text-muted-foreground">
+                {t("ControllerManagement.Devices.Empty")}
+              </p>
+            ) : filteredDevices?.length === 0 ? (
+              <p className="text-muted-foreground">
+                {t("ControllerManagement.DeviceConfiguration.NoMatch")}
+              </p>
+            ) : (
+              <ScrollArea className="min-h-0 grow">
+                <ul
+                  aria-label={listLabel}
+                  className="border-border divide-border flex flex-col divide-y rounded-md border"
+                >
+                  {filteredDevices?.map((device) => (
+                    <li
+                      key={`${device.Type}-${device.Name}`}
+                      className="flex flex-row items-center gap-3 px-3 py-2"
+                    >
+                      <DeviceIcon
+                        variant={device.Type as DeviceElementType}
+                        className="h-5 w-5 shrink-0"
+                      />
+                      <div className="flex min-w-0 grow flex-col">
+                        <span className="truncate font-medium">
+                          {device.Name}
+                        </span>
+                        <span className="text-muted-foreground text-xs">
+                          {t(`Types.${device.Type}`, {
+                            defaultValue: device.Type,
+                          })}
+                        </span>
+                      </div>
+                      <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                        {device.Type === "LcdDisplay"
+                          ? formatI2CAddress(device.Address)
+                          : getDevicePins(device).join(" · ")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </ScrollArea>
+            )}
+          </>
+        )}
+      </CardContent>
     </Card>
   )
 }

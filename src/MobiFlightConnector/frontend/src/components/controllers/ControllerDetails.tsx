@@ -212,6 +212,7 @@ const ControllerDetails = () => {
   const failedJob = job?.Failed ? job : undefined
   const succeededStep = succeededFirmwareJobs[controller.Serial]
   const installRoute = `/controllers/${encodeURIComponent(controller.Serial)}/install`
+  const editRoute = `/controllers/${encodeURIComponent(controller.Serial)}/edit`
   const metaInfo: { label: string; value: ReactNode }[] = [
     {
       label: t("ControllerManagement.Details.Type"),
@@ -465,12 +466,21 @@ const ControllerDetails = () => {
                 className="flex flex-col gap-4"
                 aria-labelledby="controller-devices-heading"
               >
-                <h3
-                  id="controller-devices-heading"
-                  className="text-xl font-semibold"
-                >
-                  {t("ControllerManagement.Details.Devices")}
-                </h3>
+                <div className="flex flex-row flex-wrap items-center justify-between gap-2">
+                  <h3
+                    id="controller-devices-heading"
+                    className="text-xl font-semibold"
+                  >
+                    {t("ControllerManagement.Details.Devices")}
+                  </h3>
+                  {controller.DeviceConfiguration && (
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to={editRoute}>
+                        {t("ControllerManagement.DeviceConfiguration.Title")}
+                      </Link>
+                    </Button>
+                  )}
+                </div>
                 {connectionStatus === "Disconnected" ? (
                   <p className="text-muted-foreground">
                     {t("ControllerManagement.Devices.Disconnected")}

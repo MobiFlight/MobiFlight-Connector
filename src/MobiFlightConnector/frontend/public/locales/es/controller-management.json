@@ -142,7 +142,9 @@
       "Install": "Instalar"
     },
     "DeviceConfiguration": {
-      "Title": "Editar configuración de dispositivos"
+      "Title": "Editar configuración de dispositivos",
+      "FilterPlaceholder": "Filtrar por nombre o pin",
+      "NoMatch": "Ningún dispositivo coincide con tu filtro."
     }
   }
 }

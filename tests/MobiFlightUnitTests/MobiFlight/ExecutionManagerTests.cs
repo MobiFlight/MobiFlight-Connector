@@ -3145,6 +3145,33 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public void PublishConnectedDevices_ShouldShowTheDeviceConfigurationWithoutMultiplexerDriver_WhenAMobiFlightBoardIsConnected()
+        {
+            // Arrange
+            var json = "{}";
+            _executionManager.ControllerSettings = new ControllerSettingsStore(() => json, updated => json = updated);
+
+            var board = new Mock<MobiFlightModule>("COM7", new Board { Info = new Info { FriendlyName = "Arduino Mega 2560" } }) { CallBase = true };
+            board.Setup(m => m.Name).Returns("Overhead Panel");
+            board.Setup(m => m.Serial).Returns("SN-1");
+            var config = new Firmware.Config("1.22.Battery master:14.30.40.41.42.43.2.Switches:");
+            typeof(MobiFlightModule).GetField("_config", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(board.Object, config);
+            UseMobiFlightCache([board.Object]);
+
+            // Act
+            _executionManager.PublishConnectedDevices();
+
+            // Assert
+            var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
+            var items = controllers.Single(c => c.Serial == "SN-1").DeviceConfiguration.Items;
+            CollectionAssert.AreEqual(new[] { "Battery master", "Switches" }, items.Select(item => item.Name).ToArray());
+            var multiplexer = (Firmware.InputMultiplexer)items[1];
+            CollectionAssert.AreEqual(new[] { "40", "41", "42", "43" }, multiplexer.Selector.PinSx);
+            Assert.IsTrue(config.Items.Any(item => item.Type == DeviceType.MultiplexerDriver));
+        }
+
+        [TestMethod]
         public void PublishConnectedDevices_ShouldListNoDisconnectedControllers_WhenNoneWereSeenBefore()
         {
             // Arrange

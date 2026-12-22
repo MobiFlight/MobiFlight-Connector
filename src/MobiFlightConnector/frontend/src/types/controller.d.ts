@@ -35,8 +35,75 @@ export type Controller = {
   FirmwareJob?: FirmwareJob
   /** For compatible boards: the firmware MobiFlight can install */
   FirmwareOptions?: FirmwareOption[]
+  /** For MobiFlight controllers: the devices as the firmware stores them, with their pins */
+  DeviceConfiguration?: DeviceConfiguration
   Devices: DeviceReference[]
 }
+
+/** The device configuration of a MobiFlight controller; pins are pin numbers as text, e.g. "22" */
+export type DeviceConfiguration = {
+  ModuleType: string
+  ModuleName: string
+  Items: FirmwareDevice[]
+}
+
+/** A device as the firmware stores it, with the field names of the backend */
+export type FirmwareDevice = { Name: string } & (
+  | { Type: "Button"; Pin: string }
+  | { Type: "Encoder"; PinLeft: string; PinRight: string; EncoderType: string }
+  | { Type: "AnalogInput"; Pin: string; Sensitivity: string }
+  | {
+      Type: "InputShiftRegister"
+      LatchPin: string
+      ClockPin: string
+      DataPin: string
+      NumModules: string
+    }
+  | {
+      Type: "InputMultiplexer"
+      DataPin: string
+      NumBytes: string
+      /** The 4 select pins all multiplexers of the controller share */
+      Selector: { PinSx: string[] }
+    }
+  | { Type: "Output"; Pin: string }
+  | {
+      Type: "LedModule"
+      ModelType: string
+      DinPin: string
+      ClsPin: string
+      ClkPin: string
+      Brightness: number
+      NumModules: string
+    }
+  | {
+      Type: "Stepper"
+      Pin1: string
+      Pin2: string
+      Pin3: string
+      Pin4: string
+      BtnPin: string
+      Mode: number
+      Backlash: number
+      Deactivate: boolean
+      Profile: number
+    }
+  | { Type: "Servo"; DataPin: string }
+  | { Type: "LcdDisplay"; Address: number; Cols: number; Lines: number }
+  | {
+      Type: "ShiftRegister"
+      LatchPin: string
+      ClockPin: string
+      DataPin: string
+      NumModules: string
+    }
+  | {
+      Type: "CustomDevice"
+      CustomType: string
+      ConfiguredPins: string[]
+      Config: string
+    }
+)
 
 /** The firmware of a MobiFlight controller */
 export type ControllerFirmware = {

@@ -366,6 +366,7 @@ namespace MobiFlight
                     Devices = controller.GetControllerDevices()
                                         .ToList(),
                     Firmware = CreateFirmware(controller.ToMobiFlightModuleInfo()),
+                    DeviceConfiguration = CreateDeviceConfiguration(controller.Config),
                     VendorId = vendorId,
                     ProductId = productId
                 });
@@ -651,6 +652,24 @@ namespace MobiFlight
             }
 
             AutoConnectStart();
+        }
+
+        /// <summary>
+        /// The device configuration of a MobiFlight board for the controller list. The multiplexer driver isn't a
+        /// device of its own, the multiplexer devices carry its pins, so it is left out.
+        /// </summary>
+        internal static Firmware.Config CreateDeviceConfiguration(Firmware.Config config)
+        {
+            if (config == null) return null;
+
+            var deviceConfiguration = new Firmware.Config
+            {
+                ModuleType = config.ModuleType,
+                ModuleName = config.ModuleName,
+                PowerSavingTime = config.PowerSavingTime
+            };
+            deviceConfiguration.Items.AddRange(config.Items.Where(device => device.Type != DeviceType.MultiplexerDriver));
+            return deviceConfiguration;
         }
 
         /// <summary>

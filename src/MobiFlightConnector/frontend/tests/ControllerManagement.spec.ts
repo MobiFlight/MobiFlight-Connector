@@ -1697,6 +1697,80 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Device configuration lists the devices with their pins", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDeviceConfigurations()
+    const editButton = page.getByRole("link", {
+      name: "Edit device configuration",
+    })
+    const devices = page
+      .getByRole("list", { name: "Devices" })
+      .getByRole("listitem")
+    const filter = page.getByRole("textbox", { name: "Filter by name or pin" })
+
+    await test.step("Offer the device configuration only for MobiFlight controllers", async () => {
+      await page.getByRole("link", { name: "Yoke" }).click()
+      await expect(page.getByRole("heading", { name: "Yoke" })).toBeVisible()
+      await expect(editButton).toHaveCount(0)
+
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await editButton.click()
+      await expect(page).toHaveURL(/\/controllers\/SN-OVERHEAD\/edit$/)
+      await expect(
+        page.getByRole("heading", { name: "Edit device configuration" }),
+      ).toBeVisible()
+    })
+
+    await test.step("Show every device with its type and pins in the order of the configuration", async () => {
+      await expect(devices).toHaveText([
+        /Battery master.*Button.*22/,
+        /Heading knob.*Encoder.*31 · 30/,
+        /Gear down LED.*Output.*8/,
+        /Altimeter display.*LCD Display.*0x27/,
+        // a stepper in driver mode repeats pins 1 and 2 as pins 3 and 4
+        /Flaps gauge.*Stepper.*2 · 3$/,
+        /Switches.*Input Multiplexer.*44 · 45 · 46 · 47 · 48/,
+      ])
+    })
+
+    await test.step("Filter by part of the name", async () => {
+      await filter.fill("KNOB")
+      await expect(devices).toHaveText([/Heading knob/])
+    })
+
+    await test.step("Filter by a pin without matching longer pin numbers", async () => {
+      await filter.fill("3")
+      await expect(devices).toHaveText([/Flaps gauge/])
+      await filter.fill("30")
+      await expect(devices).toHaveText([/Heading knob/])
+    })
+
+    await test.step("Show a hint when nothing matches", async () => {
+      await filter.fill("does not exist")
+      await expect(devices).toHaveCount(0)
+      await expect(
+        page.getByText("No devices match your filter."),
+      ).toBeVisible()
+    })
+
+    await test.step("Return to the details with the back arrow", async () => {
+      await page.getByRole("button", { name: "Go back" }).click()
+      await expect(page).toHaveURL(/\/controllers\/SN-OVERHEAD$/)
+    })
+
+    await test.step("Show a hint for a controller without devices", async () => {
+      await page.getByRole("link", { name: "Radio Panel" }).click()
+      await editButton.click()
+      await expect(page).toHaveURL(/\/controllers\/SN-RADIO\/edit$/)
+      await expect(
+        page.getByText("This controller has no devices."),
+      ).toBeVisible()
+    })
+  })
+
   test("Controller Management - Details remove the firmware after confirming", async ({
     controllerManagementPage,
     page,

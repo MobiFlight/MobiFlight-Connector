@@ -77,6 +77,14 @@ namespace MobiFlight.Base
         public List<FirmwareOption> FirmwareOptions { get; set; }
 
         /// <summary>
+        /// The devices of a MobiFlight controller as its firmware stores them, with their pins.
+        /// Only set for the controller list, never persisted.
+        /// </summary>
+        [JsonIgnoreWhenPersistedToFile]
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public Firmware.Config DeviceConfiguration { get; set; }
+
+        /// <summary>
         /// The USB vendor id as hex, e.g. "2341". Only set for the controller list, never persisted.
         /// </summary>
         [JsonIgnoreWhenPersistedToFile]

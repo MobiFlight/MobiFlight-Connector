@@ -161,6 +161,89 @@ export class ControllerManagementPage {
   }
 
   /**
+   * Publishes a MobiFlight controller with its device configuration, one without devices,
+   * and a HID controller
+   */
+  async initWithDeviceConfigurations() {
+    const controllers: Partial<Controller>[] = [
+      {
+        Name: "Overhead Panel",
+        Serial: "SN-OVERHEAD",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        Devices: [
+          { Name: "Battery master", Label: "Battery master", Type: "Button" },
+        ],
+        DeviceConfiguration: {
+          ModuleType: "MobiFlight Mega",
+          ModuleName: "Overhead Panel",
+          Items: [
+            { Type: "Button", Name: "Battery master", Pin: "22" },
+            {
+              Type: "Encoder",
+              Name: "Heading knob",
+              PinLeft: "31",
+              PinRight: "30",
+              EncoderType: "0",
+            },
+            { Type: "Output", Name: "Gear down LED", Pin: "8" },
+            {
+              Type: "LcdDisplay",
+              Name: "Altimeter display",
+              Address: 39,
+              Cols: 16,
+              Lines: 2,
+            },
+            {
+              Type: "Stepper",
+              Name: "Flaps gauge",
+              Pin1: "2",
+              Pin2: "3",
+              Pin3: "2",
+              Pin4: "3",
+              BtnPin: "0",
+              Mode: 2,
+              Backlash: 0,
+              Deactivate: false,
+              Profile: 2,
+            },
+            {
+              Type: "InputMultiplexer",
+              Name: "Switches",
+              DataPin: "44",
+              NumBytes: "2",
+              Selector: { PinSx: ["45", "46", "47", "48"] },
+            },
+          ],
+        },
+      },
+      {
+        Name: "Radio Panel",
+        Serial: "SN-RADIO",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        Devices: [],
+        DeviceConfiguration: {
+          ModuleType: "MobiFlight Mega",
+          ModuleName: "Radio Panel",
+          Items: [],
+        },
+      },
+      {
+        Name: "Yoke",
+        Serial: "JS-YOKE",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        Devices: [{ Name: "Swap", Label: "Swap", Type: "Button" }],
+      },
+    ]
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: { Controllers: controllers },
+    })
+  }
+
+  /**
    * Publishes a MobiFlight controller with one device of every output type and a HID controller with an output.
    * The MobiFlight controller has outdated firmware and, if given, a firmware job.
    */
