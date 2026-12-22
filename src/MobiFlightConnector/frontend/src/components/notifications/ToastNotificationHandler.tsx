@@ -6,15 +6,23 @@ import { CommandMainMenu } from "@/types/commands"
 import HubHopUpdateToast from "./HubHopUpdateToast"
 import { useTranslation } from "react-i18next"
 import { getConfigListHistoryTranslationKey } from "@/lib/configListHistory"
-import { useNavigate } from "react-router"
+import { useLocation, useNavigate } from "react-router"
 
 export const ToastNotificationHandler = () => {
   const { publish } = messageExchange
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
 
   useAppMessage("Notification", (message) => {
     const notification = message.payload as Notification
+
+    // The controller management shows new controllers and firmware updates itself
+    const isControllerNotification =
+      notification.Event === "NewControllerFound" ||
+      notification.Event === "FirmwareUpdateAvailable"
+    const isOnControllerManagement = pathname.startsWith("/controllers")
+    if (isControllerNotification && isOnControllerManagement) return
 
     switch (notification.Event) {
       case "ControllerAutoBindSuccessful": {

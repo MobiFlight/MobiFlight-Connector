@@ -251,6 +251,56 @@ test.describe("Generic Notifications tests", () => {
     await expect(toastNewController).not.toBeVisible()
   })
 
+  test("Controller notifications stay away in the controller management", async ({
+    configListPage,
+    page,
+  }) => {
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+    const { mobiFlightPage } = configListPage
+    const toastFirmwareUpdate = page.getByTestId(
+      "toast-firmware-update-available",
+    )
+
+    await mobiFlightPage.publishMessage({
+      key: "Notification",
+      payload: { Event: "FirmwareUpdateAvailable", Context: { Count: "1" } },
+    })
+    await toastFirmwareUpdate
+      .getByRole("button", { name: "Show controllers" })
+      .click()
+    await expect(page).toHaveURL(/\/controllers$/)
+    await expect(
+      page.getByRole("button", { name: "Open classic controller settings" }),
+    ).toBeVisible()
+
+    await mobiFlightPage.publishMessage({
+      key: "Notification",
+      payload: { Event: "FirmwareUpdateAvailable", Context: { Count: "2" } },
+    })
+    await mobiFlightPage.publishMessage({
+      key: "Notification",
+      payload: {
+        Event: "NewControllerFound",
+        Context: {
+          Name: "Arduino Mega 2560",
+          Port: "COM5",
+          Serial: "PORT-COM5",
+        },
+      },
+    })
+    // other notifications still show, so the controller ones had their chance
+    await mobiFlightPage.publishMessage({
+      key: "Notification",
+      payload: { Event: "SimConnectionLost", Context: { SimType: "MSFS" } },
+    })
+    await expect(page.getByTestId("toast-sim-connection-lost")).toBeVisible()
+    await expect(toastFirmwareUpdate).toHaveCount(0)
+    await expect(
+      page.getByTestId("toast-new-controller-PORT-COM5"),
+    ).toHaveCount(0)
+  })
+
   test("Confirm Sim Connection Lost Notification shows correctly", async ({
     configListPage,
     page,
