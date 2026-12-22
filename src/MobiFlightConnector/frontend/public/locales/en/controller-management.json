@@ -149,6 +149,24 @@
         "Hint": "Add your first device to get started."
       },
       "AddDevice": "Add device",
+      "Add": {
+        "Description": "Select a device type to add it.",
+        "Inputs": "Inputs",
+        "Outputs": "Outputs",
+        "Types": {
+          "Button": "Push buttons and switches",
+          "Encoder": "Rotary knobs that turn without a stop",
+          "AnalogInput": "Potentiometers, sliders and axes",
+          "InputMultiplexer": "Many buttons and switches on a few pins",
+          "InputShiftRegister": "Many buttons and switches on 3 pins",
+          "Output": "LEDs and other on/off outputs",
+          "LedModule": "Number displays, e.g. for radio frequencies",
+          "LcdDisplay": "Text displays with I2C connection",
+          "Servo": "Pointers that move within a fixed range",
+          "Stepper": "Gauges that need exact or full turns",
+          "ShiftRegister": "Many LEDs on 3 pins"
+        }
+      },
       "NoMatch": "No devices match your filter.",
       "FirmwareOutdated": "Firmware {{version}} is outdated. Update it to make changes."
     }

@@ -30,7 +30,8 @@ General UX guidelines don't say where actions go in a desktop editor. So the rul
    - A field's own error stays under the field.
    - Affected list items are marked with an icon **and** text, never by color alone.
 4. **Add sits in the toolbar above the list.** A button below a long list scrolls out of view.
-   - It opens a menu of types, grouped into inputs, outputs and custom devices.
+   - While the list is empty, the button is only in the note in the center, like on the start page.
+   - It opens a drawer with the types, grouped into inputs, outputs and custom devices, with a short description each. A click on a type adds the item, without confirming.
    - Types that don't fit are greyed out, with the reason as a second line.
    - The new item appears **selected** in the list, with its form. There is no separate "add" page.
 5. **Item actions.**

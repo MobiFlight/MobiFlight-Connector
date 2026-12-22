@@ -1,5 +1,7 @@
+import AddDeviceDrawer from "@/components/controllers/AddDeviceDrawer"
 import FirmwareJobProgress from "@/components/controllers/FirmwareJobProgress"
 import FirmwareJobSucceeded from "@/components/controllers/FirmwareJobSucceeded"
+import ErrorFallback from "@/components/ErrorFallback"
 import DeviceIcon from "@/components/icons/DeviceIcon"
 import FirmwareActionIcon from "@/components/icons/FirmwareActionIcon"
 import { Alert } from "@/components/ui/alert"
@@ -28,6 +30,7 @@ import { FirmwareDevice, FirmwareJobStep } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
 import { IconChevronLeft, IconPlus } from "@tabler/icons-react"
 import { useEffect, useState } from "react"
+import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate, useParams } from "react-router"
 
@@ -52,6 +55,7 @@ const DeviceConfigurationEditor = () => {
     state.allControllers.find((c) => c.Serial === serial),
   )
   const [filterText, setFilterText] = useState("")
+  const [isAddDeviceOpen, setIsAddDeviceOpen] = useState(false)
 
   const succeededFirmwareJobs = useSucceededFirmwareJobs()
 
@@ -182,7 +186,12 @@ const DeviceConfigurationEditor = () => {
                 onChange={(e) => setFilterText(e.target.value)}
               />
               {devices.length > 0 && (
-                <Button variant="outline" size="sm" className="h-8">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8"
+                  onClick={() => setIsAddDeviceOpen(true)}
+                >
                   <IconPlus />
                   {t("ControllerManagement.DeviceConfiguration.AddDevice")}
                 </Button>
@@ -197,7 +206,11 @@ const DeviceConfigurationEditor = () => {
                   <p className="text-muted-foreground max-w-md text-sm">
                     {t("ControllerManagement.DeviceConfiguration.Empty.Hint")}
                   </p>
-                  <Button size="sm" className="mt-2">
+                  <Button
+                    size="sm"
+                    className="mt-2"
+                    onClick={() => setIsAddDeviceOpen(true)}
+                  >
                     <IconPlus />
                     {t("ControllerManagement.DeviceConfiguration.AddDevice")}
                   </Button>
@@ -245,6 +258,12 @@ const DeviceConfigurationEditor = () => {
           </>
         )}
       </CardContent>
+      <ErrorBoundary FallbackComponent={ErrorFallback}>
+        <AddDeviceDrawer
+          open={isAddDeviceOpen}
+          onOpenChange={setIsAddDeviceOpen}
+        />
+      </ErrorBoundary>
     </Card>
   )
 }

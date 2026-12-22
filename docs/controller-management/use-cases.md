@@ -186,7 +186,7 @@ Related: D43, D74, D76, D26, D27.
 1. **Controller details** → **"Edit device configuration"**, a button at the right of the Devices heading, slides to the **edit view**. Its back arrow returns to the details.
    - Outdated firmware: the edit view opens for looking things up. Everything that changes the configuration is greyed out, and a note offers "Update firmware" (D77).
    - Firmware with a built-in device configuration: the editor shows the devices read-only (#3726 "Firmware with a built-in device configuration").
-2. Toolbar **"Add device ▾"** opens a type menu grouped into inputs, outputs and custom devices. Types that don't fit are **greyed out with the reason** as a second line (limit reached, not enough free pins, no I2C, no firmware support). → P3.1, P3.2
+2. **"Add device"** opens a drawer with the device types, grouped into inputs, outputs and custom devices, with a short description each. A click on a type adds the device and closes the drawer. The button is in the toolbar, or in the note while there are no devices. Types that don't fit are **greyed out with the reason** as a second line (limit reached, not enough free pins, no I2C, no firmware support). → P3.1, P3.2
 3. The new device appears in the list, **selected**, with its form on the right, marked "Needs pins". → P3.3
 4. **Pins**: the pin picker lists all pins. Used pins show **the device they're wired to**; picking one shows the conflict, so two pins can be swapped. Pins that can't work for the type aren't offered. I2C devices reserve their I2C pins. → P3.4, P3.6
    - The **Pins view** (toolbar switch on the same page) lists every pin with what uses it, its role and **your note** (e.g. "yellow wire"), filterable. → P3.5, M3.3

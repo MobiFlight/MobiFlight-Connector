@@ -149,6 +149,24 @@
         "Hint": "Füge dein erstes Gerät hinzu, um loszulegen."
       },
       "AddDevice": "Gerät hinzufügen",
+      "Add": {
+        "Description": "Wähle einen Gerätetyp, um ihn hinzuzufügen.",
+        "Inputs": "Eingänge",
+        "Outputs": "Ausgänge",
+        "Types": {
+          "Button": "Taster und Schalter",
+          "Encoder": "Drehknöpfe ohne Anschlag",
+          "AnalogInput": "Potentiometer, Schieberegler und Achsen",
+          "InputMultiplexer": "Viele Taster und Schalter an wenigen Pins",
+          "InputShiftRegister": "Viele Taster und Schalter an 3 Pins",
+          "Output": "LEDs und andere Ein/Aus-Ausgänge",
+          "LedModule": "Zahlenanzeigen, z. B. für Funkfrequenzen",
+          "LcdDisplay": "Textdisplays mit I2C-Anschluss",
+          "Servo": "Zeiger mit festem Bewegungsbereich",
+          "Stepper": "Instrumente mit genauen oder ganzen Umdrehungen",
+          "ShiftRegister": "Viele LEDs an 3 Pins"
+        }
+      },
       "NoMatch": "Keine Geräte entsprechen deinem Filter.",
       "FirmwareOutdated": "Firmware {{version}} ist veraltet. Aktualisiere sie, um Änderungen vorzunehmen."
     }

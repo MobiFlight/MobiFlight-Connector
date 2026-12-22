@@ -1823,6 +1823,43 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Add device drawer lists the device types", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDeviceConfigurations()
+    const addButton = page.getByRole("button", { name: "Add device" })
+    const drawer = page.getByRole("dialog", { name: "Add device" })
+    const inputs = drawer.getByRole("region", { name: "Inputs" })
+    const outputs = drawer.getByRole("region", { name: "Outputs" })
+
+    await test.step("Open the drawer from the note for an empty device list", async () => {
+      await page.getByRole("link", { name: "Radio Panel" }).click()
+      await page
+        .getByRole("link", { name: "Edit device configuration" })
+        .click()
+      await addButton.click()
+      await expect(inputs.getByRole("button")).toHaveCount(5)
+      await expect(outputs.getByRole("button")).toHaveCount(6)
+    })
+
+    await test.step("Close the drawer with a click on a device type", async () => {
+      await inputs.getByRole("button", { name: "Encoder" }).click()
+      await expect(drawer).toHaveCount(0)
+    })
+
+    await test.step("Open the drawer from the toolbar", async () => {
+      await page.getByRole("button", { name: "Go back" }).click()
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await page
+        .getByRole("link", { name: "Edit device configuration" })
+        .click()
+      await addButton.click()
+      await expect(drawer).toBeVisible()
+    })
+  })
+
   test("Controller Management - Device configuration offers to update outdated firmware", async ({
     controllerManagementPage,
     page,
@@ -2556,6 +2593,22 @@ test.describe("Verify Error Boundary", () => {
     )
 
     await expect(page.getByTestId("device-configuration-editor")).toHaveCount(0)
+    const errorFallback = page.getByTestId("error-fallback")
+    await expect(errorFallback).toBeVisible()
+    await expect(errorFallback).toContainText("Ooops... something went wrong!")
+  })
+
+  test("Verify Error Boundary add device drawer", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPageAndTriggerError(
+      "add-device-drawer",
+      "/SN-GLARE/edit",
+    )
+
+    // the device configuration stays usable
+    await expect(page.getByTestId("device-configuration-editor")).toBeVisible()
     const errorFallback = page.getByTestId("error-fallback")
     await expect(errorFallback).toBeVisible()
     await expect(errorFallback).toContainText("Ooops... something went wrong!")

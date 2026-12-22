@@ -149,6 +149,24 @@
         "Hint": "Añade tu primer dispositivo para empezar."
       },
       "AddDevice": "Añadir dispositivo",
+      "Add": {
+        "Description": "Selecciona un tipo de dispositivo para añadirlo.",
+        "Inputs": "Entradas",
+        "Outputs": "Salidas",
+        "Types": {
+          "Button": "Pulsadores e interruptores",
+          "Encoder": "Mandos giratorios sin tope",
+          "AnalogInput": "Potenciómetros, deslizadores y ejes",
+          "InputMultiplexer": "Muchos pulsadores e interruptores con pocos pines",
+          "InputShiftRegister": "Muchos pulsadores e interruptores con 3 pines",
+          "Output": "LED y otras salidas de encendido/apagado",
+          "LedModule": "Pantallas numéricas, p. ej. para frecuencias de radio",
+          "LcdDisplay": "Pantallas de texto con conexión I2C",
+          "Servo": "Agujas que se mueven en un rango fijo",
+          "Stepper": "Instrumentos con giros exactos o completos",
+          "ShiftRegister": "Muchos LED con 3 pines"
+        }
+      },
       "NoMatch": "Ningún dispositivo coincide con tu filtro.",
       "FirmwareOutdated": "El firmware {{version}} está desactualizado. Actualízalo para hacer cambios."
     }
