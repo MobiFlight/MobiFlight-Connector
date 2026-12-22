@@ -90,6 +90,31 @@ namespace MobiFlightUnitTests.MobiFlight
         }
 
         [TestMethod]
+        public void WaitForPort_ShouldReturnTrue_WhenThePortShowsUp()
+        {
+            // Arrange
+            var scans = 0;
+            string[] GetPortNames() => ++scans < 3 ? ["COM3"] : ["COM3", "COM7"];
+
+            // Act
+            var result = AvrDudeFlasher.WaitForPort(GetPortNames, "COM7", 5000);
+
+            // Assert
+            Assert.IsTrue(result);
+            Assert.AreEqual(3, scans);
+        }
+
+        [TestMethod]
+        public void WaitForPort_ShouldReturnFalse_WhenThePortDoesNotShowUpInTime()
+        {
+            // Act
+            var result = AvrDudeFlasher.WaitForPort(() => ["COM3"], "COM7", 250);
+
+            // Assert
+            Assert.IsFalse(result);
+        }
+
+        [TestMethod]
         public void IsInstalled_ShouldBeFalse_WhenAvrDudeIsMissing()
         {
             // Arrange

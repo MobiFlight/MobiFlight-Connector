@@ -12,6 +12,12 @@ namespace MobiFlight
     /// </summary>
     public class AvrDudeFlasher : IFirmwareFlasher
     {
+        /// <summary>
+        /// How long to wait for the upload port. A board shows up there about a second after its reset into the
+        /// bootloader, and the bootloader of a Pro Micro only stays for about eight seconds.
+        /// </summary>
+        internal const int UploadPortTimeout = 10_000;
+
         private readonly string arduinoIdePath;
 
         /// <param name="arduinoIdePath">The folder that holds avrdude in hardware\tools\avr, e.g. the bundled "Arduino" folder.</param>
@@ -43,13 +49,31 @@ namespace MobiFlight
                 throw new FileNotFoundException(message);
             }
 
-            // The board comes back on its upload port after the reset into the bootloader
-            while (!SerialPort.GetPortNames().Contains(uploadPort))
+            // The board comes back on its upload port after the reset into the bootloader. The wait is limited,
+            // so a board plugged in after the firmware job failed doesn't get flashed anymore.
+            if (!WaitForPort(SerialPort.GetPortNames, uploadPort, UploadPortTimeout))
             {
-                Thread.Sleep(100);
+                var message = $"Upload port {uploadPort} didn't show up within {UploadPortTimeout} ms.";
+                Log.Instance.log(message, LogSeverity.Error);
+                throw new TimeoutException(message);
             }
 
             Run(uploadPort, module.Board.AvrDudeSettings, firmwarePath);
+        }
+
+        /// <summary>
+        /// Waits until the port shows up, at most for the timeout.
+        /// </summary>
+        /// <returns><see langword="true"/> if the port showed up in time.</returns>
+        internal static bool WaitForPort(Func<string[]> getPortNames, string port, int timeout)
+        {
+            var waiting = Stopwatch.StartNew();
+            while (!getPortNames().Contains(port))
+            {
+                if (waiting.ElapsedMilliseconds >= timeout) return false;
+                Thread.Sleep(100);
+            }
+            return true;
         }
 
         /// <summary>
