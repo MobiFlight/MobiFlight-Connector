@@ -71,7 +71,7 @@ export const createDevice = (
 }
 
 /** Same rules as MobiFlightModule.IsValidDeviceName: the firmware uses these characters as separators */
-export const MAX_DEVICE_NAME_LENGTH = 16
+export const MAX_DEVICE_NAME_LENGTH = 24
 export const RESERVED_NAME_CHARACTERS = [":", ".", ";", ",", "#", "/", "|"]
 
 /** Why the board can't use the name of the device; undefined if it can */

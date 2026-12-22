@@ -1938,11 +1938,11 @@ test.describe("Controller Management", () => {
     await test.step("Update the problem while the user types", async () => {
       await name.fill("")
       await expect(name).toHaveAccessibleDescription("Please enter a name.")
-      await name.fill("12345678901234567")
+      await name.fill("1234567890123456789012345")
       await expect(name).toHaveAccessibleDescription(
-        "The name can have up to 16 characters.",
+        "The name can have up to 24 characters.",
       )
-      await name.fill("1234567890123456")
+      await name.fill("123456789012345678901234")
       await expect(name).toHaveAttribute("aria-invalid", "false")
     })
 

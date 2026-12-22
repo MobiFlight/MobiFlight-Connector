@@ -192,7 +192,7 @@ Related: D43, D74, D76, D26, D27.
    - The **Pins view** (toolbar switch on the same page) lists every pin with what uses it, its role and **your note** (e.g. "yellow wire"), filterable. → P3.5, M3.3
    - Idea for the design: pick pins on a pinout picture instead of a dropdown (D20).
 5. Per-type settings stay (parity), plus a **Swap direction** button for encoders and steppers. → M3.6
-6. **Name** with a counter "n / 16". Problems show under the field after Apply or Test, and the list marks the device with an icon and text. No pop-ups, nothing cut. → P3.9
+6. **Name** with a counter "n / 24". Problems show under the field after Apply or Test, and the list marks the device with an icon and text. No pop-ups, nothing cut. → P3.9
 7. **Test** (outputs, in the form header): uploads pending changes, then sends test values; LED on/off, LCD text, servo or stepper moves. A running project pauses, with a hint. **Inputs light up** when pressed, turned or moved. → P3.14, M3.1, M3.2
 8. **Footer**: undo/redo on the left; "Discard changes" and **"Apply changes"** on the right, only while there are changes. Like in the config wizard, single devices aren't marked as changed. → P3.10, P3.11, M3.4
    - Apply: size check first (with "Show longest names"), then progress with steps, then "Uploaded". Apply then becomes Close. Failure: "Try again". → P3.12
@@ -227,7 +227,7 @@ Related: D8, D13–D28.
 
 ### New
 
-1. **Edit page**: select the device, change the name (counter "n / 16"). → P4.1
+1. **Edit page**: select the device, change the name (counter "n / 24"). → P4.1
 2. **Apply**. Name problems show under the field and as "n problems – show" in the footer.
 3. After the upload, the footer says: **"12 configs in this project still use the old names"** with **"Update configs"**. → P4.2, M4.1
 4. "Update configs" changes them all, including derived names (`Lights:3` → `NewName:3`), as **one entry in the project's undo history** ("Renamed device references (12 configs)"). Undo restores the old names in the project; the controller keeps the new name. → P4.3

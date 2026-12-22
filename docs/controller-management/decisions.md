@@ -121,7 +121,7 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 - PO: "direction swap is through swapping pin order … the dedicated button for direction change is a good solution."
 - 2026-12-18.
 
-**D22 Names are checked like other forms in the app** (e.g. the project form): red border, a message under the field, shown after a save attempt (here Apply or Test), cleared once fixed. Max 16 characters, none of `: . ; , # / |`, unique on the controller. No pop-ups, no silent cutting (#342). A live "n / 16" counter is fine.
+**D22 Names are checked like other forms in the app** (e.g. the project form): red border, a message under the field, shown after a save attempt (here Apply or Test), cleared once fixed. Max 24 characters, none of `: . ; , # / |`, unique on the controller. No pop-ups, no silent cutting (#342). A live "n / 24" counter is fine.
 - PO: "should follow form validation practice from other parts of the application."
 - 2026-12-18.
 
