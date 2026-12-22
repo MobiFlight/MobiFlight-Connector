@@ -175,6 +175,7 @@
       },
       "New": "New",
       "Changed": "Changed",
+      "Removed": "Removed",
       "PendingChanges_one": "{{count}} change not uploaded",
       "PendingChanges_other": "{{count}} changes not uploaded",
       "ReadOnly": {

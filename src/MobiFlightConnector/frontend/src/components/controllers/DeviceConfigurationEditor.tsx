@@ -27,6 +27,7 @@ import {
   createDevice,
   EditedDevice,
   getDeviceChange,
+  removeDevice,
 } from "@/lib/deviceConfiguration"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import {
@@ -115,15 +116,18 @@ const DeviceConfigurationEditor = () => {
   // The devices with the changes that aren't uploaded yet; undefined without changes
   const [draft, setDraft] = useState<EditedDevice[]>()
   const uploadedDevices = deviceConfiguration?.Items
-  const editedDevices =
+  const editedDevices: EditedDevice[] | undefined =
     uploadedDevices &&
     (draft ?? uploadedDevices.map((device) => ({ device, original: device })))
-  const devices = editedDevices?.map(({ device }) => device)
+  const devices = editedDevices
+    ?.filter(({ isRemoved }) => !isRemoved)
+    .map(({ device }) => device)
   const changeCount = editedDevices?.filter(getDeviceChange).length ?? 0
 
   // by position, because the name can change
   const [selectedIndex, setSelectedIndex] = useState(0)
-  const selectedDevice = devices?.[selectedIndex]
+  const selected = editedDevices?.[selectedIndex]
+  const selectedDevice = selected?.isRemoved ? undefined : selected?.device
 
   const readOnlyReason = runningJob
     ? t("ControllerManagement.DeviceConfiguration.ReadOnly.FirmwareJob")
@@ -136,7 +140,7 @@ const DeviceConfigurationEditor = () => {
     const device = createDevice(type, controller, devices)
     if (!device) return
     setDraft([...editedDevices, { device }])
-    setSelectedIndex(devices.length)
+    setSelectedIndex(editedDevices.length)
     // otherwise the filter could hide the new device
     setFilterText("")
   }
@@ -147,6 +151,21 @@ const DeviceConfigurationEditor = () => {
         index === selectedIndex ? { ...edited, device } : edited,
       ),
     )
+
+  const removeSelectedDevice = () => {
+    if (!editedDevices) return
+    const remaining = removeDevice(editedDevices, selectedIndex)
+    setDraft(remaining)
+    // selects the next device, or the one before if it was the last
+    const selectable = remaining.flatMap(({ isRemoved }, index) =>
+      isRemoved ? [] : [index],
+    )
+    setSelectedIndex(
+      selectable.find((index) => index >= selectedIndex) ??
+        selectable[selectable.length - 1] ??
+        0,
+    )
+  }
 
   const discardChanges = () => {
     setDraft(undefined)
@@ -222,7 +241,7 @@ const DeviceConfigurationEditor = () => {
             )}
           </Alert>
         )}
-        {!devices ? (
+        {!editedDevices ? (
           <p className="text-muted-foreground">
             {t("ControllerManagement.Devices.Disconnected")}
           </p>
@@ -234,10 +253,10 @@ const DeviceConfigurationEditor = () => {
                 placeholder={filterPlaceholder}
                 aria-label={filterPlaceholder}
                 value={filterText}
-                disabled={devices.length === 0}
+                disabled={editedDevices.length === 0}
                 onChange={(e) => setFilterText(e.target.value)}
               />
-              {devices.length > 0 && (
+              {editedDevices.length > 0 && (
                 // A disabled button shows no tooltip itself
                 <span title={readOnlyReason}>
                   <Button
@@ -253,7 +272,7 @@ const DeviceConfigurationEditor = () => {
                 </span>
               )}
             </div>
-            {devices.length === 0 ? (
+            {editedDevices.length === 0 ? (
               <Card>
                 <CardContent className="flex flex-col items-center gap-2 p-8 text-center">
                   <h3 className="text-lg font-semibold">
@@ -296,14 +315,15 @@ const DeviceConfigurationEditor = () => {
                         >
                           <button
                             type="button"
-                            className="focus-visible:bg-muted flex w-full cursor-pointer flex-row items-center gap-3 px-3 py-2 text-left outline-hidden"
+                            disabled={change === "Removed"}
+                            className="group focus-visible:bg-muted flex w-full cursor-pointer flex-row items-center gap-3 px-3 py-2 text-left outline-hidden disabled:pointer-events-none"
                             onClick={() => setSelectedIndex(index)}
                           >
                             <DeviceIcon
                               variant={device.Type as DeviceElementType}
                               className="h-5 w-5 shrink-0"
                             />
-                            <span className="flex min-w-0 grow flex-col">
+                            <span className="flex min-w-0 grow flex-col group-disabled:line-through group-disabled:opacity-50">
                               <span className="truncate font-medium">
                                 {device.Name}
                               </span>
@@ -336,10 +356,11 @@ const DeviceConfigurationEditor = () => {
                     <ErrorBoundary FallbackComponent={ErrorFallback}>
                       <DeviceForm
                         device={selectedDevice}
-                        devices={devices}
+                        devices={devices ?? []}
                         pins={controller?.Pins ?? []}
                         readOnlyReason={readOnlyReason}
                         onChange={updateSelectedDevice}
+                        onRemove={removeSelectedDevice}
                       />
                     </ErrorBoundary>
                   </div>

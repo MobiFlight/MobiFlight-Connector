@@ -18,16 +18,28 @@ export type EditedDevice = {
   device: FirmwareDevice
   /** The device as the controller has it; undefined for a new device */
   original?: FirmwareDevice
+  /** The device stays in the list until the removal is uploaded */
+  isRemoved?: boolean
 }
 
 /** What the user did with the device since the last upload; undefined if nothing */
 export const getDeviceChange = ({
   device,
   original,
-}: EditedDevice): "New" | "Changed" | undefined => {
+  isRemoved,
+}: EditedDevice): "New" | "Changed" | "Removed" | undefined => {
+  if (isRemoved) return "Removed"
   if (!original) return "New"
   return isEqual(device, original) ? undefined : "Changed"
 }
+
+/** Marks the device as removed; a new device goes away completely, because the controller never had it */
+export const removeDevice = (devices: EditedDevice[], index: number) =>
+  devices[index].original
+    ? devices.map((edited, i) =>
+        i === index ? { ...edited, isRemoved: true } : edited,
+      )
+    : devices.filter((_, i) => i !== index)
 
 export type AddableDeviceType = keyof typeof DEVICE_LIMITS
 

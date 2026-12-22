@@ -1905,6 +1905,67 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Device form removes the selected device", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDeviceConfigurations()
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+    await page.getByRole("link", { name: "Edit device configuration" }).click()
+    const rows = page
+      .getByRole("list", { name: "Devices" })
+      .getByRole("listitem")
+    const name = page.getByLabel("Name", { exact: true })
+    const pin = page.getByLabel("Pin", { exact: true })
+    const removeButton = page.getByRole("button", {
+      name: "Remove",
+      exact: true,
+    })
+    const addButton = page.getByRole("button", { name: "Add device" })
+    const buttonType = page.getByRole("button", { name: /^Button Push/ })
+
+    await test.step("Mark a removed device and select the next one", async () => {
+      await removeButton.click()
+      await expect(rows).toHaveCount(6)
+      await expect(rows.first()).toHaveText(/^Battery master.*Removed22$/)
+      await expect(rows.first().getByRole("button")).toBeDisabled()
+      await expect(name).toHaveValue("Heading knob")
+      await expect(page.getByText("1 change not uploaded")).toBeVisible()
+    })
+
+    await test.step("Offer the pin of the removed device again", async () => {
+      await addButton.click()
+      await buttonType.click()
+      await expect(pin).toHaveText("22")
+      await expect(rows).toHaveCount(7)
+    })
+
+    await test.step("Take a removed new device out of the list", async () => {
+      await removeButton.click()
+      await expect(rows).toHaveCount(6)
+      await expect(name).toHaveValue("Switches")
+      await expect(page.getByText("1 change not uploaded")).toBeVisible()
+    })
+
+    await test.step("Remove all devices", async () => {
+      for (let count = 2; count <= 6; count++) {
+        await removeButton.click()
+        await expect(
+          page.getByText(`${count} changes not uploaded`),
+        ).toBeVisible()
+      }
+      await expect(rows).toHaveCount(6)
+      await expect(removeButton).toHaveCount(0)
+    })
+
+    await test.step("Bring the devices back with Discard", async () => {
+      await page.getByRole("button", { name: "Discard changes" }).click()
+      await expect(rows.getByText("Removed")).toHaveCount(0)
+      await expect(name).toHaveValue("Battery master")
+    })
+  })
+
   test("Controller Management - Add device drawer adds a device", async ({
     controllerManagementPage,
     page,
@@ -2026,6 +2087,7 @@ test.describe("Controller Management", () => {
       await expect(addButton).toBeDisabled()
       await expect(page.getByLabel("Name", { exact: true })).toBeDisabled()
       await expect(page.getByLabel("Pin", { exact: true })).toBeDisabled()
+      await expect(page.getByRole("button", { name: "Remove" })).toBeDisabled()
       // on the button and on the form
       await expect(
         page.getByTitle("Update the firmware to make changes."),

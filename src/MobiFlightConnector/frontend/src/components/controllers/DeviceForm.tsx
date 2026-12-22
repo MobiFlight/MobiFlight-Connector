@@ -1,11 +1,13 @@
 import ComboBox from "@/components/ComboBox"
 import DeviceIcon from "@/components/icons/DeviceIcon"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { getFreePins } from "@/lib/deviceConfiguration"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import { BoardPin, FirmwareDevice } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
+import { IconTrash } from "@tabler/icons-react"
 import { useTranslation } from "react-i18next"
 
 type DeviceFormProps = {
@@ -17,6 +19,7 @@ type DeviceFormProps = {
   /** Why the settings can't be changed; undefined if they can */
   readOnlyReason?: string
   onChange: (device: FirmwareDevice) => void
+  onRemove: () => void
 }
 
 /** Edits the settings of a device: first the name, then the pins, then the other options */
@@ -26,6 +29,7 @@ const DeviceForm = ({
   pins,
   readOnlyReason,
   onChange,
+  onRemove,
 }: DeviceFormProps) => {
   const { t } = useTranslation("controller-management")
   const { trigger } = useErrorFallbackTest()
@@ -48,6 +52,16 @@ const DeviceForm = ({
         <h3 className="text-lg font-semibold">
           {t(`Types.${device.Type}`, { defaultValue: device.Type })}
         </h3>
+        <Button
+          variant="outline"
+          size="sm"
+          className="ml-auto h-8"
+          disabled={!!readOnlyReason}
+          onClick={onRemove}
+        >
+          <IconTrash />
+          {t("Dialog.General.Remove")}
+        </Button>
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="device-name">
