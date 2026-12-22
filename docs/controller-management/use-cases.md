@@ -187,7 +187,7 @@ Related: D43, D74, D76, D26, D27.
    - Outdated firmware: the edit view opens for looking things up. Everything that changes the configuration is greyed out, and a note offers "Update firmware" (D77).
    - Firmware with a built-in device configuration: the editor shows the devices read-only (#3726 "Firmware with a built-in device configuration").
 2. **"Add device"** opens a drawer with the device types, grouped into inputs, outputs and custom devices, with a short description each. A click on a type adds the device and closes the drawer. The button is in the toolbar, or in the note while there are no devices. Types that don't fit are **greyed out with the reason** as a second line (limit reached, not enough free pins, no I2C, no firmware support). → P3.1, P3.2
-3. The new device appears in the list, **selected**, with its form on the right, marked "Needs pins". → P3.3
+3. The new device appears in the list, **selected**, with its form on the right. It gets a free name and the first free pins, so it is never without a pin. → P3.3
 4. **Pins**: the pin picker lists all pins. Used pins show **the device they're wired to**; picking one shows the conflict, so two pins can be swapped. Pins that can't work for the type aren't offered. I2C devices reserve their I2C pins. → P3.4, P3.6
    - The **Pins view** (toolbar switch on the same page) lists every pin with what uses it, its role and **your note** (e.g. "yellow wire"), filterable. → P3.5, M3.3
    - Idea for the design: pick pins on a pinout picture instead of a dropdown (D20).

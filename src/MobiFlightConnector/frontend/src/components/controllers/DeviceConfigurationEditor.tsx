@@ -5,6 +5,7 @@ import ErrorFallback from "@/components/ErrorFallback"
 import DeviceIcon from "@/components/icons/DeviceIcon"
 import FirmwareActionIcon from "@/components/icons/FirmwareActionIcon"
 import { Alert } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -20,6 +21,7 @@ import {
   getDevicePins,
   updateFirmware,
 } from "@/lib/controller"
+import { AddableDeviceType, createDevice } from "@/lib/deviceConfiguration"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import {
   SUCCEEDED_FIRMWARE_JOB_DURATION,
@@ -29,6 +31,7 @@ import { useControllerStore } from "@/stores/controllerStore"
 import { FirmwareDevice, FirmwareJobStep } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
 import { IconChevronLeft, IconPlus } from "@tabler/icons-react"
+import { isEqual } from "lodash-es"
 import { useEffect, useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 import { useTranslation } from "react-i18next"
@@ -104,7 +107,30 @@ const DeviceConfigurationEditor = () => {
       ? lastDeviceConfiguration.deviceConfiguration
       : undefined)
 
-  const devices = deviceConfiguration?.Items
+  // The devices with the changes that aren't uploaded yet; undefined without changes
+  const [draft, setDraft] = useState<FirmwareDevice[]>()
+  const uploadedDevices = deviceConfiguration?.Items
+  const devices = uploadedDevices && (draft ?? uploadedDevices)
+  // compares the content, because every controller list from the backend has new objects
+  const isNew = (device: FirmwareDevice) =>
+    !uploadedDevices?.some((uploaded) => isEqual(uploaded, device))
+  const changeCount = draft && devices ? devices.filter(isNew).length : 0
+
+  const readOnlyReason = runningJob
+    ? t("ControllerManagement.DeviceConfiguration.ReadOnly.FirmwareJob")
+    : isOutdated
+      ? t("ControllerManagement.DeviceConfiguration.ReadOnly.FirmwareOutdated")
+      : undefined
+
+  const addDevice = (type: AddableDeviceType) => {
+    if (!devices) return
+    const device = createDevice(type, controller, devices)
+    if (!device) return
+    setDraft([...devices, device])
+    // otherwise the filter could hide the new device
+    setFilterText("")
+  }
+
   const filteredDevices = devices?.filter((device) =>
     matchesFilter(device, filterText),
   )
@@ -186,15 +212,19 @@ const DeviceConfigurationEditor = () => {
                 onChange={(e) => setFilterText(e.target.value)}
               />
               {devices.length > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8"
-                  onClick={() => setIsAddDeviceOpen(true)}
-                >
-                  <IconPlus />
-                  {t("ControllerManagement.DeviceConfiguration.AddDevice")}
-                </Button>
+                // A disabled button shows no tooltip itself
+                <span title={readOnlyReason}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8"
+                    disabled={!!readOnlyReason}
+                    onClick={() => setIsAddDeviceOpen(true)}
+                  >
+                    <IconPlus />
+                    {t("ControllerManagement.DeviceConfiguration.AddDevice")}
+                  </Button>
+                </span>
               )}
             </div>
             {devices.length === 0 ? (
@@ -206,14 +236,16 @@ const DeviceConfigurationEditor = () => {
                   <p className="text-muted-foreground max-w-md text-sm">
                     {t("ControllerManagement.DeviceConfiguration.Empty.Hint")}
                   </p>
-                  <Button
-                    size="sm"
-                    className="mt-2"
-                    onClick={() => setIsAddDeviceOpen(true)}
-                  >
-                    <IconPlus />
-                    {t("ControllerManagement.DeviceConfiguration.AddDevice")}
-                  </Button>
+                  <span title={readOnlyReason} className="mt-2">
+                    <Button
+                      size="sm"
+                      disabled={!!readOnlyReason}
+                      onClick={() => setIsAddDeviceOpen(true)}
+                    >
+                      <IconPlus />
+                      {t("ControllerManagement.DeviceConfiguration.AddDevice")}
+                    </Button>
+                  </span>
                 </CardContent>
               </Card>
             ) : filteredDevices?.length === 0 ? (
@@ -245,6 +277,11 @@ const DeviceConfigurationEditor = () => {
                           })}
                         </span>
                       </div>
+                      {isNew(device) && (
+                        <Badge variant="secondary">
+                          {t("ControllerManagement.DeviceConfiguration.New")}
+                        </Badge>
+                      )}
                       <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
                         {device.Type === "LcdDisplay"
                           ? formatI2CAddress(device.Address)
@@ -255,6 +292,21 @@ const DeviceConfigurationEditor = () => {
                 </ul>
               </ScrollArea>
             )}
+            {changeCount > 0 && (
+              <div className="border-border mt-auto flex flex-row items-center justify-between gap-4 border-t pt-4">
+                <span className="text-muted-foreground text-sm">
+                  {t(
+                    "ControllerManagement.DeviceConfiguration.PendingChanges",
+                    {
+                      count: changeCount,
+                    },
+                  )}
+                </span>
+                <Button variant="secondary" onClick={() => setDraft(undefined)}>
+                  {t("Dialog.General.DiscardChanges")}
+                </Button>
+              </div>
+            )}
           </>
         )}
       </CardContent>
@@ -262,6 +314,9 @@ const DeviceConfigurationEditor = () => {
         <AddDeviceDrawer
           open={isAddDeviceOpen}
           onOpenChange={setIsAddDeviceOpen}
+          controller={controller}
+          devices={devices ?? []}
+          onAdd={addDevice}
         />
       </ErrorBoundary>
     </Card>

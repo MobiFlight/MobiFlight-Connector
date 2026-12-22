@@ -367,6 +367,8 @@ namespace MobiFlight
                                         .ToList(),
                     Firmware = CreateFirmware(controller.ToMobiFlightModuleInfo()),
                     DeviceConfiguration = CreateDeviceConfiguration(controller.Config),
+                    Pins = controller.Board?.Pins,
+                    ModuleLimits = controller.Board?.ModuleLimits,
                     VendorId = vendorId,
                     ProductId = productId
                 });

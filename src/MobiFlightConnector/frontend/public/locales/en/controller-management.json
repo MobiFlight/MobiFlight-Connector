@@ -151,6 +151,8 @@
       "AddDevice": "Add device",
       "Add": {
         "Description": "Select a device type to add it.",
+        "LimitReached": "You have reached the limit of {{limit}} for this board",
+        "NoFreePin": "There is no free pin left",
         "Inputs": "Inputs",
         "Outputs": "Outputs",
         "Types": {
@@ -166,6 +168,13 @@
           "Stepper": "Gauges that need exact or full turns",
           "ShiftRegister": "Many LEDs on 3 pins"
         }
+      },
+      "New": "New",
+      "PendingChanges_one": "{{count}} change not uploaded",
+      "PendingChanges_other": "{{count}} changes not uploaded",
+      "ReadOnly": {
+        "FirmwareOutdated": "Update the firmware to make changes.",
+        "FirmwareJob": "Wait until the controller is ready."
       },
       "NoMatch": "No devices match your filter.",
       "FirmwareOutdated": "Firmware {{version}} is outdated. Update it to make changes."

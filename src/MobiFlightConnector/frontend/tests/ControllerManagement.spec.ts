@@ -1823,7 +1823,7 @@ test.describe("Controller Management", () => {
     })
   })
 
-  test("Controller Management - Add device drawer lists the device types", async ({
+  test("Controller Management - Add device drawer adds a device", async ({
     controllerManagementPage,
     page,
   }) => {
@@ -1833,6 +1833,9 @@ test.describe("Controller Management", () => {
     const drawer = page.getByRole("dialog", { name: "Add device" })
     const inputs = drawer.getByRole("region", { name: "Inputs" })
     const outputs = drawer.getByRole("region", { name: "Outputs" })
+    const devices = page
+      .getByRole("list", { name: "Devices" })
+      .getByRole("listitem")
 
     await test.step("Open the drawer from the note for an empty device list", async () => {
       await page.getByRole("link", { name: "Radio Panel" }).click()
@@ -1844,19 +1847,71 @@ test.describe("Controller Management", () => {
       await expect(outputs.getByRole("button")).toHaveCount(6)
     })
 
-    await test.step("Close the drawer with a click on a device type", async () => {
-      await inputs.getByRole("button", { name: "Encoder" }).click()
+    await test.step("Add a device with a click on its type", async () => {
+      await inputs.getByRole("button", { name: /^Button/ }).click()
+      await expect(drawer).toHaveCount(0)
+      await expect(devices).toHaveText([/^Button.*New2$/])
+      await expect(page.getByText("1 change not uploaded")).toBeVisible()
+    })
+
+    await test.step("Give the next devices a free name and the next free pin", async () => {
+      await addButton.click()
+      await outputs.getByRole("button", { name: /^Output LEDs/ }).click()
+      await expect(page.getByText("2 changes not uploaded")).toBeVisible()
+      await addButton.click()
+      await expect(
+        outputs.getByRole("button", {
+          name: "You have reached the limit of 1 for this board",
+        }),
+      ).toBeDisabled()
+      await inputs.getByRole("button", { name: /^Button/ }).click()
+      await expect(devices).toHaveText([
+        /^Button.*New2$/,
+        /^Output.*New3$/,
+        /^Button 1.*New4$/,
+      ])
+    })
+
+    await test.step("Grey out a type when no pin is free", async () => {
+      await addButton.click()
+      await expect(
+        inputs.getByRole("button", { name: "There is no free pin left" }),
+      ).toBeDisabled()
+      await page.keyboard.press("Escape")
       await expect(drawer).toHaveCount(0)
     })
 
-    await test.step("Open the drawer from the toolbar", async () => {
+    await test.step("Discard the changes", async () => {
+      await page.getByRole("button", { name: "Discard changes" }).click()
+      await expect(
+        page.getByRole("heading", { name: "No devices yet" }),
+      ).toBeVisible()
+      await expect(page.getByText(/not uploaded/)).toHaveCount(0)
+    })
+
+    await test.step("Add a device to existing ones, with the filter cleared", async () => {
       await page.getByRole("button", { name: "Go back" }).click()
       await page.getByRole("link", { name: "Overhead Panel" }).click()
       await page
         .getByRole("link", { name: "Edit device configuration" })
         .click()
+      const filter = page.getByRole("textbox", {
+        name: "Filter by name or pin",
+      })
+      await filter.fill("Heading")
       await addButton.click()
-      await expect(drawer).toBeVisible()
+      await inputs.getByRole("button", { name: /^Button/ }).click()
+      await expect(filter).toHaveValue("")
+      await expect(devices).toHaveCount(7)
+      // the pins before it are used, 20 and 21 by the LCD display
+      await expect(devices.last()).toHaveText(/^Button.*New23$/)
+      await expect(devices.getByText("New", { exact: true })).toHaveCount(1)
+    })
+
+    await test.step("Keep the changes when the controller list is updated", async () => {
+      await controllerManagementPage.initWithDeviceConfigurations()
+      await expect(page.getByText("1 change not uploaded")).toBeVisible()
+      await expect(devices.getByText("New", { exact: true })).toHaveCount(1)
     })
   })
 
@@ -1877,6 +1932,7 @@ test.describe("Controller Management", () => {
       "Firmware 2.5.1 is outdated. Update it to make changes.",
     )
     const updateButton = page.getByRole("button", { name: "Update firmware" })
+    const addButton = page.getByRole("button", { name: "Add device" })
 
     await test.step("Update outdated firmware from the note", async () => {
       await controllerManagementPage.initWithDeviceConfigurations(outdated)
@@ -1885,6 +1941,10 @@ test.describe("Controller Management", () => {
         .getByRole("link", { name: "Edit device configuration" })
         .click()
       await expect(note).toBeVisible()
+      await expect(addButton).toBeDisabled()
+      await expect(
+        page.getByTitle("Update the firmware to make changes."),
+      ).toBeVisible()
       await updateButton.click()
       const command = (await mobiFlightPage.getTrackedCommands())?.pop()
       expect(command?.key).toBe("CommandControllerAction")
@@ -1907,6 +1967,10 @@ test.describe("Controller Management", () => {
         page.getByRole("progressbar", { name: "Overhead Panel" }),
       ).toHaveAttribute("aria-valuetext", "Step 1 of 1 · updating the firmware")
       await expect(updateButton).toHaveCount(0)
+      await expect(addButton).toBeDisabled()
+      await expect(
+        page.getByTitle("Wait until the controller is ready."),
+      ).toBeVisible()
     })
 
     await test.step("Keep the progress and the devices while the update disconnects the controller", async () => {
@@ -1986,6 +2050,7 @@ test.describe("Controller Management", () => {
         UpdateAvailable: false,
       })
       await expect(page.getByText(/is outdated/)).toHaveCount(0)
+      await expect(addButton).toBeEnabled()
       await expect(updateButton).toHaveCount(0)
     })
   })

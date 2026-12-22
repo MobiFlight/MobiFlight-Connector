@@ -85,6 +85,21 @@ namespace MobiFlight.Base
         public Firmware.Config DeviceConfiguration { get; set; }
 
         /// <summary>
+        /// The pins of a MobiFlight controller, from its board definition. Only set for the controller list, never persisted.
+        /// </summary>
+        [JsonIgnoreWhenPersistedToFile]
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public List<MobiFlightPin> Pins { get; set; }
+
+        /// <summary>
+        /// How many devices of each type a MobiFlight controller supports, from its board definition.
+        /// Only set for the controller list, never persisted.
+        /// </summary>
+        [JsonIgnoreWhenPersistedToFile]
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public ModuleLimits ModuleLimits { get; set; }
+
+        /// <summary>
         /// The USB vendor id as hex, e.g. "2341". Only set for the controller list, never persisted.
         /// </summary>
         [JsonIgnoreWhenPersistedToFile]

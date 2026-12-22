@@ -3172,6 +3172,35 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public void PublishConnectedDevices_ShouldShowThePinsAndLimitsOfTheBoard_WhenAMobiFlightBoardIsConnected()
+        {
+            // Arrange
+            var json = "{}";
+            _executionManager.ControllerSettings = new ControllerSettingsStore(() => json, updated => json = updated);
+
+            var boardDefinition = new Board
+            {
+                Info = new Info { FriendlyName = "Arduino Mega 2560" },
+                Pins = [new MobiFlightPin { Pin = 2, isPWM = true }, new MobiFlightPin { Pin = 20, isI2C = true }],
+                ModuleLimits = new ModuleLimits { MaxButtons = 68 }
+            };
+            var board = new Mock<MobiFlightModule>("COM7", boardDefinition) { CallBase = true };
+            board.Setup(m => m.Name).Returns("Overhead Panel");
+            board.Setup(m => m.Serial).Returns("SN-1");
+            typeof(MobiFlightModule).GetField("_config", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(board.Object, new Firmware.Config());
+            UseMobiFlightCache([board.Object]);
+
+            // Act
+            _executionManager.PublishConnectedDevices();
+
+            // Assert
+            var controller = GetPublishedMessages<ConnectedControllers>().Last().Controllers.Single(c => c.Serial == "SN-1");
+            CollectionAssert.AreEqual(new uint[] { 2, 20 }, controller.Pins.Select(pin => pin.Pin).ToArray());
+            Assert.AreEqual(68, controller.ModuleLimits.MaxButtons);
+        }
+
+        [TestMethod]
         public void PublishConnectedDevices_ShouldListNoDisconnectedControllers_WhenNoneWereSeenBefore()
         {
             // Arrange

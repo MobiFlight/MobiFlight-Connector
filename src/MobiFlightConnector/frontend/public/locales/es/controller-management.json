@@ -151,6 +151,8 @@
       "AddDevice": "Añadir dispositivo",
       "Add": {
         "Description": "Selecciona un tipo de dispositivo para añadirlo.",
+        "LimitReached": "Has alcanzado el límite de {{limit}} para esta placa",
+        "NoFreePin": "No queda ningún pin libre",
         "Inputs": "Entradas",
         "Outputs": "Salidas",
         "Types": {
@@ -166,6 +168,13 @@
           "Stepper": "Instrumentos con giros exactos o completos",
           "ShiftRegister": "Muchos LED con 3 pines"
         }
+      },
+      "New": "Nuevo",
+      "PendingChanges_one": "{{count}} cambio sin subir",
+      "PendingChanges_other": "{{count}} cambios sin subir",
+      "ReadOnly": {
+        "FirmwareOutdated": "Actualiza el firmware para hacer cambios.",
+        "FirmwareJob": "Espera hasta que el controlador esté listo."
       },
       "NoMatch": "Ningún dispositivo coincide con tu filtro.",
       "FirmwareOutdated": "El firmware {{version}} está desactualizado. Actualízalo para hacer cambios."

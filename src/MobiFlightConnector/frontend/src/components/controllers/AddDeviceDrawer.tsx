@@ -7,7 +7,13 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
-import { FirmwareDevice } from "@/types/controller"
+import {
+  AddableDeviceType,
+  getAddDeviceProblem,
+  getDeviceLimit,
+  isAddableDeviceType,
+} from "@/lib/deviceConfiguration"
+import { Controller, FirmwareDevice } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
 import { useTranslation } from "react-i18next"
 
@@ -33,13 +39,40 @@ const DEVICE_TYPES: Record<"Inputs" | "Outputs", FirmwareDevice["Type"][]> = {
 type AddDeviceDrawerProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
+  controller: Controller | undefined
+  /** The devices the controller has, including the ones that aren't uploaded yet */
+  devices: FirmwareDevice[]
+  onAdd: (type: AddableDeviceType) => void
 }
 
 /** Lists the device types; a click on a type is enough, there is nothing to confirm */
-const AddDeviceDrawer = ({ open, onOpenChange }: AddDeviceDrawerProps) => {
+const AddDeviceDrawer = ({
+  open,
+  onOpenChange,
+  controller,
+  devices,
+  onAdd,
+}: AddDeviceDrawerProps) => {
   const { t } = useTranslation("controller-management")
   const { trigger } = useErrorFallbackTest()
   trigger("add-device-drawer")
+
+  const addDevice = (type: FirmwareDevice["Type"]) => {
+    if (!isAddableDeviceType(type)) return
+    onAdd(type)
+    onOpenChange(false)
+  }
+
+  const getProblem = (type: FirmwareDevice["Type"]) => {
+    if (!isAddableDeviceType(type)) return undefined
+    const problem = getAddDeviceProblem(type, controller, devices)
+    return (
+      problem &&
+      t(`ControllerManagement.DeviceConfiguration.Add.${problem}`, {
+        limit: getDeviceLimit(type, controller),
+      })
+    )
+  }
 
   return (
     <Drawer direction="right" open={open} onOpenChange={onOpenChange}>
@@ -67,29 +100,36 @@ const AddDeviceDrawer = ({ open, onOpenChange }: AddDeviceDrawerProps) => {
                   {groupLabel}
                 </h3>
                 <div className="border-border divide-border flex flex-col divide-y overflow-hidden rounded-md border">
-                  {DEVICE_TYPES[group].map((type) => (
-                    <button
-                      key={type}
-                      type="button"
-                      className="hover:bg-accent focus-visible:bg-accent flex cursor-pointer flex-row items-center gap-3 px-3 py-2 text-left outline-hidden"
-                      onClick={() => onOpenChange(false)}
-                    >
-                      <DeviceIcon
-                        variant={type as DeviceElementType}
-                        className="h-5 w-5 shrink-0"
-                      />
-                      <span className="flex flex-col">
-                        <span className="font-medium">
-                          {t(`Types.${type}`)}
+                  {DEVICE_TYPES[group].map((type) => {
+                    const problem = getProblem(type)
+                    const disabled = !isAddableDeviceType(type) || !!problem
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        disabled={disabled}
+                        className="hover:bg-accent focus-visible:bg-accent flex cursor-pointer flex-row items-center gap-3 px-3 py-2 text-left outline-hidden disabled:pointer-events-none disabled:opacity-50"
+                        onClick={() => addDevice(type)}
+                      >
+                        <DeviceIcon
+                          variant={type as DeviceElementType}
+                          disabled={disabled}
+                          className="h-5 w-5 shrink-0"
+                        />
+                        <span className="flex flex-col">
+                          <span className="font-medium">
+                            {t(`Types.${type}`)}
+                          </span>
+                          <span className="text-muted-foreground text-xs">
+                            {problem ??
+                              t(
+                                `ControllerManagement.DeviceConfiguration.Add.Types.${type}`,
+                              )}
+                          </span>
                         </span>
-                        <span className="text-muted-foreground text-xs">
-                          {t(
-                            `ControllerManagement.DeviceConfiguration.Add.Types.${type}`,
-                          )}
-                        </span>
-                      </span>
-                    </button>
-                  ))}
+                      </button>
+                    )
+                  })}
                 </div>
               </section>
             )

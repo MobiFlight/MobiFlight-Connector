@@ -180,6 +180,17 @@ export class ControllerManagementPage {
         Devices: [
           { Name: "Battery master", Label: "Battery master", Type: "Button" },
         ],
+        // 2, 3 and 8 are used, the LCD display uses 20 and 21
+        Pins: [
+          { Pin: 2, Name: "2", isAnalog: false, isPWM: true, isI2C: false },
+          { Pin: 3, Name: "3", isAnalog: false, isPWM: true, isI2C: false },
+          { Pin: 8, Name: "8", isAnalog: false, isPWM: true, isI2C: false },
+          { Pin: 20, Name: "20", isAnalog: false, isPWM: false, isI2C: true },
+          { Pin: 21, Name: "21", isAnalog: false, isPWM: false, isI2C: true },
+          { Pin: 22, Name: "22", isAnalog: false, isPWM: false, isI2C: false },
+          { Pin: 23, Name: "23", isAnalog: false, isPWM: false, isI2C: false },
+        ],
+        ModuleLimits: { MaxButtons: 68, MaxOutputs: 68 },
         DeviceConfiguration: {
           ModuleType: "MobiFlight Mega",
           ModuleName: "Overhead Panel",
@@ -229,6 +240,12 @@ export class ControllerManagementPage {
         ConnectionStatus: "Detected",
         Enabled: true,
         Devices: [],
+        Pins: [
+          { Pin: 2, Name: "2", isAnalog: false, isPWM: true, isI2C: false },
+          { Pin: 3, Name: "3", isAnalog: false, isPWM: true, isI2C: false },
+          { Pin: 4, Name: "4", isAnalog: false, isPWM: true, isI2C: false },
+        ],
+        ModuleLimits: { MaxButtons: 3, MaxOutputs: 1 },
         DeviceConfiguration: {
           ModuleType: "MobiFlight Mega",
           ModuleName: "Radio Panel",

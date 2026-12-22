@@ -37,7 +37,25 @@ export type Controller = {
   FirmwareOptions?: FirmwareOption[]
   /** For MobiFlight controllers: the devices as the firmware stores them, with their pins */
   DeviceConfiguration?: DeviceConfiguration
+  /** For MobiFlight controllers: the pins of the board, from its board definition */
+  Pins?: BoardPin[]
+  /** For MobiFlight controllers: how many devices of a type the board supports, from its board definition */
+  ModuleLimits?: ModuleLimits
   Devices: DeviceReference[]
+}
+
+export type BoardPin = {
+  Pin: number
+  /** The label on the board, e.g. "A0"; the pin number if it has none */
+  Name: string
+  isAnalog: boolean
+  isPWM: boolean
+  isI2C: boolean
+}
+
+export type ModuleLimits = {
+  MaxButtons: number
+  MaxOutputs: number
 }
 
 /** The device configuration of a MobiFlight controller; pins are pin numbers as text, e.g. "22" */

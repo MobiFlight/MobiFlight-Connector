@@ -151,6 +151,8 @@
       "AddDevice": "Gerät hinzufügen",
       "Add": {
         "Description": "Wähle einen Gerätetyp, um ihn hinzuzufügen.",
+        "LimitReached": "Du hast das Limit von {{limit}} für dieses Board erreicht",
+        "NoFreePin": "Es ist kein Pin mehr frei",
         "Inputs": "Eingänge",
         "Outputs": "Ausgänge",
         "Types": {
@@ -166,6 +168,13 @@
           "Stepper": "Instrumente mit genauen oder ganzen Umdrehungen",
           "ShiftRegister": "Viele LEDs an 3 Pins"
         }
+      },
+      "New": "Neu",
+      "PendingChanges_one": "{{count}} Änderung nicht hochgeladen",
+      "PendingChanges_other": "{{count}} Änderungen nicht hochgeladen",
+      "ReadOnly": {
+        "FirmwareOutdated": "Aktualisiere die Firmware, um Änderungen vorzunehmen.",
+        "FirmwareJob": "Warte, bis der Controller bereit ist."
       },
       "NoMatch": "Keine Geräte entsprechen deinem Filter.",
       "FirmwareOutdated": "Firmware {{version}} ist veraltet. Aktualisiere sie, um Änderungen vorzunehmen."
