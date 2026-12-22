@@ -3116,6 +3116,38 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public void PublishConnectedDevices_ShouldListMobiFlightBoardAsDisconnected_WhenItWasDetectedBefore()
+        {
+            // Arrange
+            var json = "{}";
+            _executionManager.ControllerSettings = new ControllerSettingsStore(() => json, updated => json = updated);
+
+            var board = new Mock<MobiFlightModule>("COM7", new Board { Info = new Info { FriendlyName = "Arduino Mega 2560" } }) { CallBase = true };
+            board.Setup(m => m.Name).Returns("Overhead Panel");
+            board.Setup(m => m.Serial).Returns("SN-1");
+            typeof(MobiFlightModule).GetField("_config", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(board.Object, new Firmware.Config());
+
+            var detectedBoards = new List<MobiFlightModule> { board.Object };
+            var cache = new Mock<MobiFlightCache> { CallBase = true };
+            cache.Setup(c => c.GetModules()).Returns(() => detectedBoards);
+            typeof(ExecutionManager).GetField("mobiFlightCache", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(_executionManager, cache.Object);
+
+            _executionManager.PublishConnectedDevices();
+            detectedBoards.Clear();
+
+            // Act
+            _executionManager.PublishConnectedDevices();
+
+            // Assert
+            var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
+            var disconnectedBoard = controllers.Single(c => c.Serial == "SN-1");
+            Assert.AreEqual("Overhead Panel", disconnectedBoard.Name);
+            Assert.AreEqual(ConnectionStatus.Disconnected, disconnectedBoard.ConnectionStatus);
+        }
+
+        [TestMethod]
         public void PublishConnectedDevices_ShouldListNoDisconnectedControllers_WhenNoneWereSeenBefore()
         {
             // Arrange

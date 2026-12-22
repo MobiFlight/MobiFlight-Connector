@@ -339,9 +339,12 @@ namespace MobiFlight
         {
             var connectedControllers = new List<Controller>();
 
+            // Every detected controller is remembered, so it stays listed while it is disconnected.
+            // HID controllers and MIDI boards register in their managers.
 #if ARCAZE
             arcazeCache.getModuleInfo().ToList().ForEach(controller =>
             {
+                ControllerSettings.RegisterDetectedController(controller.Serial, controller.Name, ControllerType.Arcaze, []);
                 connectedControllers.Add(new Controller()
                 {
                     Name = controller.Name,
@@ -354,6 +357,7 @@ namespace MobiFlight
 
             mobiFlightCache.GetModules().ToList().ForEach(controller =>
             {
+                ControllerSettings.RegisterDetectedController(controller.Serial, controller.Name, ControllerType.MobiFlight, []);
                 var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(controller.HardwareId);
                 connectedControllers.Add(new Controller()
                 {
