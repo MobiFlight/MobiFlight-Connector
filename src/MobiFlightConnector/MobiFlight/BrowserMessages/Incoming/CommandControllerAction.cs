@@ -1,5 +1,8 @@
+using MobiFlight.Base.Serialization.Json;
+using MobiFlight.Firmware;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
+using System.Collections.Generic;
 
 namespace MobiFlight.BrowserMessages.Incoming
 {
@@ -8,7 +11,10 @@ namespace MobiFlight.BrowserMessages.Incoming
         updateFirmware,
         installFirmware,
         removeFirmware,
-        retryFirmwareJob
+        retryFirmwareJob,
+        uploadDeviceConfiguration,
+        saveDeviceConfiguration,
+        openDeviceConfiguration
     }
 
     /// <summary>
@@ -35,5 +41,11 @@ namespace MobiFlight.BrowserMessages.Incoming
         /// </summary>
         [JsonProperty("deviceConfig")]
         public string DeviceConfig { get; set; }
+
+        /// <summary>
+        /// All devices of the edited device configuration, only for uploadDeviceConfiguration and saveDeviceConfiguration
+        /// </summary>
+        [JsonProperty("devices", ItemConverterType = typeof(FirmwareDeviceConverter))]
+        public List<BaseDevice> Devices { get; set; }
     }
 }

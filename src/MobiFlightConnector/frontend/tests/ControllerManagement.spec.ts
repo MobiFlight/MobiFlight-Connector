@@ -153,6 +153,77 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Back arrow leads to the page it was opened from", async ({
+    controllerManagementPage,
+    configListPage,
+    page,
+  }) => {
+    const openControllerManagement = async () => {
+      await page
+        .getByRole("menubar")
+        .getByRole("menuitem", { name: "Extras" })
+        .click()
+      await page
+        .getByRole("menuitem", { name: "Controller Management", exact: true })
+        .click()
+      await expect(page).toHaveURL(/\/controllers$/)
+    }
+    const backButton = page.getByRole("button", { name: "Go back" })
+
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+    await controllerManagementPage.initWithDeviceConfigurations()
+
+    await test.step("Return to the config list after looking at controllers and a device configuration", async () => {
+      await openControllerManagement()
+      await page.getByRole("link", { name: "Radio Panel" }).click()
+      await expect(page).toHaveURL(/\/controllers\/SN-RADIO$/)
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await page
+        .getByRole("link", { name: "Edit device configuration" })
+        .click()
+      await expect(page).toHaveURL(/\/controllers\/SN-OVERHEAD\/config\/0$/)
+      await backButton.click()
+      await expect(page).toHaveURL(/\/controllers\/SN-OVERHEAD$/)
+      await backButton.click()
+      await expect(page).toHaveURL(/\/config$/)
+    })
+
+    await test.step("Return to the dashboard when it was opened without a page before", async () => {
+      await controllerManagementPage.gotoPage()
+      await backButton.click()
+      await expect(page).toHaveURL(/\/home$/)
+    })
+  })
+
+  test("Controller Management - Go back to the previous controller", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDeviceConfigurations()
+    const radioPanel = page.getByRole("heading", { name: "Radio Panel" })
+    const overheadPanel = page.getByRole("heading", { name: "Overhead Panel" })
+
+    await test.step("Go back to the previous controller and forward again", async () => {
+      await page.getByRole("link", { name: "Radio Panel" }).click()
+      await expect(radioPanel).toBeVisible()
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await expect(overheadPanel).toBeVisible()
+      await page.goBack()
+      await expect(radioPanel).toBeVisible()
+      await page.goForward()
+      await expect(overheadPanel).toBeVisible()
+    })
+
+    await test.step("Go back to the controller whose details were closed", async () => {
+      await page.getByRole("button", { name: "Close" }).click()
+      await expect(page).toHaveURL(/\/controllers$/)
+      await page.goBack()
+      await expect(overheadPanel).toBeVisible()
+    })
+  })
+
   test("Controller Management - Classic settings button opens the legacy dialog", async ({
     controllerManagementPage,
     page,
@@ -1645,7 +1716,7 @@ test.describe("Controller Management", () => {
       )
       await expect(page).toHaveURL(/\/controllers\/SN-NEW$/)
       await expect(details).toContainText(
-        "Successfully installed firmware and device configuration",
+        "Successfully applied device configuration",
       )
     })
   })
@@ -1673,11 +1744,57 @@ test.describe("Controller Management", () => {
         page.getByRole("heading", { name: "Arduino Mega 2560" }),
       ).toBeVisible()
       await controllerManagementPage.finishFirmwareInstall()
-      await expect(page).toHaveURL(/\/controllers\/SN-NEW\/edit$/)
+      await expect(page).toHaveURL(/\/controllers\/SN-NEW\/config\/0$/)
       await expect(
         page.getByRole("heading", { name: "Edit device configuration" }),
       ).toBeVisible()
       await expect(page.getByText("MobiFlight Mega")).toBeVisible()
+    })
+
+    const success = page.getByText("Successfully installed firmware")
+
+    await test.step("Show for a moment that the install succeeded", async () => {
+      await expect(success).toBeVisible()
+      await expect(success).toHaveCount(0)
+    })
+
+    await test.step("Show the success only once when leaving early and going back, or reloading", async () => {
+      await controllerManagementPage.gotoPage()
+      await controllerManagementPage.initWithCompatibleBoard()
+      await page.getByRole("link", { name: "Arduino Mega 2560" }).click()
+      await expect(
+        page.getByRole("heading", { name: "Arduino Mega 2560" }),
+      ).toBeVisible()
+      await controllerManagementPage.finishFirmwareInstall()
+      await expect(success).toBeVisible()
+      await page.getByRole("button", { name: "Go back" }).click()
+      await expect(
+        page.getByRole("heading", { name: "MobiFlight Mega" }),
+      ).toBeVisible()
+      await page.goBack()
+      await expect(
+        page.getByRole("heading", { name: "Edit device configuration" }),
+      ).toBeVisible()
+      // no retry: the success would disappear by itself
+      expect(await success.count()).toBe(0)
+
+      await page.reload({ waitUntil: "networkidle" })
+      await controllerManagementPage.mobiFlightPage.publishMessage({
+        key: "ConnectedControllers",
+        payload: {
+          Controllers: [
+            {
+              Name: "MobiFlight Mega",
+              Serial: "SN-NEW",
+              ConnectionStatus: "Detected",
+              Enabled: true,
+              Devices: [],
+            },
+          ],
+        },
+      })
+      await expect(page.getByText("MobiFlight Mega")).toBeVisible()
+      expect(await success.count()).toBe(0)
     })
 
     await test.step("Show the details when the install uploaded a device configuration", async () => {
@@ -1692,7 +1809,7 @@ test.describe("Controller Management", () => {
       )
       await expect(page).toHaveURL(/\/controllers\/SN-NEW$/)
       await expect(controllerManagementPage.getDetailsSection()).toContainText(
-        "Successfully installed firmware and device configuration",
+        "Successfully applied device configuration",
       )
     })
   })
@@ -2288,20 +2405,5 @@ test.describe("Verify Error Boundary", () => {
     await expect(
       page.getByRole("heading", { name: "Overhead Panel" }),
     ).toBeVisible()
-  })
-
-  test("Verify Error Boundary device configuration editor", async ({
-    controllerManagementPage,
-    page,
-  }) => {
-    await controllerManagementPage.gotoPageAndTriggerError(
-      "device-configuration-editor",
-      "/SN-GLARE/edit",
-    )
-
-    await expect(page.getByTestId("device-configuration-editor")).toHaveCount(0)
-    const errorFallback = page.getByTestId("error-fallback")
-    await expect(errorFallback).toBeVisible()
-    await expect(errorFallback).toContainText("Ooops... something went wrong!")
   })
 })

@@ -2,10 +2,10 @@ import TwoStateIcon from "@/components/icons/TwoStateIcon"
 import Input from "@/components/Input"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { toConnectorValue, toText } from "@/lib/connectorValue"
 import messageExchange from "@/lib/messageExchange"
 import { useConfigItemStateValue } from "@/stores/configItemStateStore"
 import { ConnectorValue, IConfigItem } from "@/types/config"
-import { ConnectorValueType } from "@/types/connectorValue"
 import { CommandConfigContextMenu } from "@/types/commands"
 import { IconFlask, IconPlayerStopFilled } from "@tabler/icons-react"
 import { useEffect, useRef, useState } from "react"
@@ -24,20 +24,6 @@ export interface ConfigWizardTestPanelProps {
 }
 
 const CONFIG_CHANGE_TEST_DELAY = 150
-
-// These two methods should be moved
-// to a utility file for handling ConnectorValue conversions
-const toText = (value?: ConnectorValue) =>
-  value?.type === ConnectorValueType.String
-    ? (value.String ?? "")
-    : String(value?.Float64 ?? "")
-
-const toConnectorValue = (text: string): ConnectorValue => {
-  const number = Number(text)
-  return text.trim() !== "" && !isNaN(number)
-    ? { type: ConnectorValueType.Float, Float64: number, String: null }
-    : { type: ConnectorValueType.String, Float64: 0, String: text }
-}
 
 const ConfigWizardTestPanel = ({
   configItem,

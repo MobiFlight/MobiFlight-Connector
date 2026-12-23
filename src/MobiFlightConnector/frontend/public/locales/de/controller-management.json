@@ -99,7 +99,7 @@
         "UploadDeviceConfiguration": {
           "Running": "Gerätekonfiguration wird hochgeladen",
           "Failed": "Die Gerätekonfiguration konnte nicht hochgeladen werden.",
-          "Succeeded": "Firmware und Gerätekonfiguration erfolgreich installiert"
+          "Succeeded": "Gerätekonfiguration erfolgreich übernommen"
         },
         "RemoveFirmware": {
           "Running": "Firmware wird entfernt",
@@ -142,7 +142,143 @@
       "Install": "Installieren"
     },
     "DeviceConfiguration": {
-      "Title": "Gerätekonfiguration bearbeiten"
+      "Title": "Gerätekonfiguration bearbeiten",
+      "FilterPlaceholder": "Nach Name oder Pin filtern",
+      "Empty": {
+        "Title": "Noch keine Geräte",
+        "Hint": "Füge dein erstes Gerät hinzu, um loszulegen."
+      },
+      "OpenFile": "Datei öffnen",
+      "SaveToFile": "In Datei speichern",
+      "Notifications": {
+        "Saved": {
+          "Title": "Gerätekonfiguration gespeichert",
+          "Description": "Wir haben die Gerätekonfiguration in {{fileName}} gespeichert."
+        },
+        "SaveFailed": {
+          "Title": "Speichern fehlgeschlagen",
+          "Description": "Wir konnten die Gerätekonfiguration nicht in {{fileName}} speichern: {{errorMessage}}"
+        },
+        "OpenFailed": {
+          "Title": "Öffnen fehlgeschlagen",
+          "Description": "Wir konnten {{fileName}} nicht öffnen: {{errorMessage}}"
+        }
+      },
+      "BoardTypeWarning": {
+        "Title": "Diese Datei öffnen?",
+        "OtherType": "Diese Datei wurde für einen {{fileBoardType}} erstellt, aber dein Controller ist ein {{boardType}}. Die Gerätekonfiguration funktioniert vielleicht nicht.",
+        "NoType": "Diese Datei stammt aus einer älteren MobiFlight-Version und enthält keine Angabe, für welchen Controller sie erstellt wurde. Die Gerätekonfiguration funktioniert vielleicht nicht.",
+        "Keep": "Aktuelle Geräte behalten",
+        "OpenAnyway": "Trotzdem öffnen"
+      },
+      "AddDevice": "Gerät hinzufügen",
+      "Add": {
+        "Description": "Wähle einen Gerätetyp, um ihn hinzuzufügen.",
+        "LimitReached": "Du hast das Limit von {{limit}} für dieses Board erreicht",
+        "NotEnoughPins": "Es sind nicht genug freie Pins übrig",
+        "Inputs": "Eingänge",
+        "Outputs": "Ausgänge",
+        "Types": {
+          "Button": "Taster und Schalter",
+          "Encoder": "Drehknöpfe ohne Anschlag",
+          "AnalogInput": "Potentiometer, Schieberegler und Achsen",
+          "InputMultiplexer": "Viele Taster und Schalter an wenigen Pins",
+          "InputShiftRegister": "Viele Taster und Schalter an 3 Pins",
+          "Output": "LEDs und andere Ein/Aus-Ausgänge",
+          "LedModule": "Zahlenanzeigen, z. B. für Funkfrequenzen",
+          "LcdDisplay": "Textdisplays mit I2C-Anschluss",
+          "Servo": "Zeiger mit festem Bewegungsbereich",
+          "Stepper": "Instrumente mit genauen oder ganzen Umdrehungen",
+          "ShiftRegister": "Viele LEDs an 3 Pins"
+        },
+        "NoI2CPins": "Dieses Board hat keine I2C-Pins",
+        "I2CPinsUsed": "Andere Geräte verwenden die I2C-Pins",
+        "CustomDevices": "Custom Devices"
+      },
+      "Form": {
+        "Name": "Name",
+        "NameError": {
+          "Required": "Bitte gib einen Namen ein.",
+          "TooLong": "Der Name darf höchstens {{max}} Zeichen haben.",
+          "ReservedCharacter": "Diese Zeichen sind nicht erlaubt: {{characters}}",
+          "AlreadyUsed": "Ein anderes Gerät hat bereits diesen Namen."
+        },
+        "Pin": "Pin",
+        "PinLeft": "Linker Pin",
+        "PinRight": "Rechter Pin",
+        "Sensitivity": "Empfindlichkeit",
+        "SensitivityHigh": "Hoch",
+        "SensitivityLow": "Niedrig",
+        "SwapDirection": "Drehrichtung tauschen",
+        "EncoderType": "Encoder-Typ",
+        "EncoderTypes": {
+          "0": "1 Rastung pro Zyklus (11)",
+          "1": "1 Rastung pro Zyklus (00)",
+          "2": "2 Rastungen pro Zyklus (00, 11)",
+          "3": "2 Rastungen pro Zyklus (01, 10)",
+          "4": "4 Rastungen pro Zyklus"
+        },
+        "PinLatch": "Latch-Pin",
+        "PinClock": "Clock-Pin",
+        "PinData": "Data-Pin",
+        "RegisterCount": "Anzahl der 8-Bit-Register",
+        "PinDin": "DIN-Pin",
+        "PinCs": "CS-Pin",
+        "PinClk": "CLK-Pin",
+        "DisplayType": "Display-Typ",
+        "DisplayTypes": {
+          "0": "MAX7219 / MAX7221",
+          "253": "TM1637, 4 Stellen",
+          "254": "TM1637, 6 Stellen"
+        },
+        "ModuleCount": "Anzahl der Module",
+        "Brightness": "Helligkeit",
+        "PinNumber": "Pin {{number}}",
+        "PinAutoZero": "Auto-Zero-Pin",
+        "AutoZeroNone": "Keiner",
+        "Preset": "Voreinstellung",
+        "Presets": {
+          "0": "28BYJ, Vollschritt (klassisch)",
+          "1": "28BYJ, Halbschritt (empfohlen)",
+          "2": "x.27, Halbschritt",
+          "3": "Generisch, EasyDriver",
+          "255": "Eigener Stepper"
+        },
+        "StepperMode": "Modus",
+        "StepperModes": {
+          "0": "Vollschritt",
+          "1": "Halbschritt",
+          "2": "Treiber"
+        },
+        "Backlash": "Spiel",
+        "Speed": "Geschwindigkeit",
+        "Acceleration": "Beschleunigung",
+        "StepsPerRevolution": "Schritte pro Umdrehung",
+        "Deactivate": "Stepper ausschalten, wenn er seine Position erreicht",
+        "Address": "Adresse",
+        "Columns": "Spalten",
+        "Lines": "Zeilen",
+        "PinSelect": "Select-Pin S{{number}}",
+        "PinSelectHint": "Alle Multiplexer des Controllers teilen sich die Select-Pins.",
+        "MultiplexerType": "Multiplexer-Typ",
+        "MultiplexerTypes": {
+          "1": "8 Bit (74x4051)",
+          "2": "16 Bit (74x4067)"
+        },
+        "AdditionalSettings": "Zusätzliche Einstellungen"
+      },
+      "Test": {
+        "Title": "Test",
+        "Value": "Wert",
+        "InputHint": "Drücke oder drehe das Gerät, um seine Ereignisse hier zu sehen.",
+        "ApplyAndTest": "Anwenden und testen"
+      },
+      "ReadOnly": {
+        "FirmwareOutdated": "Aktualisiere die Firmware, um Änderungen vorzunehmen.",
+        "FirmwareJob": "Warte, bis der Controller bereit ist."
+      },
+      "NoMatch": "Keine Geräte entsprechen deinem Filter.",
+      "FirmwareOutdated": "Firmware {{version}} ist veraltet. Aktualisiere sie, um Änderungen vorzunehmen."
     }
   }
 }

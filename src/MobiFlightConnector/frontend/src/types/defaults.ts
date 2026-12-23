@@ -15,7 +15,9 @@ import {
   XplaneSource,
 } from "@/types/config"
 import {
+  CustomDeviceDefinition,
   DeviceCapability,
+  FirmwareDevice,
   OutputDeviceType,
   StepperProfilePreset,
 } from "@/types/controller"
@@ -172,5 +174,152 @@ export const OutputDeviceConfigDefaults = {
     CustomType: "",
     MessageType: 0,
     Value: "",
+  }),
+}
+
+/** The devices of a device configuration as the firmware stores them, not the devices of a config item */
+export const FirmwareDeviceDefaults = {
+  createByType: (
+    type: FirmwareDevice["Type"],
+    name: string,
+    pins: string[],
+  ): FirmwareDevice => {
+    switch (type) {
+      case "Button":
+        return FirmwareDeviceDefaults.createButton(name, pins)
+      case "Output":
+        return FirmwareDeviceDefaults.createOutput(name, pins)
+      case "Encoder":
+        return FirmwareDeviceDefaults.createEncoder(name, pins)
+      case "AnalogInput":
+        return FirmwareDeviceDefaults.createAnalogInput(name, pins)
+      case "Servo":
+        return FirmwareDeviceDefaults.createServo(name, pins)
+      case "ShiftRegister":
+        return FirmwareDeviceDefaults.createShiftRegister(name, pins)
+      case "InputShiftRegister":
+        return FirmwareDeviceDefaults.createInputShiftRegister(name, pins)
+      case "LedModule":
+        return FirmwareDeviceDefaults.createLedModule(name, pins)
+      case "Stepper":
+        return FirmwareDeviceDefaults.createStepper(name, pins)
+      case "LcdDisplay":
+        return FirmwareDeviceDefaults.createLcdDisplay(name)
+      case "InputMultiplexer":
+        return FirmwareDeviceDefaults.createInputMultiplexer(name, pins)
+      default:
+        throw new Error(`Unsupported firmware device type: ${type}`)
+    }
+  },
+  createButton: (name: string, [pin]: string[]): FirmwareDevice => ({
+    Type: "Button",
+    Name: name,
+    Pin: pin,
+  }),
+  createOutput: (name: string, [pin]: string[]): FirmwareDevice => ({
+    Type: "Output",
+    Name: name,
+    Pin: pin,
+  }),
+  createEncoder: (
+    name: string,
+    [leftPin, rightPin]: string[],
+  ): FirmwareDevice => ({
+    Type: "Encoder",
+    Name: name,
+    PinLeft: leftPin,
+    PinRight: rightPin,
+    EncoderType: "0",
+  }),
+  createAnalogInput: (name: string, [pin]: string[]): FirmwareDevice => ({
+    Type: "AnalogInput",
+    Name: name,
+    Pin: pin,
+    Sensitivity: "5",
+  }),
+  createServo: (name: string, [pin]: string[]): FirmwareDevice => ({
+    Type: "Servo",
+    Name: name,
+    DataPin: pin,
+  }),
+  createShiftRegister: (
+    name: string,
+    [dataPin, clockPin, latchPin]: string[],
+  ): FirmwareDevice => ({
+    Type: "ShiftRegister",
+    Name: name,
+    LatchPin: latchPin,
+    ClockPin: clockPin,
+    DataPin: dataPin,
+    NumModules: "1",
+  }),
+  createInputShiftRegister: (
+    name: string,
+    [dataPin, clockPin, latchPin]: string[],
+  ): FirmwareDevice => ({
+    Type: "InputShiftRegister",
+    Name: name,
+    LatchPin: latchPin,
+    ClockPin: clockPin,
+    DataPin: dataPin,
+    NumModules: "1",
+  }),
+  createLedModule: (
+    name: string,
+    [dinPin, clsPin, clkPin]: string[],
+  ): FirmwareDevice => ({
+    Type: "LedModule",
+    Name: name,
+    ModelType: "0",
+    DinPin: dinPin,
+    ClsPin: clsPin,
+    ClkPin: clkPin,
+    Brightness: 15,
+    NumModules: "1",
+  }),
+  /** Starts with the recommended preset: 28BYJ, half-step mode */
+  createStepper: (
+    name: string,
+    [pin1, pin2, pin3, pin4]: string[],
+  ): FirmwareDevice => ({
+    Type: "Stepper",
+    Name: name,
+    Pin1: pin1,
+    Pin2: pin2,
+    Pin3: pin3,
+    Pin4: pin4,
+    BtnPin: "0",
+    Mode: 1,
+    Backlash: 6,
+    Deactivate: false,
+    Profile: 1,
+  }),
+  createLcdDisplay: (name: string): FirmwareDevice => ({
+    Type: "LcdDisplay",
+    Name: name,
+    Address: 0x27,
+    Cols: 16,
+    Lines: 2,
+  }),
+  /** The first 4 pins are the select pins, the last one is the data pin */
+  createInputMultiplexer: (name: string, pins: string[]): FirmwareDevice => ({
+    Type: "InputMultiplexer",
+    Name: name,
+    DataPin: pins[4],
+    NumBytes: "2",
+    Selector: { PinSx: pins.slice(0, 4) },
+  }),
+  createCustomDevice: (
+    name: string,
+    definition: CustomDeviceDefinition,
+    pins: string[],
+  ): FirmwareDevice => ({
+    Type: "CustomDevice",
+    Name: name,
+    CustomType: definition.Info.Type,
+    ConfiguredPins: pins,
+    Config: definition.Config.Custom?.Enabled
+      ? definition.Config.Custom.Value
+      : "",
   }),
 }

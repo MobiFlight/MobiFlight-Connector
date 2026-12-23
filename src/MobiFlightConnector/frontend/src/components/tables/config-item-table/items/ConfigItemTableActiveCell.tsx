@@ -1,8 +1,8 @@
+import DragHandle from "@/components/DragHandle"
 import { Switch } from "@/components/ui/switch"
 import messageExchange from "@/lib/messageExchange"
 import { CommandConfigBulkAction } from "@/types/commands"
 import { IConfigItem } from "@/types/config"
-import { IconGripVertical } from "@tabler/icons-react"
 
 import { Row } from "@tanstack/react-table"
 
@@ -28,12 +28,7 @@ function ConfigItemTableActiveCell({ row }: ConfigItemTableActiveCellProps) {
 
   return (
     <div className="flex flex-row py-2">
-      <div
-        role="button"
-        className="cursor-move px-1 text-gray-500 opacity-10 transition-opacity delay-100 ease-in group-hover/row:opacity-100 group-hover/row:delay-100 group-hover/row:ease-out dark:text-gray-300"
-      >
-        <IconGripVertical className="stroke-2" />
-      </div>
+      <DragHandle />
       <div className="flex flex-row items-center">
         <Switch
           checked={row.getValue("Active") as boolean}

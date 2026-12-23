@@ -3,12 +3,14 @@ using MobiFlight;
 using MobiFlight.BrowserMessages;
 using MobiFlight.BrowserMessages.Incoming;
 using MobiFlight.BrowserMessages.Incoming.Handler;
+using MobiFlight.Firmware;
 using MobiFlight.FSUIPC;
 using MobiFlight.ProSim;
 using MobiFlight.SimConnectMSFS;
 using MobiFlight.xplane;
 using Moq;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
@@ -32,6 +34,7 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
             mockExecutionManager.Setup(m => m.InstallFirmwareAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>())).Returns(Task.CompletedTask);
             mockExecutionManager.Setup(m => m.RemoveFirmwareAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
             mockExecutionManager.Setup(m => m.RetryFirmwareJobAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
+            mockExecutionManager.Setup(m => m.UploadDeviceConfigurationAsync(It.IsAny<string>(), It.IsAny<List<BaseDevice>>())).Returns(Task.CompletedTask);
 
             handler = new CommandControllerActionHandler(() => mockExecutionManager.Object);
         }
@@ -139,6 +142,23 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
             // Assert
             mockExecutionManager.Verify(m => m.RetryFirmwareJobAsync("SN-1"), Times.Once);
             mockExecutionManager.Verify(m => m.UpdateFirmwareAsync(It.IsAny<string>()), Times.Never);
+        }
+
+        #endregion
+
+        #region Upload device configuration
+
+        [TestMethod]
+        public async Task HandleAsync_ShouldUploadTheDevices_WhenTheActionIsUploadDeviceConfiguration()
+        {
+            // Arrange
+            var devices = new List<BaseDevice> { new Button { Name = "Battery master", Pin = "22" } };
+
+            // Act
+            await handler.HandleAsync(new CommandControllerAction { Action = CommandControllerActionType.uploadDeviceConfiguration, Serial = "SN-1", Devices = devices });
+
+            // Assert
+            mockExecutionManager.Verify(m => m.UploadDeviceConfigurationAsync("SN-1", devices), Times.Once);
         }
 
         #endregion

@@ -366,6 +366,10 @@ namespace MobiFlight
                     Devices = controller.GetControllerDevices()
                                         .ToList(),
                     Firmware = CreateFirmware(controller.ToMobiFlightModuleInfo()),
+                    DeviceConfiguration = CreateDeviceConfiguration(controller.Config, controller.Type),
+                    Pins = controller.Board?.Pins,
+                    ModuleLimits = controller.Board?.ModuleLimits,
+                    CustomDeviceDefinitions = GetSupportedCustomDevices(controller.Board, CustomDevices.CustomDeviceDefinitions.GetAll()),
                     VendorId = vendorId,
                     ProductId = productId
                 });
@@ -508,7 +512,7 @@ namespace MobiFlight
             }
 
             var steps = CreateFlashSteps(module, FirmwareUpdateStep.CreateInstall(module));
-            if (file is not null) steps.Add(DeviceConfigurationUploadStep.Create(module, mobiFlightCache, file));
+            if (file is not null) steps.Add(DeviceConfigurationUploadStep.Create(module, mobiFlightCache, () => Firmware.Config.LoadFromFile(file)));
             return steps;
         }
 
@@ -586,6 +590,94 @@ namespace MobiFlight
         }
 
         /// <summary>
+        /// Uploads the edited devices to a MobiFlight board, as a firmware job (issue #1694)
+        /// </summary>
+        /// <param name="devices">All devices of the device configuration; an empty list removes every device from the board</param>
+        public virtual async Task UploadDeviceConfigurationAsync(string serial, List<Firmware.BaseDevice> devices)
+        {
+            var module = mobiFlightCache.GetModuleBySerial(serial);
+            if (module is null || devices is null)
+            {
+                Log.Instance.log($"Cannot upload the device configuration to {serial}: the {(module is null ? "controller is unknown" : "devices are missing")}.", LogSeverity.Error);
+                return;
+            }
+
+            var step = DeviceConfigurationUploadStep.Create(module, mobiFlightCache, () => new Firmware.Config { Items = devices });
+            await RunDeviceConfigurationJobAsync(serial, module.Name, [step]);
+        }
+
+        /// <summary>
+        /// Runs the job that uploads the device configuration and tells the frontend that it succeeded
+        /// </summary>
+        internal async Task RunDeviceConfigurationJobAsync(string serial, string name, IReadOnlyList<FirmwareJobStep> steps)
+        {
+            await FirmwareJobs.RunAsync(serial, steps, name: name, onSucceeded: () =>
+                MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = serial, Step = DeviceConfigurationUploadStep.Name }));
+        }
+
+        /// <summary>
+        /// Saves the edited devices of a MobiFlight board to a file (issue #1694)
+        /// </summary>
+        /// <param name="devices">All devices of the device configuration, also the ones that aren't uploaded yet</param>
+        public virtual void SaveDeviceConfiguration(string serial, List<Firmware.BaseDevice> devices, string filePath)
+        {
+            var module = mobiFlightCache.GetModuleBySerial(serial);
+            if (module is null || devices is null)
+            {
+                Log.Instance.log($"Cannot save the device configuration of {serial}: the {(module is null ? "controller is unknown" : "devices are missing")}.", LogSeverity.Error);
+                return;
+            }
+
+            SaveDeviceConfiguration(module, devices, filePath);
+        }
+
+        /// <summary>
+        /// Saves the devices with the type and the name of the board, and tells the frontend whether it worked
+        /// </summary>
+        internal static void SaveDeviceConfiguration(MobiFlightModule module, List<Firmware.BaseDevice> devices, string filePath)
+        {
+            var context = new Dictionary<string, string> { ["FileName"] = System.IO.Path.GetFileName(filePath) };
+            try
+            {
+                new Firmware.Config { ModuleType = module.Type, ModuleName = module.Name, Items = devices }.SaveToFile(filePath);
+                MessageExchange.Instance.Publish(new Notification { Event = "DeviceConfigurationSaved", Context = context });
+            }
+            catch (Exception ex)
+            {
+                Log.Instance.log($"Failed to save the device configuration of {module.Name} to {filePath}: {ex.Message}", LogSeverity.Error);
+                context["ErrorMessage"] = ex.Message;
+                MessageExchange.Instance.Publish(new Notification { Event = "DeviceConfigurationSaveFailed", Context = context });
+            }
+        }
+
+        /// <summary>
+        /// Reads a device configuration from a file and sends it to the frontend (issue #1694).
+        /// The board stays unchanged until the user uploads the devices.
+        /// </summary>
+        /// <param name="serial">The controller the file is opened for</param>
+        public virtual void OpenDeviceConfiguration(string serial, string filePath)
+        {
+            try
+            {
+                var deviceConfiguration = CreateDeviceConfiguration(Firmware.Config.LoadFromFile(filePath));
+                MessageExchange.Instance.Publish(new DeviceConfigurationOpened { Serial = serial, DeviceConfiguration = deviceConfiguration });
+            }
+            catch (Exception ex)
+            {
+                Log.Instance.log($"Failed to open the device configuration {filePath}: {ex.Message}", LogSeverity.Error);
+                MessageExchange.Instance.Publish(new Notification
+                {
+                    Event = "DeviceConfigurationOpenFailed",
+                    Context = new Dictionary<string, string>
+                    {
+                        ["FileName"] = System.IO.Path.GetFileName(filePath),
+                        ["ErrorMessage"] = ex.Message
+                    }
+                });
+            }
+        }
+
+        /// <summary>
         /// Tries the failed firmware job of the controller with this serial again.
         /// The steps that succeeded before are skipped.
         /// </summary>
@@ -651,6 +743,37 @@ namespace MobiFlight
             }
 
             AutoConnectStart();
+        }
+
+        /// <summary>
+        /// The device configuration of a MobiFlight board for the controller list. The multiplexer driver isn't a
+        /// device of its own, the multiplexer devices carry its pins, so it is left out.
+        /// </summary>
+        /// <param name="moduleType">The type of the board, because the board doesn't store it in its configuration. A file has its own.</param>
+        internal static Firmware.Config CreateDeviceConfiguration(Firmware.Config config, string moduleType = null)
+        {
+            if (config == null) return null;
+
+            var deviceConfiguration = new Firmware.Config
+            {
+                ModuleType = moduleType ?? config.ModuleType,
+                ModuleName = config.ModuleName,
+                PowerSavingTime = config.PowerSavingTime
+            };
+            deviceConfiguration.Items.AddRange(config.Items.Where(device => device.Type != DeviceType.MultiplexerDriver));
+            return deviceConfiguration;
+        }
+
+        /// <summary>
+        /// The custom devices the firmware of the board supports, for the controller list
+        /// </summary>
+        /// <returns>The definitions, or null if the board supports none</returns>
+        internal static List<CustomDevices.CustomDevice> GetSupportedCustomDevices(Board board, IEnumerable<CustomDevices.CustomDevice> definitions)
+        {
+            var supportedTypes = board?.Info?.CustomDeviceTypes;
+            if (supportedTypes is null || supportedTypes.Count == 0) return null;
+
+            return definitions.Where(definition => supportedTypes.Contains(definition.Info.Type)).ToList();
         }
 
         /// <summary>

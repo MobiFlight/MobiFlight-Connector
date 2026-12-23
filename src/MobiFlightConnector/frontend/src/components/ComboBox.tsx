@@ -24,6 +24,8 @@ export type ComboBoxProps<T> = HTMLAttributes<HTMLElement> & {
   getLabel: (item: T) => string
   isSelected: (item: T, selected?: T) => boolean
   setSelected: (item?: T) => void
+  /** Items that are shown but can't be selected */
+  isItemDisabled?: (item: T) => boolean
   placeholder?: string | null
   searchPlaceholder?: string | null
   noOptionsPlaceholder?: string | null
@@ -40,6 +42,7 @@ const ComboBox = <T,>({
   getLabel,
   isSelected,
   setSelected,
+  isItemDisabled,
   placeholder,
   searchPlaceholder,
   noOptionsPlaceholder,
@@ -116,6 +119,7 @@ const ComboBox = <T,>({
                     key={itemValue}
                     value={itemValue}
                     keywords={[itemLabel]}
+                    disabled={isItemDisabled?.(item)}
                     onSelect={() => {
                       if (itemValue === selectedValue) {
                         setSelected(undefined)

@@ -1,7 +1,12 @@
 import { ControllerType } from "@/types/config"
 import messageExchange from "@/lib/messageExchange"
 import { CommandControllerAction, CommandMainMenu } from "@/types/commands"
-import { ConnectionStatus, Controller } from "@/types/controller"
+import {
+  ConnectionStatus,
+  Controller,
+  CustomDeviceDefinition,
+  FirmwareDevice,
+} from "@/types/controller"
 
 /**
  * Derives the controller type from its serial.
@@ -110,6 +115,33 @@ export const installFirmware = (
     },
   } as CommandControllerAction)
 
+/** Starts a firmware job that replaces all devices on the controller with the given ones */
+export const uploadDeviceConfiguration = (
+  serial: string,
+  devices: FirmwareDevice[],
+) =>
+  messageExchange.publish({
+    key: "CommandControllerAction",
+    payload: { action: "uploadDeviceConfiguration", serial, devices },
+  } as CommandControllerAction)
+
+/** Asks the user for a file; the backend answers with a DeviceConfigurationOpened message */
+export const openDeviceConfiguration = (serial: string) =>
+  messageExchange.publish({
+    key: "CommandControllerAction",
+    payload: { action: "openDeviceConfiguration", serial },
+  } as CommandControllerAction)
+
+/** Asks the user for a file and saves the given devices to it, also the ones that aren't uploaded yet */
+export const saveDeviceConfiguration = (
+  serial: string,
+  devices: FirmwareDevice[],
+) =>
+  messageExchange.publish({
+    key: "CommandControllerAction",
+    payload: { action: "saveDeviceConfiguration", serial, devices },
+  } as CommandControllerAction)
+
 // Temporary until the firmware is managed in the controller management (issue #1694)
 /** Opens the classic controller settings, with the controller selected if a serial is given */
 export const openClassicControllerSettings = (serial?: string) =>
@@ -127,3 +159,73 @@ export const getShiftRegisterPins = (pinCount: number) =>
     { length: pinCount },
     (_, index) => `${SHIFT_REGISTER_PIN_PREFIX} ${index}`,
   )
+
+// The LED module model whose chip select pin is used; TM1637 modules have none
+export const LED_MODULE_MODEL_MAX72XX = "0"
+// The auto zero pin of a stepper without auto zero
+export const STEPPER_NO_AUTO_ZERO_PIN = "0"
+
+/** The address of a device that is connected to the I2C pins of the board; undefined for other devices */
+export const getI2CAddress = (
+  device: FirmwareDevice,
+  definitions: CustomDeviceDefinition[] = [],
+): number | undefined => {
+  if (device.Type === "LcdDisplay") return device.Address
+  if (device.Type !== "CustomDevice") return undefined
+  const definition = definitions.find(
+    ({ Info }) => Info.Type === device.CustomType,
+  )
+  // the firmware stores the address in place of the pins
+  return definition?.Config.I2C?.Enabled
+    ? Number(device.ConfiguredPins[0])
+    : undefined
+}
+
+/**
+ * The pins a device of the device configuration uses, in the order of its fields. Same rules as the classic
+ * controller settings. An I2C device uses the I2C pins of the board, which aren't part of the device.
+ */
+export const getDevicePins = (
+  device: FirmwareDevice,
+  definitions: CustomDeviceDefinition[] = [],
+): string[] => {
+  if (getI2CAddress(device, definitions) !== undefined) return []
+
+  switch (device.Type) {
+    case "Button":
+    case "AnalogInput":
+    case "Output":
+      return [device.Pin]
+    case "Encoder":
+      return [device.PinLeft, device.PinRight]
+    case "InputShiftRegister":
+    case "ShiftRegister":
+      return [device.LatchPin, device.ClockPin, device.DataPin]
+    case "InputMultiplexer":
+      return [device.DataPin, ...device.Selector.PinSx]
+    case "LedModule":
+      return device.ModelType === LED_MODULE_MODEL_MAX72XX &&
+        device.ClsPin !== ""
+        ? [device.DinPin, device.ClsPin, device.ClkPin]
+        : [device.DinPin, device.ClkPin]
+    case "Stepper": {
+      // in driver mode, pins 3 and 4 repeat pins 1 and 2
+      const pins = [
+        ...new Set([device.Pin1, device.Pin2, device.Pin3, device.Pin4]),
+      ]
+      return device.BtnPin === STEPPER_NO_AUTO_ZERO_PIN
+        ? pins
+        : [...pins, device.BtnPin]
+    }
+    case "Servo":
+      return [device.DataPin]
+    case "CustomDevice":
+      return device.ConfiguredPins.filter((pin) => pin !== "")
+    case "LcdDisplay":
+      return []
+  }
+}
+
+/** An I2C address as it is usually written, e.g. "0x27" */
+export const formatI2CAddress = (address: number) =>
+  `0x${address.toString(16).toUpperCase().padStart(2, "0")}`

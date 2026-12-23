@@ -3145,6 +3145,86 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public void PublishConnectedDevices_ShouldShowTheDeviceConfigurationWithoutMultiplexerDriver_WhenAMobiFlightBoardIsConnected()
+        {
+            // Arrange
+            var json = "{}";
+            _executionManager.ControllerSettings = new ControllerSettingsStore(() => json, updated => json = updated);
+
+            var board = new Mock<MobiFlightModule>("COM7", new Board { Info = new Info { FriendlyName = "Arduino Mega 2560" } }) { CallBase = true };
+            board.Setup(m => m.Name).Returns("Overhead Panel");
+            board.Setup(m => m.Serial).Returns("SN-1");
+            var config = new Firmware.Config("1.22.Battery master:14.30.40.41.42.43.2.Switches:");
+            typeof(MobiFlightModule).GetField("_config", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(board.Object, config);
+            UseMobiFlightCache([board.Object]);
+
+            // Act
+            _executionManager.PublishConnectedDevices();
+
+            // Assert
+            var controllers = GetPublishedMessages<ConnectedControllers>().Last().Controllers;
+            var items = controllers.Single(c => c.Serial == "SN-1").DeviceConfiguration.Items;
+            CollectionAssert.AreEqual(new[] { "Battery master", "Switches" }, items.Select(item => item.Name).ToArray());
+            var multiplexer = (Firmware.InputMultiplexer)items[1];
+            CollectionAssert.AreEqual(new[] { "40", "41", "42", "43" }, multiplexer.Selector.PinSx);
+            Assert.IsTrue(config.Items.Any(item => item.Type == DeviceType.MultiplexerDriver));
+        }
+
+        [TestMethod]
+        public void GetSupportedCustomDevices_ShouldReturnOnlyTheDefinitionsTheBoardSupports()
+        {
+            // Arrange
+            var board = new Board { Info = new Info { CustomDeviceTypes = ["KAV_FCU", "KAV_EFIS"] } };
+            var definitions = new[] { "KAV_EFIS", "MOBIFLIGHT_GNC255", "KAV_FCU" }
+                .Select(type => new CustomDevices.CustomDevice { Info = new CustomDevices.Info { Type = type } });
+
+            // Act
+            var supported = ExecutionManager.GetSupportedCustomDevices(board, definitions);
+
+            // Assert
+            CollectionAssert.AreEqual(new[] { "KAV_EFIS", "KAV_FCU" }, supported.Select(definition => definition.Info.Type).ToArray());
+        }
+
+        [TestMethod]
+        public void GetSupportedCustomDevices_ShouldReturnNull_WhenTheBoardSupportsNone()
+        {
+            var definitions = new[] { new CustomDevices.CustomDevice { Info = new CustomDevices.Info { Type = "KAV_FCU" } } };
+
+            Assert.IsNull(ExecutionManager.GetSupportedCustomDevices(new Board { Info = new Info() }, definitions));
+            Assert.IsNull(ExecutionManager.GetSupportedCustomDevices(null, definitions));
+        }
+
+        [TestMethod]
+        public void PublishConnectedDevices_ShouldShowThePinsAndLimitsOfTheBoard_WhenAMobiFlightBoardIsConnected()
+        {
+            // Arrange
+            var json = "{}";
+            _executionManager.ControllerSettings = new ControllerSettingsStore(() => json, updated => json = updated);
+
+            var boardDefinition = new Board
+            {
+                Info = new Info { FriendlyName = "Arduino Mega 2560" },
+                Pins = [new MobiFlightPin { Pin = 2, isPWM = true }, new MobiFlightPin { Pin = 20, isI2C = true }],
+                ModuleLimits = new ModuleLimits { MaxButtons = 68 }
+            };
+            var board = new Mock<MobiFlightModule>("COM7", boardDefinition) { CallBase = true };
+            board.Setup(m => m.Name).Returns("Overhead Panel");
+            board.Setup(m => m.Serial).Returns("SN-1");
+            typeof(MobiFlightModule).GetField("_config", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(board.Object, new Firmware.Config());
+            UseMobiFlightCache([board.Object]);
+
+            // Act
+            _executionManager.PublishConnectedDevices();
+
+            // Assert
+            var controller = GetPublishedMessages<ConnectedControllers>().Last().Controllers.Single(c => c.Serial == "SN-1");
+            CollectionAssert.AreEqual(new uint[] { 2, 20 }, controller.Pins.Select(pin => pin.Pin).ToArray());
+            Assert.AreEqual(68, controller.ModuleLimits.MaxButtons);
+        }
+
+        [TestMethod]
         public void PublishConnectedDevices_ShouldListNoDisconnectedControllers_WhenNoneWereSeenBefore()
         {
             // Arrange
@@ -3510,6 +3590,146 @@ namespace MobiFlight.Tests
             // Assert
             Assert.IsEmpty(GetPublishedMessages<FirmwareJobFinished>());
             Assert.IsTrue(_executionManager.FirmwareJobs.GetJob("SN-1").Failed);
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task RunDeviceConfigurationJobAsync_ShouldPublishThatTheJobFinished_OnlyWhenItSucceeds(bool succeeds)
+        {
+            // Arrange
+            _executionManager.FirmwareJobs = new FirmwareJobRunner(null, null);
+
+            // Act
+            await _executionManager.RunDeviceConfigurationJobAsync("SN-1", "Overhead Panel", [new FirmwareJobStep("UploadDeviceConfiguration", () => Task.FromResult(succeeds))]);
+
+            // Assert
+            var finished = GetPublishedMessages<FirmwareJobFinished>().SingleOrDefault();
+            Assert.AreEqual(succeeds ? "SN-1" : null, finished?.ControllerSerial);
+            Assert.AreEqual(succeeds ? "UploadDeviceConfiguration" : null, finished?.Step);
+            Assert.AreEqual(!succeeds, _executionManager.FirmwareJobs.GetJob("SN-1")?.Failed ?? false);
+        }
+
+        private static MobiFlightModule CreateModuleWithFirmware()
+        {
+            var board = new Board { Info = new Info { MobiFlightType = "MobiFlight Mega", FriendlyName = "Arduino Mega 2560" } };
+            return new MobiFlightModule(new MobiFlightModuleInfo { Port = "COM5", Name = "Overhead Panel", Version = "3.1.4", Type = "MobiFlight Mega", Board = board });
+        }
+
+        [TestMethod]
+        public void SaveDeviceConfiguration_ShouldSaveTheDevicesWithTheBoardTypeAndName_WhenTheFileCanBeWritten()
+        {
+            // Arrange
+            var filePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"{Guid.NewGuid()}.mfmc");
+            var devices = new List<global::MobiFlight.Firmware.BaseDevice> { new global::MobiFlight.Firmware.Button { Name = "Battery master", Pin = "22" } };
+
+            try
+            {
+                // Act
+                ExecutionManager.SaveDeviceConfiguration(CreateModuleWithFirmware(), devices, filePath);
+
+                // Assert
+                var config = global::MobiFlight.Firmware.Config.LoadFromFile(filePath);
+                Assert.AreEqual("MobiFlight Mega", config.ModuleType);
+                Assert.AreEqual("Overhead Panel", config.ModuleName);
+                Assert.AreEqual("Battery master", config.Items.Single().Name);
+                var notification = GetPublishedMessages<Notification>().Single();
+                Assert.AreEqual("DeviceConfigurationSaved", notification.Event);
+                Assert.AreEqual(System.IO.Path.GetFileName(filePath), notification.Context["FileName"]);
+            }
+            finally
+            {
+                System.IO.File.Delete(filePath);
+            }
+        }
+
+        [TestMethod]
+        public void SaveDeviceConfiguration_ShouldPublishTheError_WhenTheFileCannotBeWritten()
+        {
+            // Arrange
+            var filePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString(), "overhead.mfmc");
+
+            // Act
+            ExecutionManager.SaveDeviceConfiguration(CreateModuleWithFirmware(), [], filePath);
+
+            // Assert
+            var notification = GetPublishedMessages<Notification>().Single();
+            Assert.AreEqual("DeviceConfigurationSaveFailed", notification.Event);
+            Assert.AreEqual("overhead.mfmc", notification.Context["FileName"]);
+            Assert.IsFalse(string.IsNullOrEmpty(notification.Context["ErrorMessage"]));
+        }
+
+        [TestMethod]
+        [DataRow("", "MobiFlight Mega", "MobiFlight Mega", DisplayName = "read from the board")]
+        [DataRow("MobiFlight Uno", null, "MobiFlight Uno", DisplayName = "read from a file")]
+        [DataRow("", null, "", DisplayName = "read from an old file")]
+        public void CreateDeviceConfiguration_ShouldHaveTheBoardType_WhenItIsKnown(string configType, string moduleType, string expected)
+        {
+            // Arrange
+            var config = new global::MobiFlight.Firmware.Config { ModuleType = configType };
+
+            // Act
+            var deviceConfiguration = ExecutionManager.CreateDeviceConfiguration(config, moduleType);
+
+            // Assert
+            Assert.AreEqual(expected, deviceConfiguration.ModuleType);
+        }
+
+        [TestMethod]
+        public void OpenDeviceConfiguration_ShouldPublishTheDevicesOfTheFile_WhenTheFileCanBeRead()
+        {
+            // Arrange
+            var filePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"{Guid.NewGuid()}.mfmc");
+            var driver = new global::MobiFlight.Firmware.MultiplexerDriver { PinSx = ["45", "46", "47", "48"] };
+            var config = new global::MobiFlight.Firmware.Config { ModuleType = "MobiFlight Mega", ModuleName = "Overhead Panel" };
+            config.Items.Add(driver);
+            config.Items.Add(new global::MobiFlight.Firmware.InputMultiplexer(driver) { Name = "Switches", DataPin = "44" });
+
+            try
+            {
+                config.SaveToFile(filePath);
+
+                // Act
+                _executionManager.OpenDeviceConfiguration("SN-1", filePath);
+
+                // Assert
+                var opened = GetPublishedMessages<DeviceConfigurationOpened>().Single();
+                Assert.AreEqual("SN-1", opened.Serial);
+                Assert.AreEqual("MobiFlight Mega", opened.DeviceConfiguration.ModuleType);
+                // the driver isn't a device of its own
+                var multiplexer = opened.DeviceConfiguration.Items.Single() as global::MobiFlight.Firmware.InputMultiplexer;
+                Assert.AreEqual("Switches", multiplexer?.Name);
+                CollectionAssert.AreEqual(driver.PinSx, multiplexer.Selector.PinSx);
+            }
+            finally
+            {
+                System.IO.File.Delete(filePath);
+            }
+        }
+
+        [TestMethod]
+        public void OpenDeviceConfiguration_ShouldPublishTheError_WhenTheFileCannotBeRead()
+        {
+            // Arrange
+            var filePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"{Guid.NewGuid()}.mfmc");
+
+            try
+            {
+                System.IO.File.WriteAllText(filePath, "not a device configuration");
+
+                // Act
+                _executionManager.OpenDeviceConfiguration("SN-1", filePath);
+
+                // Assert
+                Assert.IsEmpty(GetPublishedMessages<DeviceConfigurationOpened>());
+                var notification = GetPublishedMessages<Notification>().Single();
+                Assert.AreEqual("DeviceConfigurationOpenFailed", notification.Event);
+                Assert.AreEqual(System.IO.Path.GetFileName(filePath), notification.Context["FileName"]);
+            }
+            finally
+            {
+                System.IO.File.Delete(filePath);
+            }
         }
 
         [TestMethod]

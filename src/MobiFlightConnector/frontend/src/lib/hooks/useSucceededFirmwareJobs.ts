@@ -4,7 +4,7 @@ import { FirmwareJobFinished } from "@/types/messages"
 import { useState } from "react"
 
 /** How long the success of a firmware job shows before the controller shows its normal state again */
-const SUCCEEDED_FIRMWARE_JOB_DURATION = 3000
+export const SUCCEEDED_FIRMWARE_JOB_DURATION = 3000
 
 /**
  * The firmware jobs that succeeded a moment ago, by the serial of the controller after the job.

@@ -43,6 +43,9 @@ namespace MobiFlight.BrowserMessages.Incoming.Handler
                     case CommandControllerActionType.retryFirmwareJob:
                         await execManager.RetryFirmwareJobAsync(message.Serial);
                         break;
+                    case CommandControllerActionType.uploadDeviceConfiguration:
+                        await execManager.UploadDeviceConfigurationAsync(message.Serial, message.Devices);
+                        break;
                 }
             }
             catch (Exception ex)

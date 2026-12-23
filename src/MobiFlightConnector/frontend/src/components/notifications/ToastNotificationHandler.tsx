@@ -180,6 +180,59 @@ export const ToastNotificationHandler = () => {
         break
       }
 
+      case "DeviceConfigurationSaved":
+        toast({
+          id: "device-configuration-saved",
+          title: t(
+            "ControllerManagement.DeviceConfiguration.Notifications.Saved.Title",
+            { ns: "controller-management" },
+          ),
+          description: t(
+            "ControllerManagement.DeviceConfiguration.Notifications.Saved.Description",
+            {
+              ns: "controller-management",
+              fileName: notification.Context?.FileName,
+            },
+          ),
+        })
+        break
+
+      case "DeviceConfigurationSaveFailed":
+        toast({
+          id: "device-configuration-save-failed",
+          title: t(
+            "ControllerManagement.DeviceConfiguration.Notifications.SaveFailed.Title",
+            { ns: "controller-management" },
+          ),
+          description: t(
+            "ControllerManagement.DeviceConfiguration.Notifications.SaveFailed.Description",
+            {
+              ns: "controller-management",
+              fileName: notification.Context?.FileName,
+              errorMessage: notification.Context?.ErrorMessage,
+            },
+          ),
+        })
+        break
+
+      case "DeviceConfigurationOpenFailed":
+        toast({
+          id: "device-configuration-open-failed",
+          title: t(
+            "ControllerManagement.DeviceConfiguration.Notifications.OpenFailed.Title",
+            { ns: "controller-management" },
+          ),
+          description: t(
+            "ControllerManagement.DeviceConfiguration.Notifications.OpenFailed.Description",
+            {
+              ns: "controller-management",
+              fileName: notification.Context?.FileName,
+              errorMessage: notification.Context?.ErrorMessage,
+            },
+          ),
+        })
+        break
+
       default:
         console.error("Unhandled notification event:", notification.Event)
         break

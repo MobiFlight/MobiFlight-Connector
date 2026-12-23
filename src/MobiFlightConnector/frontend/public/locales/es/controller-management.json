@@ -99,7 +99,7 @@
         "UploadDeviceConfiguration": {
           "Running": "cargando la configuración de dispositivos",
           "Failed": "No se pudo cargar la configuración de dispositivos.",
-          "Succeeded": "Firmware y configuración de dispositivos instalados correctamente"
+          "Succeeded": "Configuración de dispositivos aplicada correctamente"
         },
         "RemoveFirmware": {
           "Running": "eliminando el firmware",
@@ -142,7 +142,143 @@
       "Install": "Instalar"
     },
     "DeviceConfiguration": {
-      "Title": "Editar configuración de dispositivos"
+      "Title": "Editar configuración de dispositivos",
+      "FilterPlaceholder": "Filtrar por nombre o pin",
+      "Empty": {
+        "Title": "Aún no hay dispositivos",
+        "Hint": "Añade tu primer dispositivo para empezar."
+      },
+      "OpenFile": "Abrir archivo",
+      "SaveToFile": "Guardar en archivo",
+      "Notifications": {
+        "Saved": {
+          "Title": "Configuración de dispositivos guardada",
+          "Description": "Guardamos la configuración de dispositivos en {{fileName}}."
+        },
+        "SaveFailed": {
+          "Title": "Error al guardar",
+          "Description": "No pudimos guardar la configuración de dispositivos en {{fileName}}: {{errorMessage}}"
+        },
+        "OpenFailed": {
+          "Title": "Error al abrir",
+          "Description": "No pudimos abrir {{fileName}}: {{errorMessage}}"
+        }
+      },
+      "BoardTypeWarning": {
+        "Title": "¿Abrir este archivo?",
+        "OtherType": "Este archivo se creó para un {{fileBoardType}}, pero tu controlador es un {{boardType}}. Es posible que la configuración de dispositivos no funcione.",
+        "NoType": "Este archivo es de una versión anterior de MobiFlight y no indica para qué controlador se creó. Es posible que la configuración de dispositivos no funcione.",
+        "Keep": "Conservar los dispositivos actuales",
+        "OpenAnyway": "Abrir de todos modos"
+      },
+      "AddDevice": "Añadir dispositivo",
+      "Add": {
+        "Description": "Selecciona un tipo de dispositivo para añadirlo.",
+        "LimitReached": "Has alcanzado el límite de {{limit}} para esta placa",
+        "NotEnoughPins": "No quedan suficientes pines libres",
+        "Inputs": "Entradas",
+        "Outputs": "Salidas",
+        "Types": {
+          "Button": "Pulsadores e interruptores",
+          "Encoder": "Mandos giratorios sin tope",
+          "AnalogInput": "Potenciómetros, deslizadores y ejes",
+          "InputMultiplexer": "Muchos pulsadores e interruptores con pocos pines",
+          "InputShiftRegister": "Muchos pulsadores e interruptores con 3 pines",
+          "Output": "LED y otras salidas de encendido/apagado",
+          "LedModule": "Pantallas numéricas, p. ej. para frecuencias de radio",
+          "LcdDisplay": "Pantallas de texto con conexión I2C",
+          "Servo": "Agujas que se mueven en un rango fijo",
+          "Stepper": "Instrumentos con giros exactos o completos",
+          "ShiftRegister": "Muchos LED con 3 pines"
+        },
+        "NoI2CPins": "Esta placa no tiene pines I2C",
+        "I2CPinsUsed": "Otros dispositivos usan los pines I2C",
+        "CustomDevices": "Dispositivos personalizados"
+      },
+      "Form": {
+        "Name": "Nombre",
+        "NameError": {
+          "Required": "Introduce un nombre.",
+          "TooLong": "El nombre puede tener hasta {{max}} caracteres.",
+          "ReservedCharacter": "Estos caracteres no están permitidos: {{characters}}",
+          "AlreadyUsed": "Otro dispositivo ya tiene este nombre."
+        },
+        "Pin": "Pin",
+        "PinLeft": "Pin izquierdo",
+        "PinRight": "Pin derecho",
+        "Sensitivity": "Sensibilidad",
+        "SensitivityHigh": "Alta",
+        "SensitivityLow": "Baja",
+        "SwapDirection": "Invertir sentido de giro",
+        "EncoderType": "Tipo de encoder",
+        "EncoderTypes": {
+          "0": "1 posición por ciclo (11)",
+          "1": "1 posición por ciclo (00)",
+          "2": "2 posiciones por ciclo (00, 11)",
+          "3": "2 posiciones por ciclo (01, 10)",
+          "4": "4 posiciones por ciclo"
+        },
+        "PinLatch": "Pin Latch",
+        "PinClock": "Pin Clock",
+        "PinData": "Pin Data",
+        "RegisterCount": "Número de registros de 8 bits",
+        "PinDin": "Pin DIN",
+        "PinCs": "Pin CS",
+        "PinClk": "Pin CLK",
+        "DisplayType": "Tipo de pantalla",
+        "DisplayTypes": {
+          "0": "MAX7219 / MAX7221",
+          "253": "TM1637, 4 dígitos",
+          "254": "TM1637, 6 dígitos"
+        },
+        "ModuleCount": "Número de módulos",
+        "Brightness": "Brillo",
+        "PinNumber": "Pin {{number}}",
+        "PinAutoZero": "Pin de puesta a cero",
+        "AutoZeroNone": "Ninguno",
+        "Preset": "Ajuste predefinido",
+        "Presets": {
+          "0": "28BYJ, paso completo (clásico)",
+          "1": "28BYJ, medio paso (recomendado)",
+          "2": "x.27, medio paso",
+          "3": "Genérico, EasyDriver",
+          "255": "Stepper personalizado"
+        },
+        "StepperMode": "Modo",
+        "StepperModes": {
+          "0": "Paso completo",
+          "1": "Medio paso",
+          "2": "Controlador"
+        },
+        "Backlash": "Holgura",
+        "Speed": "Velocidad",
+        "Acceleration": "Aceleración",
+        "StepsPerRevolution": "Pasos por revolución",
+        "Deactivate": "Apagar el stepper cuando alcance su posición",
+        "Address": "Dirección",
+        "Columns": "Columnas",
+        "Lines": "Líneas",
+        "PinSelect": "Pin de selección S{{number}}",
+        "PinSelectHint": "Todos los multiplexores del controlador comparten los pines de selección.",
+        "MultiplexerType": "Tipo de multiplexor",
+        "MultiplexerTypes": {
+          "1": "8 bits (74x4051)",
+          "2": "16 bits (74x4067)"
+        },
+        "AdditionalSettings": "Ajustes adicionales"
+      },
+      "Test": {
+        "Title": "Prueba",
+        "Value": "Valor",
+        "InputHint": "Pulsa o gira el dispositivo para ver aquí sus eventos.",
+        "ApplyAndTest": "Aplicar y probar"
+      },
+      "ReadOnly": {
+        "FirmwareOutdated": "Actualiza el firmware para hacer cambios.",
+        "FirmwareJob": "Espera hasta que el controlador esté listo."
+      },
+      "NoMatch": "Ningún dispositivo coincide con tu filtro.",
+      "FirmwareOutdated": "El firmware {{version}} está desactualizado. Actualízalo para hacer cambios."
     }
   }
 }

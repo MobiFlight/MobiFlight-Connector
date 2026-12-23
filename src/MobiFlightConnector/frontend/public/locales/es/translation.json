@@ -4,7 +4,7 @@
       "OpenMenu": "Abrir menú"
     },
     "Overlay": {
-      "OpeningWizard": "Abriendo diálogo...",
+      "OpeningDialog": "Abriendo diálogo",
       "SavingChanges": "Guardando proyecto..."
     },
     "HubHopUpdate": {
