@@ -191,7 +191,11 @@
           "2": "2 Rastungen pro Zyklus (00, 11)",
           "3": "2 Rastungen pro Zyklus (01, 10)",
           "4": "4 Rastungen pro Zyklus"
-        }
+        },
+        "PinLatch": "Latch-Pin",
+        "PinClock": "Clock-Pin",
+        "PinData": "Data-Pin",
+        "RegisterCount": "Anzahl der 8-Bit-Register"
       },
       "ReadOnly": {
         "FirmwareOutdated": "Aktualisiere die Firmware, um Änderungen vorzunehmen.",

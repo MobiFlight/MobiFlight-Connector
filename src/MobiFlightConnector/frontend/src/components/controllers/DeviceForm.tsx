@@ -1,5 +1,6 @@
 import AnalogInputPanel from "@/components/controllers/devices/AnalogInputPanel"
 import EncoderPanel from "@/components/controllers/devices/EncoderPanel"
+import ShiftRegisterPanel from "@/components/controllers/devices/ShiftRegisterPanel"
 import PinField from "@/components/controllers/PinField"
 import DeviceIcon from "@/components/icons/DeviceIcon"
 import { Button } from "@/components/ui/button"
@@ -147,6 +148,13 @@ const DeviceForm = ({
             )}
             {device.Type === "AnalogInput" && (
               <AnalogInputPanel
+                device={device}
+                onChange={onChange}
+                {...pinOptions}
+              />
+            )}
+            {device.Type === "ShiftRegister" && (
+              <ShiftRegisterPanel
                 device={device}
                 onChange={onChange}
                 {...pinOptions}

@@ -191,7 +191,11 @@
           "2": "2 posiciones por ciclo (00, 11)",
           "3": "2 posiciones por ciclo (01, 10)",
           "4": "4 posiciones por ciclo"
-        }
+        },
+        "PinLatch": "Pin Latch",
+        "PinClock": "Pin Clock",
+        "PinData": "Pin Data",
+        "RegisterCount": "Número de registros de 8 bits"
       },
       "ReadOnly": {
         "FirmwareOutdated": "Actualiza el firmware para hacer cambios.",

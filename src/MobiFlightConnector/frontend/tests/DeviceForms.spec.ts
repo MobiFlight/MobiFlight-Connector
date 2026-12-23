@@ -67,4 +67,54 @@ test.describe("Device Forms", () => {
       ).toBeDisabled()
     })
   })
+
+  test("Device form edits an output shift register", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { name, openAddDevice, applyChanges } = await openDeviceConfiguration(
+      controllerManagementPage,
+      "Radio Panel",
+    )
+    const latchPin = page.getByLabel("Latch pin")
+    const clockPin = page.getByLabel("Clock pin")
+    const dataPin = page.getByLabel("Data pin")
+    const registerCount = page.getByLabel("Number of 8-bit registers")
+
+    await test.step("Add an output shift register with the first free pins", async () => {
+      const drawer = await openAddDevice()
+      await drawer.getByRole("button", { name: /^Output Shift/ }).click()
+      await expect(name).toHaveValue("ShiftRegister")
+      await expect(dataPin).toHaveText("2")
+      await expect(clockPin).toHaveText("3")
+      await expect(latchPin).toHaveText("4")
+      await expect(registerCount).toHaveText("1")
+    })
+
+    await test.step("Change the number of registers", async () => {
+      await registerCount.click()
+      await expect(page.getByRole("option")).toHaveText(["1", "2", "3", "4"])
+      await page.getByRole("option", { name: "3" }).click()
+      await expect(registerCount).toHaveText("3")
+    })
+
+    await test.step("Keep the number when it is selected again", async () => {
+      await registerCount.click()
+      await page.getByRole("option", { name: "3" }).click()
+      await expect(registerCount).toHaveText("3")
+    })
+
+    await test.step("Upload the output shift register", async () => {
+      expect(await applyChanges()).toEqual([
+        {
+          Type: "ShiftRegister",
+          Name: "ShiftRegister",
+          LatchPin: "4",
+          ClockPin: "3",
+          DataPin: "2",
+          NumModules: "3",
+        },
+      ])
+    })
+  })
 })

@@ -198,6 +198,7 @@ export class ControllerManagementPage {
           MaxEncoders: 2,
           MaxAnalogInputs: 16,
           MaxServos: 1,
+          MaxShifters: 4,
         },
         DeviceConfiguration: {
           ModuleType: "MobiFlight Mega",
@@ -259,6 +260,7 @@ export class ControllerManagementPage {
           MaxEncoders: 20,
           MaxAnalogInputs: 16,
           MaxServos: 1,
+          MaxShifters: 4,
         },
         DeviceConfiguration: {
           ModuleType: "MobiFlight Mega",

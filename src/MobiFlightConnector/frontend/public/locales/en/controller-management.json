@@ -191,7 +191,11 @@
           "2": "2 detents per cycle (00, 11)",
           "3": "2 detents per cycle (01, 10)",
           "4": "4 detents per cycle"
-        }
+        },
+        "PinLatch": "Latch pin",
+        "PinClock": "Clock pin",
+        "PinData": "Data pin",
+        "RegisterCount": "Number of 8-bit registers"
       },
       "ReadOnly": {
         "FirmwareOutdated": "Update the firmware to make changes.",
