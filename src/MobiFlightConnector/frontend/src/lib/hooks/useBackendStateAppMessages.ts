@@ -18,6 +18,7 @@ import {
   RecentProjects,
   ConfigListUndoState,
   ProfileMoveUndone,
+  ProfilesMerged,
 } from "@/types/messages"
 import Settings from "@/types/settings"
 import { useRecentProjects, useSettingsStore } from "@/stores/settingsStore"
@@ -87,6 +88,11 @@ export const useBackendStateAppMessages = () => {
   useAppMessage("ProfileMoveUndone", (message) => {
     const { FromIndex, ToIndex } = message.payload as ProfileMoveUndone
     useProjectStore.getState().updateActiveIndexAfterMove(FromIndex, ToIndex)
+  })
+
+  useAppMessage("ProfilesMerged", (message) => {
+    const { FirstIndex } = message.payload as ProfilesMerged
+    useProjectStore.getState().setActiveConfigFileIndex(FirstIndex)
   })
 
   useAppMessage("RecentProjects", (message) => {

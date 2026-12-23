@@ -4,6 +4,7 @@ using MobiFlight.BrowserMessages;
 using MobiFlight.BrowserMessages.Incoming;
 using MobiFlight.BrowserMessages.Outgoing;
 using MobiFlight.Controllers;
+using Moq;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -71,9 +72,9 @@ namespace MobiFlight.UI.Tests
                 propertyInfo.SetValue(this, projectListManager);
             }
 
-            internal void InitializeControllerBindingService()
+            internal void InitializeControllerBindingService(ControllerBindingService service = null)
             {
-                ControllerBindingService = new ControllerBindingService(ExecutionManager);
+                ControllerBindingService = service ?? new ControllerBindingService(ExecutionManager);
             }
 
             // Expose method to simulate the ExecutionManager event
@@ -689,6 +690,82 @@ namespace MobiFlight.UI.Tests
                 filePath + "*"
             );
         }
+
+        #region Merge an existing project
+
+        // Issue 3592: Selects the second of two profiles and returns the path of a project to merge.
+        private string ArrangeMerge(ControllerBindingService service = null)
+        {
+            _mainForm.InitializeExecutionManager();
+            _mainForm.InitializeControllerBindingService(service);
+
+            var project = new Project();
+            project.ConfigFiles.Add(new ConfigFile { Label = "First" });
+            project.ConfigFiles.Add(new ConfigFile { Label = "Second" });
+            _mainForm.ExecutionManager.Project = project;
+            _mainForm.ExecutionManager.ActiveConfigIndex = 1;
+
+            var filePath = Path.Combine(_tempDirectory, "Merge.mfproj");
+            var projectToMerge = new Project { FilePath = filePath };
+            projectToMerge.ConfigFiles.Add(new ConfigFile { Label = "Merged 1", EmbedContent = true });
+            projectToMerge.ConfigFiles.Add(new ConfigFile { Label = "Merged 2", EmbedContent = true });
+            projectToMerge.SaveFile();
+
+            _mainForm.Publisher.Reset();
+            return filePath;
+        }
+
+        [TestMethod]
+        public void LoadConfig_ShouldPublishFirstMergedIndexAfterProject_WhenMergeSucceeds()
+        {
+            // Arrange
+            var filePath = ArrangeMerge();
+
+            // Act
+            _mainForm.LoadConfig(filePath, true);
+
+            // Assert
+            var messages = _mainForm.Publisher.PublishedMessages;
+            var profilesMerged = messages.OfType<ProfilesMerged>().Single();
+            var firstMergedProfile = _mainForm.ExecutionManager.Project.ConfigFiles[profilesMerged.FirstIndex];
+
+            Assert.HasCount(4, _mainForm.ExecutionManager.Project.ConfigFiles);
+            Assert.AreEqual("Merged 1", firstMergedProfile.Label);
+            Assert.IsGreaterThan(messages.FindLastIndex(m => m is Project), messages.IndexOf(profilesMerged));
+        }
+
+        [TestMethod]
+        public void LoadConfig_ShouldKeepActiveProfile_WhenMergeIsRolledBack()
+        {
+            // Arrange
+            var failingService = new Mock<ControllerBindingService>(null);
+            failingService.Setup(s => s.PerformAutoBinding(It.IsAny<Project>())).Throws(new InvalidOperationException("Test"));
+            var filePath = ArrangeMerge(failingService.Object);
+
+            // Act
+            _mainForm.LoadConfig(filePath, true);
+
+            // Assert
+            Assert.HasCount(2, _mainForm.ExecutionManager.Project.ConfigFiles);
+            Assert.AreEqual(1, _mainForm.ExecutionManager.ActiveConfigIndex);
+            Assert.IsEmpty(_mainForm.Publisher.PublishedMessages.OfType<ProfilesMerged>());
+        }
+
+        [TestMethod]
+        public void LoadConfig_ShouldNotPublishProfilesMerged_WhenProjectIsOpened()
+        {
+            // Arrange
+            var filePath = ArrangeMerge();
+
+            // Act
+            _mainForm.LoadConfig(filePath);
+
+            // Assert
+            Assert.HasCount(2, _mainForm.ExecutionManager.Project.ConfigFiles);
+            Assert.IsEmpty(_mainForm.Publisher.PublishedMessages.OfType<ProfilesMerged>());
+        }
+
+        #endregion
 
         public class TestMessagePublisher : IMessagePublisher
         {
