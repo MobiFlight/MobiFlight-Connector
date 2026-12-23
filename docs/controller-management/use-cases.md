@@ -336,7 +336,7 @@ Related: D45, D26–D28, D56, D60–D64, D70.
 
 ### New
 
-1. **Edit page**, header: **"Save to file…"**. The file includes devices, pins, **pin notes** and the controller name. The footer confirms "Saved to …"; MobiFlight remembers the file. → M7.1
+1. **Edit page**, header: **"Save to file…"**. The file includes devices, pins, **pin notes** and the controller name. A notification confirms "Saved to …"; MobiFlight remembers the file. → M7.1
 2. On a new board: UC1 with MobiFlight firmware. When the job is done, the edit view opens by itself.
 3. Header: **"Open file…"** opens a **drawer** with **your known configs** (search, "Browse for a file…"). A file made for another board type shows a warning in the list. → P7.1, M7.2
 4. **Open** replaces devices and name as **one undo step**; nothing is uploaded yet. → P7.2 (partly)

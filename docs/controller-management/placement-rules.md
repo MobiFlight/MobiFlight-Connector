@@ -47,3 +47,4 @@ General UX guidelines don't say where actions go in a desktop editor. So the rul
    - The X at the top right closes a side panel that holds no edits.
 8. **Notifications only for events from outside** (e.g. new controller found, firmware update available). Results of what the user did go to that area's footer, never into a notification.
    - Exception: a background job that finishes while the user is in another area notifies them, and the notification leads back ([D76](decisions.md)).
+   - Exception: a result that has no place in the view, e.g. "Saved to Overhead Panel.mfmc", shows as a notification.
