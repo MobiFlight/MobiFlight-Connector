@@ -109,10 +109,20 @@ test.describe("Device Configuration", () => {
     await test.step("Show all pins, with the used ones disabled", async () => {
       await pin.click()
       const options = page.getByRole("option")
-      await expect(options).toHaveText(["2", "3", "8", "20", "21", "22", "23"])
+      await expect(options).toHaveText([
+        "2",
+        "3",
+        "8",
+        "20",
+        "21",
+        "22",
+        "23",
+        "A0",
+        "A1",
+      ])
       // its own pin stays enabled; the LCD display uses 20 and 21
       const enabledOptions = page.getByRole("option", { disabled: false })
-      await expect(enabledOptions).toHaveText(["8", "23"])
+      await expect(enabledOptions).toHaveText(["8", "23", "A0", "A1"])
       await page.keyboard.press("Escape")
     })
 
@@ -258,6 +268,79 @@ test.describe("Device Configuration", () => {
         .click()
       await page.getByRole("button", { name: "Heading knob" }).click()
       await expect(encoderType).toHaveText("1 detent per cycle (11)")
+    })
+  })
+
+  test("Controller Management - Device form edits an analog input", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandControllerAction")
+    await controllerManagementPage.initWithDeviceConfigurations()
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+    await page.getByRole("link", { name: "Edit device configuration" }).click()
+    const addButton = page.getByRole("button", { name: "Add device" })
+    const name = page.getByLabel("Name", { exact: true })
+    const pin = page.getByLabel("Pin", { exact: true })
+    const sensitivity = page
+      .getByRole("group", { name: "Sensitivity" })
+      .getByRole("slider")
+
+    await test.step("Add an analog input with the first free analog pin", async () => {
+      await addButton.click()
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: /^Analog/ })
+        .click()
+      await expect(name).toHaveValue("Analog Input")
+      await expect(pin).toHaveText("A0")
+      await expect(sensitivity).toHaveAttribute("aria-valuenow", "5")
+    })
+
+    await test.step("Offer only analog pins", async () => {
+      await pin.click()
+      await expect(page.getByRole("option")).toHaveText(["A0", "A1"])
+      await page.getByRole("option", { name: "A1" }).click()
+      await expect(pin).toHaveText("A1")
+    })
+
+    await test.step("Change the sensitivity", async () => {
+      await sensitivity.press("ArrowRight")
+      await expect(page.getByText("Sensitivity (6)")).toBeVisible()
+    })
+
+    await test.step("Upload the analog input", async () => {
+      await page.getByRole("button", { name: "Apply changes" }).click()
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(command?.payload).toMatchObject({
+        devices: [
+          ...Array(6).fill({}),
+          {
+            Type: "AnalogInput",
+            Name: "Analog Input",
+            Pin: "55",
+            Sensitivity: "6",
+          },
+        ],
+      })
+    })
+
+    await test.step("Grey out the type when no analog pin is free", async () => {
+      await addButton.click()
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: /^Analog/ })
+        .click()
+      await expect(name).toHaveValue("Analog Input 1")
+      await expect(pin).toHaveText("A0")
+      await addButton.click()
+      await expect(
+        page.getByRole("dialog").getByRole("button", {
+          name: "Analog Input There are not enough free pins left",
+        }),
+      ).toBeDisabled()
     })
   })
 

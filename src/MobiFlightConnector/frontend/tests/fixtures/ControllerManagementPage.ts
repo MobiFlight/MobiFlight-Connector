@@ -189,8 +189,15 @@ export class ControllerManagementPage {
           { Pin: 21, Name: "21", isAnalog: false, isPWM: false, isI2C: true },
           { Pin: 22, Name: "22", isAnalog: false, isPWM: false, isI2C: false },
           { Pin: 23, Name: "23", isAnalog: false, isPWM: false, isI2C: false },
+          { Pin: 54, Name: "A0", isAnalog: true, isPWM: false, isI2C: false },
+          { Pin: 55, Name: "A1", isAnalog: true, isPWM: false, isI2C: false },
         ],
-        ModuleLimits: { MaxButtons: 68, MaxOutputs: 68, MaxEncoders: 2 },
+        ModuleLimits: {
+          MaxButtons: 68,
+          MaxOutputs: 68,
+          MaxEncoders: 2,
+          MaxAnalogInputs: 16,
+        },
         DeviceConfiguration: {
           ModuleType: "MobiFlight Mega",
           ModuleName: "Overhead Panel",
@@ -245,7 +252,12 @@ export class ControllerManagementPage {
           { Pin: 3, Name: "3", isAnalog: false, isPWM: true, isI2C: false },
           { Pin: 4, Name: "4", isAnalog: false, isPWM: true, isI2C: false },
         ],
-        ModuleLimits: { MaxButtons: 3, MaxOutputs: 1, MaxEncoders: 20 },
+        ModuleLimits: {
+          MaxButtons: 3,
+          MaxOutputs: 1,
+          MaxEncoders: 20,
+          MaxAnalogInputs: 16,
+        },
         DeviceConfiguration: {
           ModuleType: "MobiFlight Mega",
           ModuleName: "Radio Panel",

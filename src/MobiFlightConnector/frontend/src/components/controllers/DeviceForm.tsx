@@ -4,9 +4,11 @@ import DeviceIcon from "@/components/icons/DeviceIcon"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Slider } from "@/components/ui/slider"
 import {
   getFreePins,
   getNameProblem,
+  getSupportedPins,
   MAX_DEVICE_NAME_LENGTH,
   RESERVED_NAME_CHARACTERS,
 } from "@/lib/deviceConfiguration"
@@ -51,7 +53,7 @@ const DeviceForm = ({
     ? getNameProblem(device, devices)
     : undefined
   const pinFieldProps = {
-    pins,
+    pins: getSupportedPins(device.Type, pins),
     freePins: getFreePins(pins, devices),
     disabled: !!readOnlyReason,
   }
@@ -106,7 +108,9 @@ const DeviceForm = ({
           </p>
         )}
       </div>
-      {(device.Type === "Button" || device.Type === "Output") && (
+      {(device.Type === "Button" ||
+        device.Type === "Output" ||
+        device.Type === "AnalogInput") && (
         <PinField
           id="device-pin"
           label={t("ControllerManagement.DeviceConfiguration.Form.Pin")}
@@ -114,6 +118,41 @@ const DeviceForm = ({
           onChange={(Pin) => onChange({ ...device, Pin })}
           {...pinFieldProps}
         />
+      )}
+      {device.Type === "AnalogInput" && (
+        <div
+          role="group"
+          aria-labelledby="device-sensitivity-label"
+          className="flex w-72 flex-col gap-2"
+        >
+          <Label id="device-sensitivity-label">
+            {t("ControllerManagement.DeviceConfiguration.Form.Sensitivity")} (
+            {device.Sensitivity})
+          </Label>
+          {/* the firmware reports a change of at least this value, so 1 is the most sensitive */}
+          <div className="text-muted-foreground flex flex-row justify-between text-xs">
+            <span className="text-xs">
+              {t(
+                "ControllerManagement.DeviceConfiguration.Form.SensitivityHigh",
+              )}
+            </span>
+            <span className="text-xs">
+              {t(
+                "ControllerManagement.DeviceConfiguration.Form.SensitivityLow",
+              )}
+            </span>
+          </div>
+          <Slider
+            min={1}
+            max={20}
+            step={1}
+            value={[Number(device.Sensitivity)]}
+            onValueChange={([sensitivity]) =>
+              onChange({ ...device, Sensitivity: `${sensitivity}` })
+            }
+            disabled={!!readOnlyReason}
+          />
+        </div>
       )}
       {device.Type === "Encoder" && (
         <>

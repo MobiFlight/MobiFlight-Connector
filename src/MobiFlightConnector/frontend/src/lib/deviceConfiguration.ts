@@ -7,15 +7,19 @@ import {
   ModuleLimits,
 } from "@/types/controller"
 
-/** The device types that can be added, with their limit in the board definition and the pins they need */
+/**
+ * The device types that can be added, with the name of a new device,
+ * their limit in the board definition and the pins they need
+ */
 const AVAILABLE_DEVICES = {
-  Button: { limit: "MaxButtons", pinCount: 1 },
-  Output: { limit: "MaxOutputs", pinCount: 1 },
-  Encoder: { limit: "MaxEncoders", pinCount: 2 },
+  Button: { name: "Button", limit: "MaxButtons", pinCount: 1 },
+  Output: { name: "Output", limit: "MaxOutputs", pinCount: 1 },
+  Encoder: { name: "Encoder", limit: "MaxEncoders", pinCount: 2 },
+  AnalogInput: { name: "Analog Input", limit: "MaxAnalogInputs", pinCount: 1 },
 } as const satisfies Partial<
   Record<
     FirmwareDevice["Type"],
-    { limit: keyof ModuleLimits; pinCount: number }
+    { name: string; limit: keyof ModuleLimits; pinCount: number }
   >
 >
 
@@ -30,6 +34,12 @@ export const getDeviceLimit = (
   type: AvailableDeviceType,
   controller: Controller | undefined,
 ) => controller?.ModuleLimits?.[AVAILABLE_DEVICES[type].limit] ?? 0
+
+/** The pins of the board that work for this device type */
+export const getSupportedPins = (
+  type: FirmwareDevice["Type"],
+  pins: BoardPin[],
+) => (type === "AnalogInput" ? pins.filter((pin) => pin.isAnalog) : pins)
 
 /** The pins no device uses. An LCD display uses the I2C pins of the board. */
 export const getFreePins = (
@@ -51,7 +61,8 @@ export const getAddDeviceProblem = (
 ): "LimitReached" | "NotEnoughPins" | undefined => {
   const count = devices.filter((device) => device.Type === type).length
   if (count >= getDeviceLimit(type, controller)) return "LimitReached"
-  const freePins = getFreePins(controller?.Pins ?? [], devices)
+  const supportedPins = getSupportedPins(type, controller?.Pins ?? [])
+  const freePins = getFreePins(supportedPins, devices)
   if (freePins.length < AVAILABLE_DEVICES[type].pinCount) return "NotEnoughPins"
   return undefined
 }
@@ -72,13 +83,14 @@ export const createDevice = (
   controller: Controller | undefined,
   devices: FirmwareDevice[],
 ): FirmwareDevice | undefined => {
-  const { pinCount } = AVAILABLE_DEVICES[type]
-  const freePins = getFreePins(controller?.Pins ?? [], devices)
+  const { name, pinCount } = AVAILABLE_DEVICES[type]
+  const supportedPins = getSupportedPins(type, controller?.Pins ?? [])
+  const freePins = getFreePins(supportedPins, devices)
   if (freePins.length < pinCount) return undefined
   const pins = freePins.slice(0, pinCount).map((pin) => `${pin.Pin}`)
   return FirmwareDeviceDefaults.createByType(
     type,
-    getFreeName(type, devices),
+    getFreeName(name, devices),
     pins,
   )
 }

@@ -190,6 +190,8 @@ export const FirmwareDeviceDefaults = {
         return FirmwareDeviceDefaults.createOutput(name, pins)
       case "Encoder":
         return FirmwareDeviceDefaults.createEncoder(name, pins)
+      case "AnalogInput":
+        return FirmwareDeviceDefaults.createAnalogInput(name, pins)
       default:
         throw new Error(`Unsupported firmware device type: ${type}`)
     }
@@ -213,5 +215,11 @@ export const FirmwareDeviceDefaults = {
     PinLeft: leftPin,
     PinRight: rightPin,
     EncoderType: "0",
+  }),
+  createAnalogInput: (name: string, [pin]: string[]): FirmwareDevice => ({
+    Type: "AnalogInput",
+    Name: name,
+    Pin: pin,
+    Sensitivity: "5",
   }),
 }

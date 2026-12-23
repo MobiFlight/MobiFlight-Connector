@@ -180,6 +180,9 @@
         "Pin": "Pin",
         "PinLeft": "Linker Pin",
         "PinRight": "Rechter Pin",
+        "Sensitivity": "Empfindlichkeit",
+        "SensitivityHigh": "Hoch",
+        "SensitivityLow": "Niedrig",
         "SwapDirection": "Drehrichtung tauschen",
         "EncoderType": "Encoder-Typ",
         "EncoderTypes": {
