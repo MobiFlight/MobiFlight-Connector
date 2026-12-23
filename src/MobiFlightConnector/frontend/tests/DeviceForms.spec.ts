@@ -21,8 +21,14 @@ const openDeviceConfiguration = async (
       return page.getByRole("dialog", { name: "Add device" })
     },
     applyChanges: async () => {
+      const getCommands = async () =>
+        (await mobiFlightPage.getTrackedCommands()) ?? []
+      const previousCount = (await getCommands()).length
       await page.getByRole("button", { name: "Apply changes" }).click()
-      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      await expect
+        .poll(async () => (await getCommands()).length)
+        .toBe(previousCount + 1)
+      const command = (await getCommands()).pop()
       return (command?.payload as { devices: unknown[] }).devices
     },
   }
