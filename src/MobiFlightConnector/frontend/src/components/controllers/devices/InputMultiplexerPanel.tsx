@@ -36,7 +36,7 @@ const InputMultiplexerPanel = ({
         {...pinOptions}
       />
       <div className="flex flex-col gap-2">
-        <div className="flex flex-row flex-wrap gap-4">
+        <div className="flex flex-col gap-6">
           {device.Selector.PinSx.map((pin, index) => (
             <PinField
               key={index}
