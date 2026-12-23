@@ -1,10 +1,10 @@
-import ComboBox from "@/components/ComboBox"
+import AnalogInputPanel from "@/components/controllers/devices/AnalogInputPanel"
+import EncoderPanel from "@/components/controllers/devices/EncoderPanel"
 import PinField from "@/components/controllers/PinField"
 import DeviceIcon from "@/components/icons/DeviceIcon"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Slider } from "@/components/ui/slider"
 import {
   getFreePins,
   getNameProblem,
@@ -15,11 +15,8 @@ import {
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import { BoardPin, FirmwareDevice } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
-import { IconArrowsExchange, IconTrash } from "@tabler/icons-react"
+import { IconTrash } from "@tabler/icons-react"
 import { useTranslation } from "react-i18next"
-
-/** The values the firmware knows, in the order of the classic controller settings */
-const ENCODER_TYPES = ["0", "1", "2", "3", "4"]
 
 type DeviceFormProps = {
   device: FirmwareDevice
@@ -52,7 +49,7 @@ const DeviceForm = ({
   const nameProblem = showNameProblem
     ? getNameProblem(device, devices)
     : undefined
-  const pinFieldProps = {
+  const pinOptions = {
     pins: getSupportedPins(device.Type, pins),
     freePins: getFreePins(pins, devices),
     disabled: !!readOnlyReason,
@@ -108,110 +105,20 @@ const DeviceForm = ({
           </p>
         )}
       </div>
-      {(device.Type === "Button" ||
-        device.Type === "Output" ||
-        device.Type === "AnalogInput") && (
+      {(device.Type === "Button" || device.Type === "Output") && (
         <PinField
           id="device-pin"
           label={t("ControllerManagement.DeviceConfiguration.Form.Pin")}
           value={device.Pin}
           onChange={(Pin) => onChange({ ...device, Pin })}
-          {...pinFieldProps}
+          {...pinOptions}
         />
       )}
-      {device.Type === "AnalogInput" && (
-        <div
-          role="group"
-          aria-labelledby="device-sensitivity-label"
-          className="flex w-72 flex-col gap-2"
-        >
-          <Label id="device-sensitivity-label">
-            {t("ControllerManagement.DeviceConfiguration.Form.Sensitivity")} (
-            {device.Sensitivity})
-          </Label>
-          {/* the firmware reports a change of at least this value, so 1 is the most sensitive */}
-          <div className="text-muted-foreground flex flex-row justify-between text-xs">
-            <span className="text-xs">
-              {t(
-                "ControllerManagement.DeviceConfiguration.Form.SensitivityHigh",
-              )}
-            </span>
-            <span className="text-xs">
-              {t(
-                "ControllerManagement.DeviceConfiguration.Form.SensitivityLow",
-              )}
-            </span>
-          </div>
-          <Slider
-            min={1}
-            max={20}
-            step={1}
-            value={[Number(device.Sensitivity)]}
-            onValueChange={([sensitivity]) =>
-              onChange({ ...device, Sensitivity: `${sensitivity}` })
-            }
-            disabled={!!readOnlyReason}
-          />
-        </div>
-      )}
       {device.Type === "Encoder" && (
-        <>
-          <PinField
-            id="device-pin-left"
-            label={t("ControllerManagement.DeviceConfiguration.Form.PinLeft")}
-            value={device.PinLeft}
-            onChange={(PinLeft) => onChange({ ...device, PinLeft })}
-            {...pinFieldProps}
-          />
-          <PinField
-            id="device-pin-right"
-            label={t("ControllerManagement.DeviceConfiguration.Form.PinRight")}
-            value={device.PinRight}
-            onChange={(PinRight) => onChange({ ...device, PinRight })}
-            {...pinFieldProps}
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 self-start"
-            disabled={!!readOnlyReason}
-            onClick={() =>
-              onChange({
-                ...device,
-                PinLeft: device.PinRight,
-                PinRight: device.PinLeft,
-              })
-            }
-          >
-            <IconArrowsExchange />
-            {t("ControllerManagement.DeviceConfiguration.Form.SwapDirection")}
-          </Button>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="device-encoder-type">
-              {t("ControllerManagement.DeviceConfiguration.Form.EncoderType")}
-            </Label>
-            <ComboBox
-              id="device-encoder-type"
-              variant="nofilter"
-              widthClass="w-72"
-              items={ENCODER_TYPES}
-              selected={device.EncoderType}
-              getValue={(type) => type}
-              getLabel={(type) =>
-                t(
-                  `ControllerManagement.DeviceConfiguration.Form.EncoderTypes.${type}`,
-                )
-              }
-              isSelected={(type, selected) => type === selected}
-              // selecting the current type again would clear it
-              setSelected={(EncoderType) =>
-                EncoderType && onChange({ ...device, EncoderType })
-              }
-              disabled={!!readOnlyReason}
-              align="start"
-            />
-          </div>
-        </>
+        <EncoderPanel device={device} onChange={onChange} {...pinOptions} />
+      )}
+      {device.Type === "AnalogInput" && (
+        <AnalogInputPanel device={device} onChange={onChange} {...pinOptions} />
       )}
     </section>
   )

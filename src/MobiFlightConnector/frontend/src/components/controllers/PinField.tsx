@@ -2,16 +2,20 @@ import ComboBox from "@/components/ComboBox"
 import { Label } from "@/components/ui/label"
 import { BoardPin } from "@/types/controller"
 
-type PinFieldProps = {
-  id: string
-  label: string
-  /** The number of the selected pin */
-  value: string
-  /** The pins of the board */
+/** The same for every pin of a device */
+export type PinOptions = {
+  /** The pins of the board that work for the device */
   pins: BoardPin[]
   /** The pins no device uses, not even the edited one; the others can't be selected */
   freePins: BoardPin[]
   disabled: boolean
+}
+
+type PinFieldProps = PinOptions & {
+  id: string
+  label: string
+  /** The number of the selected pin */
+  value: string
   onChange: (value: string) => void
 }
 
