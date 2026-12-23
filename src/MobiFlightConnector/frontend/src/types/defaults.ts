@@ -198,6 +198,8 @@ export const FirmwareDeviceDefaults = {
         return FirmwareDeviceDefaults.createShiftRegister(name, pins)
       case "InputShiftRegister":
         return FirmwareDeviceDefaults.createInputShiftRegister(name, pins)
+      case "LedModule":
+        return FirmwareDeviceDefaults.createLedModule(name, pins)
       default:
         throw new Error(`Unsupported firmware device type: ${type}`)
     }
@@ -253,6 +255,19 @@ export const FirmwareDeviceDefaults = {
     LatchPin: latchPin,
     ClockPin: clockPin,
     DataPin: dataPin,
+    NumModules: "1",
+  }),
+  createLedModule: (
+    name: string,
+    [dinPin, clsPin, clkPin]: string[],
+  ): FirmwareDevice => ({
+    Type: "LedModule",
+    Name: name,
+    ModelType: "0",
+    DinPin: dinPin,
+    ClsPin: clsPin,
+    ClkPin: clkPin,
+    Brightness: 15,
     NumModules: "1",
   }),
 }

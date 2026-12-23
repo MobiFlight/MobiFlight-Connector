@@ -23,6 +23,7 @@ const AVAILABLE_DEVICES = {
     limit: "MaxInputShifters",
     pinCount: 3,
   },
+  LedModule: { name: "LedModule", limit: "MaxLedSegments", pinCount: 3 },
 } as const satisfies Partial<
   Record<
     FirmwareDevice["Type"],

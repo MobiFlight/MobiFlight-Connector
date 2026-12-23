@@ -195,7 +195,18 @@
         "PinLatch": "Latch pin",
         "PinClock": "Clock pin",
         "PinData": "Data pin",
-        "RegisterCount": "Number of 8-bit registers"
+        "RegisterCount": "Number of 8-bit registers",
+        "PinDin": "DIN pin",
+        "PinCs": "CS pin",
+        "PinClk": "CLK pin",
+        "DisplayType": "Display type",
+        "DisplayTypes": {
+          "0": "MAX7219 / MAX7221",
+          "253": "TM1637, 4 digits",
+          "254": "TM1637, 6 digits"
+        },
+        "ModuleCount": "Number of modules",
+        "Brightness": "Brightness"
       },
       "ReadOnly": {
         "FirmwareOutdated": "Update the firmware to make changes.",

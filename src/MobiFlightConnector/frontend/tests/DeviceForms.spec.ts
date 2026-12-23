@@ -153,4 +153,78 @@ test.describe("Device Forms", () => {
       ])
     })
   })
+
+  test("Device form edits a 7-segment display", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { name, openAddDevice, applyChanges } = await openDeviceConfiguration(
+      controllerManagementPage,
+      "Radio Panel",
+    )
+    const csPin = page.getByLabel("CS pin")
+    const displayType = page.getByLabel("Display type")
+    const moduleCount = page.getByLabel("Number of modules")
+    const brightness = page
+      .getByRole("group", { name: "Brightness" })
+      .getByRole("slider")
+
+    await test.step("Add a 7-segment display with the first free pins", async () => {
+      const drawer = await openAddDevice()
+      await drawer.getByRole("button", { name: /^7-Segment/ }).click()
+      await expect(name).toHaveValue("LedModule")
+      await expect(page.getByLabel("DIN pin")).toHaveText("2")
+      await expect(csPin).toHaveText("3")
+      await expect(page.getByLabel("CLK pin")).toHaveText("4")
+      await expect(displayType).toHaveText("MAX7219 / MAX7221")
+    })
+
+    await test.step("Change the number of modules and the brightness", async () => {
+      await moduleCount.click()
+      await page.getByRole("option", { name: "8" }).click()
+      await expect(moduleCount).toHaveText("8")
+      await brightness.press("ArrowLeft")
+      await expect(page.getByText("Brightness (14)")).toBeVisible()
+      expect(await applyChanges()).toEqual([
+        {
+          Type: "LedModule",
+          Name: "LedModule",
+          ModelType: "0",
+          DinPin: "2",
+          ClsPin: "3",
+          ClkPin: "4",
+          Brightness: 14,
+          NumModules: "8",
+        },
+      ])
+    })
+
+    await test.step("Show no CS pin and number of modules for a TM1637", async () => {
+      await displayType.click()
+      await page.getByRole("option", { name: "TM1637, 6 digits" }).click()
+      await expect(csPin).toHaveCount(0)
+      await expect(moduleCount).toHaveCount(0)
+      expect(await applyChanges()).toMatchObject([
+        { ModelType: "254", ClsPin: "0", NumModules: "1" },
+      ])
+    })
+
+    await test.step("Get the free pin back for a MAX7219", async () => {
+      await displayType.click()
+      await page.getByRole("option", { name: "MAX7219" }).click()
+      await expect(csPin).toHaveText("3")
+    })
+
+    await test.step("Grey out the MAX7219 when no pin is free for CS", async () => {
+      await displayType.click()
+      await page.getByRole("option", { name: "TM1637, 4 digits" }).click()
+      await expect(csPin).toHaveCount(0)
+      const drawer = await openAddDevice()
+      await drawer.getByRole("button", { name: /^Button/ }).click()
+      await expect(name).toHaveValue("Button")
+      await page.getByRole("button", { name: "LedModule" }).click()
+      await displayType.click()
+      await expect(page.getByRole("option", { name: "MAX7219" })).toBeDisabled()
+    })
+  })
 })

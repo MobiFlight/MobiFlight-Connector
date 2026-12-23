@@ -200,6 +200,7 @@ export class ControllerManagementPage {
           MaxServos: 1,
           MaxShifters: 4,
           MaxInputShifters: 4,
+          MaxLedSegments: 4,
         },
         DeviceConfiguration: {
           ModuleType: "MobiFlight Mega",
@@ -263,6 +264,7 @@ export class ControllerManagementPage {
           MaxServos: 1,
           MaxShifters: 4,
           MaxInputShifters: 4,
+          MaxLedSegments: 4,
         },
         DeviceConfiguration: {
           ModuleType: "MobiFlight Mega",

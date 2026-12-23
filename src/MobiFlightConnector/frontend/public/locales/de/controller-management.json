@@ -195,7 +195,18 @@
         "PinLatch": "Latch-Pin",
         "PinClock": "Clock-Pin",
         "PinData": "Data-Pin",
-        "RegisterCount": "Anzahl der 8-Bit-Register"
+        "RegisterCount": "Anzahl der 8-Bit-Register",
+        "PinDin": "DIN-Pin",
+        "PinCs": "CS-Pin",
+        "PinClk": "CLK-Pin",
+        "DisplayType": "Display-Typ",
+        "DisplayTypes": {
+          "0": "MAX7219 / MAX7221",
+          "253": "TM1637, 4 Stellen",
+          "254": "TM1637, 6 Stellen"
+        },
+        "ModuleCount": "Anzahl der Module",
+        "Brightness": "Helligkeit"
       },
       "ReadOnly": {
         "FirmwareOutdated": "Aktualisiere die Firmware, um Änderungen vorzunehmen.",
