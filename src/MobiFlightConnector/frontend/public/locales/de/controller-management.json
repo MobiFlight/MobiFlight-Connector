@@ -148,6 +148,7 @@
         "Title": "Noch keine Geräte",
         "Hint": "Füge dein erstes Gerät hinzu, um loszulegen."
       },
+      "SaveToFile": "In Datei speichern",
       "AddDevice": "Gerät hinzufügen",
       "Add": {
         "Description": "Wähle einen Gerätetyp, um ihn hinzuzufügen.",

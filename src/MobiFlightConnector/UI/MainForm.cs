@@ -349,7 +349,7 @@ namespace MobiFlight.UI
                 commandUpdateControllerSettingsHandler.Handle(message);
             });
 
-            var commandControllerActionHandler = new CommandControllerActionHandler(() => execManager);
+            var commandControllerActionHandler = new CommandControllerActionHandler(() => execManager, AskForDeviceConfigurationSavePath);
             // OnUiThread: after flashing, the board is connected again on the UI thread, like in the classic settings.
             // async void is fine here: HandleAsync logs its own errors.
             MessageExchange.Instance.SubscribeOnUiThread<CommandControllerAction>(async (message) =>
@@ -2537,6 +2537,21 @@ namespace MobiFlight.UI
             // without any notifications or user interactions
             SaveConfig(execManager.Project.FilePath);
         } //saveToolStripButton_Click()
+
+        /// <summary>
+        /// Asks the user where to save the device configuration of a controller
+        /// </summary>
+        /// <returns>The file, or null if the user canceled</returns>
+        private static string AskForDeviceConfigurationSavePath(string controllerName)
+        {
+            using var fd = new SaveFileDialog
+            {
+                FileName = string.Join("_", controllerName.Split(Path.GetInvalidFileNameChars())),
+                Filter = "Mobiflight Module Config (*.mfmc)|*.mfmc"
+            };
+
+            return fd.ShowDialog() == DialogResult.OK ? fd.FileName : null;
+        }
 
         /// <summary>
         /// triggers the save dialog if user clicks on according buttons

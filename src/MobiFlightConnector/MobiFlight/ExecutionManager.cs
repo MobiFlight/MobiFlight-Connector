@@ -616,6 +616,45 @@ namespace MobiFlight
         }
 
         /// <summary>
+        /// Saves the edited devices of a MobiFlight board to a file the user chooses (issue #1694)
+        /// </summary>
+        /// <param name="devices">All devices of the device configuration, also the ones that aren't uploaded yet</param>
+        /// <param name="askForSavePath">Gets the name of the controller and returns the chosen file, or null if the user canceled</param>
+        public virtual void SaveDeviceConfiguration(string serial, List<Firmware.BaseDevice> devices, Func<string, string> askForSavePath)
+        {
+            var module = mobiFlightCache.GetModuleBySerial(serial);
+            if (module is null || devices is null)
+            {
+                Log.Instance.log($"Cannot save the device configuration of {serial}: the {(module is null ? "controller is unknown" : "devices are missing")}.", LogSeverity.Error);
+                return;
+            }
+
+            SaveDeviceConfiguration(module, devices, askForSavePath);
+        }
+
+        /// <summary>
+        /// Saves the devices with the type and the name of the board, and tells the frontend whether it worked
+        /// </summary>
+        internal static void SaveDeviceConfiguration(MobiFlightModule module, List<Firmware.BaseDevice> devices, Func<string, string> askForSavePath)
+        {
+            var filePath = askForSavePath(module.Name);
+            if (string.IsNullOrEmpty(filePath)) return;
+
+            var context = new Dictionary<string, string> { ["FileName"] = System.IO.Path.GetFileName(filePath) };
+            try
+            {
+                new Firmware.Config { ModuleType = module.Type, ModuleName = module.Name, Items = devices }.SaveToFile(filePath);
+                MessageExchange.Instance.Publish(new Notification { Event = "DeviceConfigurationSaved", Context = context });
+            }
+            catch (Exception ex)
+            {
+                Log.Instance.log($"Failed to save the device configuration of {module.Name} to {filePath}: {ex.Message}", LogSeverity.Error);
+                context["ErrorMessage"] = ex.Message;
+                MessageExchange.Instance.Publish(new Notification { Event = "DeviceConfigurationSaveFailed", Context = context });
+            }
+        }
+
+        /// <summary>
         /// Tries the failed firmware job of the controller with this serial again.
         /// The steps that succeeded before are skipped.
         /// </summary>

@@ -3610,6 +3610,71 @@ namespace MobiFlight.Tests
             Assert.AreEqual(!succeeds, _executionManager.FirmwareJobs.GetJob("SN-1")?.Failed ?? false);
         }
 
+        private static MobiFlightModule CreateModuleWithFirmware()
+        {
+            var board = new Board { Info = new Info { MobiFlightType = "MobiFlight Mega", FriendlyName = "Arduino Mega 2560" } };
+            return new MobiFlightModule(new MobiFlightModuleInfo { Port = "COM5", Name = "Overhead Panel", Version = "3.1.4", Type = "MobiFlight Mega", Board = board });
+        }
+
+        [TestMethod]
+        public void SaveDeviceConfiguration_ShouldSaveTheDevicesWithTheBoardTypeAndName_WhenTheUserChoosesAFile()
+        {
+            // Arrange
+            var filePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"{Guid.NewGuid()}.mfmc");
+            var devices = new List<global::MobiFlight.Firmware.BaseDevice> { new global::MobiFlight.Firmware.Button { Name = "Battery master", Pin = "22" } };
+            string suggestedName = null;
+
+            try
+            {
+                // Act
+                ExecutionManager.SaveDeviceConfiguration(CreateModuleWithFirmware(), devices, name =>
+                {
+                    suggestedName = name;
+                    return filePath;
+                });
+
+                // Assert
+                var config = global::MobiFlight.Firmware.Config.LoadFromFile(filePath);
+                Assert.AreEqual("Overhead Panel", suggestedName);
+                Assert.AreEqual("MobiFlight Mega", config.ModuleType);
+                Assert.AreEqual("Overhead Panel", config.ModuleName);
+                Assert.AreEqual("Battery master", config.Items.Single().Name);
+                var notification = GetPublishedMessages<Notification>().Single();
+                Assert.AreEqual("DeviceConfigurationSaved", notification.Event);
+                Assert.AreEqual(System.IO.Path.GetFileName(filePath), notification.Context["FileName"]);
+            }
+            finally
+            {
+                System.IO.File.Delete(filePath);
+            }
+        }
+
+        [TestMethod]
+        public void SaveDeviceConfiguration_ShouldDoNothing_WhenTheUserCancels()
+        {
+            // Act
+            ExecutionManager.SaveDeviceConfiguration(CreateModuleWithFirmware(), [], _ => null);
+
+            // Assert
+            Assert.IsEmpty(GetPublishedMessages<Notification>());
+        }
+
+        [TestMethod]
+        public void SaveDeviceConfiguration_ShouldPublishTheError_WhenTheFileCannotBeWritten()
+        {
+            // Arrange
+            var filePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString(), "overhead.mfmc");
+
+            // Act
+            ExecutionManager.SaveDeviceConfiguration(CreateModuleWithFirmware(), [], _ => filePath);
+
+            // Assert
+            var notification = GetPublishedMessages<Notification>().Single();
+            Assert.AreEqual("DeviceConfigurationSaveFailed", notification.Event);
+            Assert.AreEqual("overhead.mfmc", notification.Context["FileName"]);
+            Assert.IsFalse(string.IsNullOrEmpty(notification.Context["ErrorMessage"]));
+        }
+
         [TestMethod]
         public async Task RunInstallJobAsync_ShouldPublishTheNewSerial_WhenTheJobSucceeds()
         {

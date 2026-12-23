@@ -1166,6 +1166,72 @@ test.describe("Device Configuration", () => {
   })
 })
 
+test.describe("Device Configuration files", () => {
+  test("Device configuration saves the devices to a file", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDeviceConfigurations()
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+    await page.getByRole("link", { name: "Edit device configuration" }).click()
+    await mobiFlightPage.trackCommand("CommandControllerAction")
+    const saveButton = page.getByRole("button", { name: "Save to file" })
+    const applyButton = page.getByRole("button", { name: "Apply changes" })
+
+    await test.step("Save all devices, with the changes that aren't applied yet", async () => {
+      await page.getByLabel("Name", { exact: true }).fill("Battery 1")
+      await saveButton.click()
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(command?.payload).toMatchObject({
+        action: "saveDeviceConfiguration",
+        serial: "SN-OVERHEAD",
+        devices: [{ Name: "Battery 1", Pin: "22" }, {}, {}, {}, {}, {}],
+      })
+      // the controller still has the old name
+      await expect(applyButton).toBeVisible()
+    })
+
+    await test.step("Show the file it was saved to", async () => {
+      await mobiFlightPage.publishMessage({
+        key: "Notification",
+        payload: {
+          Event: "DeviceConfigurationSaved",
+          Context: { FileName: "Overhead Panel.mfmc" },
+        },
+      })
+      await expect(
+        page.getByText(
+          "We saved the device configuration to Overhead Panel.mfmc.",
+        ),
+      ).toBeVisible()
+    })
+
+    await test.step("Show why saving failed", async () => {
+      await mobiFlightPage.publishMessage({
+        key: "Notification",
+        payload: {
+          Event: "DeviceConfigurationSaveFailed",
+          Context: {
+            FileName: "Overhead Panel.mfmc",
+            ErrorMessage: "Access denied",
+          },
+        },
+      })
+      await expect(page.getByText(/Access denied/)).toBeVisible()
+    })
+
+    await test.step("Wait while a firmware job runs", async () => {
+      await controllerManagementPage.initWithDeviceConfigurations(
+        undefined,
+        uploadJob,
+      )
+      await expect(saveButton).toBeDisabled()
+    })
+  })
+})
+
 test.describe("Device Configuration input test", () => {
   test("Device configuration shows the last event of an input in its form", async ({
     controllerManagementPage,

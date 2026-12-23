@@ -125,6 +125,16 @@ export const uploadDeviceConfiguration = (
     payload: { action: "uploadDeviceConfiguration", serial, devices },
   } as CommandControllerAction)
 
+/** Asks the user for a file and saves the given devices to it, also the ones that aren't uploaded yet */
+export const saveDeviceConfiguration = (
+  serial: string,
+  devices: FirmwareDevice[],
+) =>
+  messageExchange.publish({
+    key: "CommandControllerAction",
+    payload: { action: "saveDeviceConfiguration", serial, devices },
+  } as CommandControllerAction)
+
 // Temporary until the firmware is managed in the controller management (issue #1694)
 /** Opens the classic controller settings, with the controller selected if a serial is given */
 export const openClassicControllerSettings = (serial?: string) =>

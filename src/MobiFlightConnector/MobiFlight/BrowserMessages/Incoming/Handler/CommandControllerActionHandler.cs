@@ -9,11 +9,15 @@ namespace MobiFlight.BrowserMessages.Incoming.Handler
     public class CommandControllerActionHandler
     {
         private readonly Func<ExecutionManager> getExecManager;
+        private readonly Func<string, string> askForSavePath;
 
-        public CommandControllerActionHandler(Func<ExecutionManager> getExecManager)
+        /// <param name="askForSavePath">Gets the name of the controller and returns the file the user chose, or null if they canceled</param>
+        public CommandControllerActionHandler(Func<ExecutionManager> getExecManager, Func<string, string> askForSavePath)
         {
             ArgumentNullException.ThrowIfNull(getExecManager);
+            ArgumentNullException.ThrowIfNull(askForSavePath);
             this.getExecManager = getExecManager;
+            this.askForSavePath = askForSavePath;
         }
 
         public async Task HandleAsync(CommandControllerAction message)
@@ -45,6 +49,9 @@ namespace MobiFlight.BrowserMessages.Incoming.Handler
                         break;
                     case CommandControllerActionType.uploadDeviceConfiguration:
                         await execManager.UploadDeviceConfigurationAsync(message.Serial, message.Devices);
+                        break;
+                    case CommandControllerActionType.saveDeviceConfiguration:
+                        execManager.SaveDeviceConfiguration(message.Serial, message.Devices, askForSavePath);
                         break;
                 }
             }

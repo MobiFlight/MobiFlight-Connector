@@ -148,6 +148,7 @@
         "Title": "Aún no hay dispositivos",
         "Hint": "Añade tu primer dispositivo para empezar."
       },
+      "SaveToFile": "Guardar en archivo",
       "AddDevice": "Añadir dispositivo",
       "Add": {
         "Description": "Selecciona un tipo de dispositivo para añadirlo.",

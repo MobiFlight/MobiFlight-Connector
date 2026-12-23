@@ -158,6 +158,8 @@ export interface Notification {
     | "TestModeException"
     | "ProjectFileLoadError"
     | "ConfigListUndoFailed"
+    | "DeviceConfigurationSaved"
+    | "DeviceConfigurationSaveFailed"
   Guid?: string
   Context: Record<string, string> | null
 }

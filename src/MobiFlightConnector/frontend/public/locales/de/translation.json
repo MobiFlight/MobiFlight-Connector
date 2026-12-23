@@ -412,6 +412,14 @@
       "Title": "Projekt konnte nicht geladen werden",
       "Description": "Beim Laden ist ein Fehler aufgetreten: {{fileName}} - {{errorMessage}}"
     },
+    "DeviceConfigurationSaved": {
+      "Title": "Gerätekonfiguration gespeichert",
+      "Description": "Wir haben die Gerätekonfiguration in {{fileName}} gespeichert."
+    },
+    "DeviceConfigurationSaveFailed": {
+      "Title": "Speichern fehlgeschlagen",
+      "Description": "Wir konnten die Gerätekonfiguration nicht in {{fileName}} speichern: {{errorMessage}}"
+    },
     "ConfigListUndoFailed": {
       "Title": "Rückgängig machen fehlgeschlagen",
       "Description": "Die Aktion {{action}} konnte nicht rückgängig gemacht werden. Der Verlauf wurde beibehalten. Weitere Informationen findest du im Protokoll.",

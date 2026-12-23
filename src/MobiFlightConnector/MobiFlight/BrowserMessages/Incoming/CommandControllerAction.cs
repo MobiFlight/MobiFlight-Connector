@@ -12,7 +12,8 @@ namespace MobiFlight.BrowserMessages.Incoming
         installFirmware,
         removeFirmware,
         retryFirmwareJob,
-        uploadDeviceConfiguration
+        uploadDeviceConfiguration,
+        saveDeviceConfiguration
     }
 
     /// <summary>
@@ -41,7 +42,7 @@ namespace MobiFlight.BrowserMessages.Incoming
         public string DeviceConfig { get; set; }
 
         /// <summary>
-        /// All devices of the edited device configuration, only for uploadDeviceConfiguration
+        /// All devices of the edited device configuration, only for uploadDeviceConfiguration and saveDeviceConfiguration
         /// </summary>
         [JsonProperty("devices", ItemConverterType = typeof(FirmwareDeviceConverter))]
         public List<BaseDevice> Devices { get; set; }

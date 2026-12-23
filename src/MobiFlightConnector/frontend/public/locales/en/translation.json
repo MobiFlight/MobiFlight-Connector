@@ -406,6 +406,14 @@
       "Title": "Project could not be loaded",
       "Description": "An error occurred on loading {{fileName}} - {{errorMessage}}"
     },
+    "DeviceConfigurationSaved": {
+      "Title": "Device configuration saved",
+      "Description": "We saved the device configuration to {{fileName}}."
+    },
+    "DeviceConfigurationSaveFailed": {
+      "Title": "Saving failed",
+      "Description": "We couldn’t save the device configuration to {{fileName}}: {{errorMessage}}"
+    },
     "ConfigListUndoFailed": {
       "Title": "Undo failed",
       "Description": "Could not undo {{action}}. The history has been preserved. See the logs for details.",

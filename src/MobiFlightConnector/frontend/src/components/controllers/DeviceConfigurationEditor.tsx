@@ -15,7 +15,10 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { uploadDeviceConfiguration } from "@/lib/controller"
+import {
+  saveDeviceConfiguration,
+  uploadDeviceConfiguration,
+} from "@/lib/controller"
 import {
   createCustomDevice,
   createDevice,
@@ -28,7 +31,7 @@ import { useInputEvents } from "@/lib/hooks/useInputEvents"
 import { useControllerStore } from "@/stores/controllerStore"
 import { FirmwareDevice } from "@/types/controller"
 import { FirmwareJobFinished } from "@/types/messages"
-import { IconChevronLeft, IconPlus } from "@tabler/icons-react"
+import { IconChevronLeft, IconFileExport, IconPlus } from "@tabler/icons-react"
 import { isEqual } from "lodash-es"
 import { useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
@@ -198,8 +201,21 @@ const DeviceConfigurationEditor = () => {
                 <CardDescription>{controller?.Name ?? serial}</CardDescription>
               </div>
               {controller && (
-                <div className="ml-auto self-center">
+                <div className="ml-auto flex flex-row items-center gap-2 self-center">
                   <DeviceConfigurationStatus controller={controller} />
+                  {devices && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={!!runningJob}
+                      onClick={() =>
+                        saveDeviceConfiguration(controller.Serial, devices)
+                      }
+                    >
+                      <IconFileExport />
+                      {t("ControllerManagement.DeviceConfiguration.SaveToFile")}
+                    </Button>
+                  )}
                 </div>
               )}
             </div>

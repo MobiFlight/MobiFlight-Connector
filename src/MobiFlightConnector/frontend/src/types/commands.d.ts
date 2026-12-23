@@ -299,7 +299,7 @@ export interface CommandControllerAction extends CommandMessageBase {
         deviceConfig?: string
       }
     | {
-        action: "uploadDeviceConfiguration"
+        action: "uploadDeviceConfiguration" | "saveDeviceConfiguration"
         serial: string
         /** All devices of the device configuration, not only the changed ones */
         devices: FirmwareDevice[]
