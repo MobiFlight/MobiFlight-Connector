@@ -90,7 +90,7 @@ test.describe("Device Forms", () => {
     await test.step("Add an output shift register with the first free pins", async () => {
       const drawer = await openAddDevice()
       await drawer.getByRole("button", { name: /^Output Shift/ }).click()
-      await expect(name).toHaveValue("ShiftRegister")
+      await expect(name).toHaveValue("Output Shift Register")
       await expect(dataPin).toHaveText("2")
       await expect(clockPin).toHaveText("3")
       await expect(latchPin).toHaveText("4")
@@ -114,7 +114,7 @@ test.describe("Device Forms", () => {
       expect(await applyChanges()).toEqual([
         {
           Type: "ShiftRegister",
-          Name: "ShiftRegister",
+          Name: "Output Shift Register",
           LatchPin: "4",
           ClockPin: "3",
           DataPin: "2",
@@ -137,7 +137,7 @@ test.describe("Device Forms", () => {
     await test.step("Add an input shift register with the first free pins", async () => {
       const drawer = await openAddDevice()
       await drawer.getByRole("button", { name: /^Input Shift/ }).click()
-      await expect(name).toHaveValue("InputShifter")
+      await expect(name).toHaveValue("Input Shift Register")
       await expect(page.getByLabel("Data pin")).toHaveText("2")
       await expect(page.getByLabel("Clock pin")).toHaveText("3")
       await expect(page.getByLabel("Latch pin")).toHaveText("4")
@@ -150,7 +150,7 @@ test.describe("Device Forms", () => {
       expect(await applyChanges()).toEqual([
         {
           Type: "InputShiftRegister",
-          Name: "InputShifter",
+          Name: "Input Shift Register",
           LatchPin: "4",
           ClockPin: "3",
           DataPin: "2",
@@ -178,7 +178,7 @@ test.describe("Device Forms", () => {
     await test.step("Add a 7-segment display with the first free pins", async () => {
       const drawer = await openAddDevice()
       await drawer.getByRole("button", { name: /^7-Segment/ }).click()
-      await expect(name).toHaveValue("LedModule")
+      await expect(name).toHaveValue("7-Segment Display")
       await expect(page.getByLabel("DIN pin")).toHaveText("2")
       await expect(csPin).toHaveText("3")
       await expect(page.getByLabel("CLK pin")).toHaveText("4")
@@ -194,7 +194,7 @@ test.describe("Device Forms", () => {
       expect(await applyChanges()).toEqual([
         {
           Type: "LedModule",
-          Name: "LedModule",
+          Name: "7-Segment Display",
           ModelType: "0",
           DinPin: "2",
           ClsPin: "3",
@@ -228,7 +228,7 @@ test.describe("Device Forms", () => {
       const drawer = await openAddDevice()
       await drawer.getByRole("button", { name: /^Button/ }).click()
       await expect(name).toHaveValue("Button")
-      await page.getByRole("button", { name: "LedModule" }).click()
+      await page.getByRole("button", { name: "7-Segment Display" }).click()
       await displayType.click()
       await expect(page.getByRole("option", { name: "MAX7219" })).toBeDisabled()
     })
@@ -250,6 +250,9 @@ test.describe("Device Forms", () => {
     const preset = page.getByLabel("Preset")
     const mode = page.getByLabel("Mode", { exact: true })
     const backlash = page.getByLabel("Backlash")
+    const speed = page.getByLabel("Speed")
+    const acceleration = page.getByLabel("Acceleration")
+    const stepsPerRevolution = page.getByLabel("Steps per revolution")
     const swapButton = page.getByRole("button", { name: "Swap direction" })
 
     await test.step("Add a stepper with the first free pins", async () => {
@@ -264,7 +267,9 @@ test.describe("Device Forms", () => {
       await expect(pin3).toHaveText("A0")
       await expect(pin4).toHaveText("A1")
       await expect(autoZeroPin).toHaveText("None")
-      await expect(preset).toHaveText("28BYJ, full-step mode (classic)")
+      await expect(preset).toHaveText("28BYJ, half-step mode (recommended)")
+      await expect(mode).toHaveText("Half-step mode")
+      await expect(backlash).toHaveValue("6")
     })
 
     await test.step("Swap the direction", async () => {
@@ -277,17 +282,25 @@ test.describe("Device Forms", () => {
 
     await test.step("Take over the mode and backlash of a preset", async () => {
       await preset.click()
-      await page.getByRole("option", { name: "28BYJ, half-step" }).click()
-      await expect(mode).toHaveText("Half-step mode")
+      await page.getByRole("option", { name: "28BYJ, full-step" }).click()
+      await expect(mode).toHaveText("Full-step mode")
       await expect(mode).toBeDisabled()
-      await expect(backlash).toHaveValue("6")
+      await expect(backlash).toHaveValue("3")
       await expect(backlash).toBeDisabled()
+    })
+
+    await test.step("Show the speed, acceleration and steps of a preset", async () => {
+      await expect(speed).toHaveValue("467")
+      await expect(acceleration).toHaveValue("800")
+      await expect(stepsPerRevolution).toHaveValue("2040")
     })
 
     await test.step("Change the mode and backlash of a custom stepper", async () => {
       await preset.click()
       await page.getByRole("option", { name: "Custom stepper" }).click()
-      await expect(backlash).toHaveValue("6")
+      await expect(backlash).toHaveValue("3")
+      await expect(speed).toHaveValue("400")
+      await expect(speed).toBeDisabled()
       await backlash.fill("300")
       await expect(backlash).toHaveValue("127")
       await backlash.fill("12")
@@ -301,7 +314,7 @@ test.describe("Device Forms", () => {
           Pin3: "55",
           Pin4: "54",
           BtnPin: "0",
-          Mode: 1,
+          Mode: 0,
           Backlash: 12,
           Deactivate: true,
           Profile: 255,
@@ -361,7 +374,7 @@ test.describe("Device Forms", () => {
     await test.step("Add a second LCD display on the same I2C pins", async () => {
       const drawer = await openAddDevice()
       await drawer.getByRole("button", { name: /^LCD Display/ }).click()
-      await expect(name).toHaveValue("LcdDisplay")
+      await expect(name).toHaveValue("LCD Display")
       await expect(address).toHaveText("0x27")
       await expect(columns).toHaveValue("16")
       await expect(lines).toHaveValue("2")
@@ -377,7 +390,7 @@ test.describe("Device Forms", () => {
       expect((await applyChanges()).slice(6)).toEqual([
         {
           Type: "LcdDisplay",
-          Name: "LcdDisplay",
+          Name: "LCD Display",
           Address: 63,
           Cols: 20,
           Lines: 4,
@@ -436,7 +449,7 @@ test.describe("Device Forms", () => {
     await test.step("Add a second multiplexer with the select pins of the first one", async () => {
       const drawer = await openAddDevice()
       await drawer.getByRole("button", { name: /^Input Multiplexer/ }).click()
-      await expect(name).toHaveValue("Multiplexer")
+      await expect(name).toHaveValue("Input Multiplexer")
       await expect(dataPin).toHaveText("23")
       await expect(multiplexerType).toHaveText("16-bit (74x4067)")
     })
@@ -458,7 +471,7 @@ test.describe("Device Forms", () => {
         },
         {
           Type: "InputMultiplexer",
-          Name: "Multiplexer",
+          Name: "Input Multiplexer",
           DataPin: "23",
           NumBytes: "1",
           Selector: { PinSx: ["54", "46", "47", "48"] },
@@ -492,7 +505,7 @@ test.describe("Device Forms", () => {
       await expect(name).toHaveValue("Heading knob")
       const drawer = await openAddDevice()
       await drawer.getByRole("button", { name: /^Input Multiplexer/ }).click()
-      await expect(name).toHaveValue("Multiplexer")
+      await expect(name).toHaveValue("Input Multiplexer")
       await expect(selectPin0).toHaveText("2")
       await expect(page.getByLabel("Select pin S3")).toHaveText("23")
       await expect(dataPin).toHaveText("A0")
