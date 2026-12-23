@@ -1,4 +1,5 @@
 import AnalogInputPanel from "@/components/controllers/devices/AnalogInputPanel"
+import CustomDevicePanel from "@/components/controllers/devices/CustomDevicePanel"
 import EncoderPanel from "@/components/controllers/devices/EncoderPanel"
 import InputMultiplexerPanel from "@/components/controllers/devices/InputMultiplexerPanel"
 import LcdDisplayPanel from "@/components/controllers/devices/LcdDisplayPanel"
@@ -20,7 +21,11 @@ import {
   RESERVED_NAME_CHARACTERS,
 } from "@/lib/deviceConfiguration"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
-import { BoardPin, FirmwareDevice } from "@/types/controller"
+import {
+  BoardPin,
+  CustomDeviceDefinition,
+  FirmwareDevice,
+} from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
 import { IconTrash, IconX } from "@tabler/icons-react"
 import { useTranslation } from "react-i18next"
@@ -31,6 +36,8 @@ type DeviceFormProps = {
   devices: FirmwareDevice[]
   /** The pins of the board */
   pins: BoardPin[]
+  /** The custom devices the firmware supports */
+  definitions?: CustomDeviceDefinition[]
   /** Why the settings can't be changed; undefined if they can */
   readOnlyReason?: string
   /** Whether a problem with the name is shown, after the user tried to apply the changes */
@@ -45,6 +52,7 @@ const DeviceForm = ({
   device,
   devices,
   pins,
+  definitions,
   readOnlyReason,
   showNameProblem,
   onChange,
@@ -60,9 +68,13 @@ const DeviceForm = ({
     : undefined
   const pinOptions = {
     pins: getSupportedPins(device.Type, pins),
-    freePins: getFreePins(pins, devices),
+    freePins: getFreePins(pins, devices, definitions),
     disabled: !!readOnlyReason,
   }
+  const definition =
+    device.Type === "CustomDevice"
+      ? definitions?.find(({ Info }) => Info.Type === device.CustomType)
+      : undefined
 
   return (
     <Card
@@ -182,6 +194,14 @@ const DeviceForm = ({
             {device.Type === "InputMultiplexer" && (
               <InputMultiplexerPanel
                 device={device}
+                onChange={onChange}
+                {...pinOptions}
+              />
+            )}
+            {device.Type === "CustomDevice" && definition && (
+              <CustomDevicePanel
+                device={device}
+                definition={definition}
                 onChange={onChange}
                 {...pinOptions}
               />

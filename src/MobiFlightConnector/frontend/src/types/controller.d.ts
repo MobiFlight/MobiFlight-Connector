@@ -41,6 +41,8 @@ export type Controller = {
   Pins?: BoardPin[]
   /** For MobiFlight controllers: how many devices of a type the board supports, from its board definition */
   ModuleLimits?: ModuleLimits
+  /** For MobiFlight controllers: the custom devices the firmware supports; missing if there are none */
+  CustomDeviceDefinitions?: CustomDeviceDefinition[]
   Devices: DeviceReference[]
 }
 
@@ -65,6 +67,25 @@ export type ModuleLimits = {
   MaxSteppers: number
   MaxLcdI2C: number
   MaxInputMultiplexer: number
+  MaxCustomDevices: number
+}
+
+/** Describes a custom device that a firmware supports */
+export type CustomDeviceDefinition = {
+  Info: {
+    Label: string
+    /** Identifies the custom device, e.g. "KAV_FCU" */
+    Type: string
+    Author: string
+  }
+  Config: {
+    /** The label of every pin the device needs */
+    Pins: string[]
+    /** A device with I2C has an address, e.g. "0x27", instead of pins */
+    I2C?: { Enabled: boolean; Addresses: string[] }
+    /** An additional setting as text, with its default value */
+    Custom?: { Enabled: boolean; Value: string }
+  }
 }
 
 /** The device configuration of a MobiFlight controller; pins are pin numbers as text, e.g. "22" */

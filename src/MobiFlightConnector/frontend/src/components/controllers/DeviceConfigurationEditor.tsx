@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { uploadDeviceConfiguration } from "@/lib/controller"
 import {
-  AvailableDeviceType,
+  createCustomDevice,
   createDevice,
   getNameProblem,
   replaceDevice,
@@ -109,10 +109,8 @@ const DeviceConfigurationEditor = () => {
       ? t("ControllerManagement.DeviceConfiguration.ReadOnly.FirmwareOutdated")
       : undefined
 
-  const addDevice = (type: AvailableDeviceType) => {
-    if (!devices) return
-    const device = createDevice(type, controller, devices)
-    if (!device) return
+  const addDevice = (device: FirmwareDevice | undefined) => {
+    if (!devices || !device) return
     setDraft([...devices, device])
     selectDevice(devices.length)
     // otherwise the filter could hide the new device
@@ -249,6 +247,7 @@ const DeviceConfigurationEditor = () => {
                   <div className="flex min-h-0 grow flex-row items-start">
                     <DeviceList
                       devices={devices}
+                      definitions={controller?.CustomDeviceDefinitions}
                       filterText={filterText}
                       selectedIndex={selectedIndex}
                       onSelect={selectDevice}
@@ -278,7 +277,14 @@ const DeviceConfigurationEditor = () => {
               onOpenChange={setIsAddDeviceOpen}
               controller={controller}
               devices={devices ?? []}
-              onAdd={addDevice}
+              onAdd={(type) =>
+                addDevice(createDevice(type, controller, devices ?? []))
+              }
+              onAddCustomDevice={(definition) =>
+                addDevice(
+                  createCustomDevice(definition, controller, devices ?? []),
+                )
+              }
             />
           </ErrorBoundary>
         </Card>
@@ -289,6 +295,7 @@ const DeviceConfigurationEditor = () => {
             device={selectedDevice}
             devices={devices}
             pins={controller?.Pins ?? []}
+            definitions={controller?.CustomDeviceDefinitions}
             readOnlyReason={readOnlyReason}
             showNameProblem={showNameProblems}
             onChange={updateSelectedDevice}

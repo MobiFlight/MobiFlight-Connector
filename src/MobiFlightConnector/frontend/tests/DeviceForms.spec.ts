@@ -498,4 +498,129 @@ test.describe("Device Forms", () => {
       await expect(dataPin).toHaveText("A0")
     })
   })
+
+  test("Device form edits a custom device with pins", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { name, openAddDevice, applyChanges } = await openDeviceConfiguration(
+      controllerManagementPage,
+      "Overhead Panel",
+    )
+    const dataPin = page.getByLabel("Data", { exact: true })
+    const csPin = page.getByLabel("CS", { exact: true })
+
+    await test.step("Add a custom device with a pin for every label of its definition", async () => {
+      const drawer = await openAddDevice()
+      await drawer
+        .getByRole("region", { name: "Custom devices" })
+        .getByRole("button", { name: "Kav's FCU LCD" })
+        .click()
+      await expect(name).toHaveValue("Kav's FCU LCD")
+      await expect(dataPin).toHaveText("23")
+      await expect(page.getByLabel("CLK", { exact: true })).toHaveText("A0")
+      await expect(csPin).toHaveText("A1")
+      await expect(page.getByLabel("Address")).toHaveCount(0)
+      await expect(page.getByLabel("Additional settings")).toHaveCount(0)
+    })
+
+    await test.step("Grey out a custom device when not enough pins are free", async () => {
+      const drawer = await openAddDevice()
+      await expect(
+        drawer.getByRole("button", {
+          name: "Kav's FCU LCD There are not enough free pins left",
+        }),
+      ).toBeDisabled()
+      await page.keyboard.press("Escape")
+    })
+
+    await test.step("Change a pin and upload the custom device", async () => {
+      // frees pin 22
+      await page.getByRole("button", { name: "Battery master" }).click()
+      await expect(name).toHaveValue("Battery master")
+      await page.getByRole("button", { name: "Remove" }).click()
+      await expect(name).toHaveValue("Heading knob")
+      await page.getByRole("button", { name: "Kav's FCU LCD" }).click()
+      await expect(name).toHaveValue("Kav's FCU LCD")
+      await csPin.click()
+      await page.getByRole("option", { name: "22" }).click()
+      await expect(csPin).toHaveText("22")
+      expect((await applyChanges()).slice(5)).toEqual([
+        {
+          Type: "CustomDevice",
+          Name: "Kav's FCU LCD",
+          CustomType: "KAV_FCU",
+          ConfiguredPins: ["23", "54", "22"],
+          Config: "",
+        },
+      ])
+    })
+  })
+
+  test("Device form edits a custom device with an I2C address", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { name, openAddDevice, applyChanges } = await openDeviceConfiguration(
+      controllerManagementPage,
+      "Overhead Panel",
+    )
+    const address = page.getByLabel("Address")
+    const additionalSettings = page.getByLabel("Additional settings")
+    const row = page
+      .getByRole("list", { name: "Devices" })
+      .getByRole("listitem")
+      .last()
+
+    await test.step("Add a custom device with its first address", async () => {
+      const drawer = await openAddDevice()
+      await drawer.getByRole("button", { name: /Generic I2C/ }).click()
+      await expect(name).toHaveValue("MobiFlight Generic I2C")
+      await expect(address).toHaveText("0x27")
+      await expect(additionalSettings).toHaveValue("1")
+      // the address, not a pin number
+      await expect(row).toHaveText(/0x27$/)
+    })
+
+    await test.step("Change the address and the additional settings", async () => {
+      await address.click()
+      await page.getByRole("option", { name: "0x26" }).click()
+      await expect(address).toHaveText("0x26")
+      await additionalSettings.fill("2")
+      expect((await applyChanges()).slice(6)).toEqual([
+        {
+          Type: "CustomDevice",
+          Name: "MobiFlight Generic I2C",
+          CustomType: "MOBIFLIGHT_GENERICI2C",
+          ConfiguredPins: ["38"],
+          Config: "2",
+        },
+      ])
+    })
+
+    await test.step("Keep the I2C pins in use without the LCD display", async () => {
+      await page.getByRole("button", { name: "Altimeter display" }).click()
+      await expect(name).toHaveValue("Altimeter display")
+      await page.getByRole("button", { name: "Remove" }).click()
+      await expect(name).toHaveValue("Flaps gauge")
+      const drawer = await openAddDevice()
+      await drawer.getByRole("button", { name: /^Button/ }).click()
+      await expect(page.getByLabel("Pin", { exact: true })).toHaveText("23")
+    })
+
+    await test.step("Grey out all custom devices when their limit is reached", async () => {
+      let drawer = await openAddDevice()
+      await drawer.getByRole("button", { name: /Generic I2C/ }).click()
+      await expect(name).toHaveValue("MobiFlight Generic I2C 1")
+      drawer = await openAddDevice()
+      const customDevices = drawer.getByRole("region", {
+        name: "Custom devices",
+      })
+      await expect(
+        customDevices.getByRole("button", {
+          name: /You have reached the limit of 2 for this board/,
+        }),
+      ).toHaveCount(2)
+    })
+  })
 })

@@ -369,6 +369,7 @@ namespace MobiFlight
                     DeviceConfiguration = CreateDeviceConfiguration(controller.Config),
                     Pins = controller.Board?.Pins,
                     ModuleLimits = controller.Board?.ModuleLimits,
+                    CustomDeviceDefinitions = GetSupportedCustomDevices(controller.Board, CustomDevices.CustomDeviceDefinitions.GetAll()),
                     VendorId = vendorId,
                     ProductId = productId
                 });
@@ -698,6 +699,18 @@ namespace MobiFlight
             };
             deviceConfiguration.Items.AddRange(config.Items.Where(device => device.Type != DeviceType.MultiplexerDriver));
             return deviceConfiguration;
+        }
+
+        /// <summary>
+        /// The custom devices the firmware of the board supports, for the controller list
+        /// </summary>
+        /// <returns>The definitions, or null if the board supports none</returns>
+        internal static List<CustomDevices.CustomDevice> GetSupportedCustomDevices(Board board, IEnumerable<CustomDevices.CustomDevice> definitions)
+        {
+            var supportedTypes = board?.Info?.CustomDeviceTypes;
+            if (supportedTypes is null || supportedTypes.Count == 0) return null;
+
+            return definitions.Where(definition => supportedTypes.Contains(definition.Info.Type)).ToList();
         }
 
         /// <summary>

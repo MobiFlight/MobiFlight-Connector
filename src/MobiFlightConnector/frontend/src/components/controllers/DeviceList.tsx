@@ -1,22 +1,32 @@
 import DeviceIcon from "@/components/icons/DeviceIcon"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { formatI2CAddress, getDevicePins } from "@/lib/controller"
-import { FirmwareDevice } from "@/types/controller"
+import {
+  formatI2CAddress,
+  getDevicePins,
+  getI2CAddress,
+} from "@/lib/controller"
+import { CustomDeviceDefinition, FirmwareDevice } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
 import { useTranslation } from "react-i18next"
 
 /** Matches part of the name, or one of the pins exactly, so "2" doesn't find pin 22 */
-const matchesFilter = (device: FirmwareDevice, filterText: string) => {
+const matchesFilter = (
+  device: FirmwareDevice,
+  definitions: CustomDeviceDefinition[] | undefined,
+  filterText: string,
+) => {
   const text = filterText.trim().toLowerCase()
   return (
     text === "" ||
     device.Name.toLowerCase().includes(text) ||
-    getDevicePins(device).includes(text)
+    getDevicePins(device, definitions).includes(text)
   )
 }
 
 type DeviceListProps = {
   devices: FirmwareDevice[]
+  /** The custom devices the firmware supports */
+  definitions?: CustomDeviceDefinition[]
   filterText: string
   selectedIndex: number | undefined
   onSelect: (index: number) => void
@@ -25,6 +35,7 @@ type DeviceListProps = {
 /** The devices of the device configuration that match the filter */
 const DeviceList = ({
   devices,
+  definitions,
   filterText,
   selectedIndex,
   onSelect,
@@ -33,7 +44,13 @@ const DeviceList = ({
 
   const filteredDevices = devices
     .map((device, index) => ({ device, index }))
-    .filter(({ device }) => matchesFilter(device, filterText))
+    .filter(({ device }) => matchesFilter(device, definitions, filterText))
+  const getConnection = (device: FirmwareDevice) => {
+    const address = getI2CAddress(device, definitions)
+    return address !== undefined
+      ? formatI2CAddress(address)
+      : getDevicePins(device, definitions).join(" · ")
+  }
   const listLabel = t("ControllerManagement.Details.Devices")
 
   return filteredDevices.length === 0 ? (
@@ -70,9 +87,7 @@ const DeviceList = ({
                 </span>
               </span>
               <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                {device.Type === "LcdDisplay"
-                  ? formatI2CAddress(device.Address)
-                  : getDevicePins(device).join(" · ")}
+                {getConnection(device)}
               </span>
             </button>
           </li>

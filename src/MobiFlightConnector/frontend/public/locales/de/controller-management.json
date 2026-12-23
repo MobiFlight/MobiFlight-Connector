@@ -169,7 +169,8 @@
           "ShiftRegister": "Viele LEDs an 3 Pins"
         },
         "NoI2CPins": "Dieses Board hat keine I2C-Pins",
-        "I2CPinsUsed": "Andere Geräte verwenden die I2C-Pins"
+        "I2CPinsUsed": "Andere Geräte verwenden die I2C-Pins",
+        "CustomDevices": "Custom Devices"
       },
       "Form": {
         "Name": "Name",
@@ -237,7 +238,8 @@
         "MultiplexerTypes": {
           "1": "8 Bit (74x4051)",
           "2": "16 Bit (74x4067)"
-        }
+        },
+        "AdditionalSettings": "Zusätzliche Einstellungen"
       },
       "ReadOnly": {
         "FirmwareOutdated": "Aktualisiere die Firmware, um Änderungen vorzunehmen.",

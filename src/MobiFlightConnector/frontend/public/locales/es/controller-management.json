@@ -169,7 +169,8 @@
           "ShiftRegister": "Muchos LED con 3 pines"
         },
         "NoI2CPins": "Esta placa no tiene pines I2C",
-        "I2CPinsUsed": "Otros dispositivos usan los pines I2C"
+        "I2CPinsUsed": "Otros dispositivos usan los pines I2C",
+        "CustomDevices": "Dispositivos personalizados"
       },
       "Form": {
         "Name": "Nombre",
@@ -237,7 +238,8 @@
         "MultiplexerTypes": {
           "1": "8 bits (74x4051)",
           "2": "16 bits (74x4067)"
-        }
+        },
+        "AdditionalSettings": "Ajustes adicionales"
       },
       "ReadOnly": {
         "FirmwareOutdated": "Actualiza el firmware para hacer cambios.",

@@ -15,6 +15,7 @@ import {
   XplaneSource,
 } from "@/types/config"
 import {
+  CustomDeviceDefinition,
   DeviceCapability,
   FirmwareDevice,
   OutputDeviceType,
@@ -306,5 +307,18 @@ export const FirmwareDeviceDefaults = {
     DataPin: pins[4],
     NumBytes: "2",
     Selector: { PinSx: pins.slice(0, 4) },
+  }),
+  createCustomDevice: (
+    name: string,
+    definition: CustomDeviceDefinition,
+    pins: string[],
+  ): FirmwareDevice => ({
+    Type: "CustomDevice",
+    Name: name,
+    CustomType: definition.Info.Type,
+    ConfiguredPins: pins,
+    Config: definition.Config.Custom?.Enabled
+      ? definition.Config.Custom.Value
+      : "",
   }),
 }

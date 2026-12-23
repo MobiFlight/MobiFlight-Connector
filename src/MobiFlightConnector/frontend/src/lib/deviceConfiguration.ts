@@ -1,8 +1,9 @@
-import { getDevicePins } from "@/lib/controller"
+import { getDevicePins, getI2CAddress } from "@/lib/controller"
 import { FirmwareDeviceDefaults } from "@/types/defaults"
 import {
   BoardPin,
   Controller,
+  CustomDeviceDefinition,
   FirmwareDevice,
   ModuleLimits,
 } from "@/types/controller"
@@ -40,15 +41,15 @@ const AVAILABLE_DEVICES = {
 
 export type AvailableDeviceType = keyof typeof AVAILABLE_DEVICES
 
-export const isAvailableDeviceType = (
-  type: FirmwareDevice["Type"],
-): type is AvailableDeviceType => type in AVAILABLE_DEVICES
-
 /** The highest number of devices of this type on the board of the controller */
 export const getDeviceLimit = (
   type: AvailableDeviceType,
   controller: Controller | undefined,
 ) => controller?.ModuleLimits?.[AVAILABLE_DEVICES[type].limit] ?? 0
+
+/** The highest number of custom devices, of all their types together, on the board of the controller */
+export const getCustomDeviceLimit = (controller: Controller | undefined) =>
+  controller?.ModuleLimits?.MaxCustomDevices ?? 0
 
 /** The pins of the board that work for this device type */
 export const getSupportedPins = (
@@ -56,13 +57,18 @@ export const getSupportedPins = (
   pins: BoardPin[],
 ) => (type === "AnalogInput" ? pins.filter((pin) => pin.isAnalog) : pins)
 
-/** The pins no device uses. An LCD display uses the I2C pins of the board. */
+/** The pins no device uses. An I2C device, e.g. an LCD display, uses the I2C pins of the board. */
 export const getFreePins = (
   pins: BoardPin[],
   devices: FirmwareDevice[],
+  definitions?: CustomDeviceDefinition[],
 ): BoardPin[] => {
-  const usedPins = new Set(devices.flatMap(getDevicePins))
-  const usesI2C = devices.some((device) => device.Type === "LcdDisplay")
+  const usedPins = new Set(
+    devices.flatMap((device) => getDevicePins(device, definitions)),
+  )
+  const usesI2C = devices.some(
+    (device) => getI2CAddress(device, definitions) !== undefined,
+  )
   return pins.filter(
     (pin) => !usedPins.has(`${pin.Pin}`) && !(usesI2C && pin.isI2C),
   )
@@ -84,12 +90,16 @@ const getRequiredPinCount = (
 
 /** Several I2C devices can share the I2C pins, but no other device can use them */
 const getI2CProblem = (
-  pins: BoardPin[],
+  controller: Controller | undefined,
   devices: FirmwareDevice[],
 ): "NoI2CPins" | "I2CPinsUsed" | undefined => {
-  const i2cPins = pins.filter((pin) => pin.isI2C)
+  const i2cPins = (controller?.Pins ?? []).filter((pin) => pin.isI2C)
   if (i2cPins.length === 0) return "NoI2CPins"
-  const usedPins = new Set(devices.flatMap(getDevicePins))
+  const usedPins = new Set(
+    devices.flatMap((device) =>
+      getDevicePins(device, controller?.CustomDeviceDefinitions),
+    ),
+  )
   if (i2cPins.some((pin) => usedPins.has(`${pin.Pin}`))) return "I2CPinsUsed"
   return undefined
 }
@@ -108,10 +118,13 @@ export const getAddDeviceProblem = (
 ): AddDeviceProblem | undefined => {
   const count = devices.filter((device) => device.Type === type).length
   if (count >= getDeviceLimit(type, controller)) return "LimitReached"
-  if (type === "LcdDisplay")
-    return getI2CProblem(controller?.Pins ?? [], devices)
+  if (type === "LcdDisplay") return getI2CProblem(controller, devices)
   const supportedPins = getSupportedPins(type, controller?.Pins ?? [])
-  const freePins = getFreePins(supportedPins, devices)
+  const freePins = getFreePins(
+    supportedPins,
+    devices,
+    controller?.CustomDeviceDefinitions,
+  )
   if (freePins.length < getRequiredPinCount(type, devices))
     return "NotEnoughPins"
   return undefined
@@ -136,7 +149,11 @@ export const createDevice = (
   const { name } = AVAILABLE_DEVICES[type]
   const pinCount = getRequiredPinCount(type, devices)
   const supportedPins = getSupportedPins(type, controller?.Pins ?? [])
-  const freePins = getFreePins(supportedPins, devices)
+  const freePins = getFreePins(
+    supportedPins,
+    devices,
+    controller?.CustomDeviceDefinitions,
+  )
   if (freePins.length < pinCount) return undefined
   const pins = freePins.slice(0, pinCount).map((pin) => `${pin.Pin}`)
   if (type === "InputMultiplexer") pins.unshift(...getSharedSelectPins(devices))
@@ -144,6 +161,47 @@ export const createDevice = (
     type,
     getFreeName(name, devices),
     pins,
+  )
+}
+
+/** Why no more device of this custom type can be added; undefined if it can */
+export const getAddCustomDeviceProblem = (
+  { Config }: CustomDeviceDefinition,
+  controller: Controller | undefined,
+  devices: FirmwareDevice[],
+): AddDeviceProblem | undefined => {
+  const count = devices.filter(({ Type }) => Type === "CustomDevice").length
+  if (count >= getCustomDeviceLimit(controller)) return "LimitReached"
+  if (Config.I2C?.Enabled) return getI2CProblem(controller, devices)
+  const freePins = getFreePins(
+    controller?.Pins ?? [],
+    devices,
+    controller?.CustomDeviceDefinitions,
+  )
+  if (freePins.length < Config.Pins.length) return "NotEnoughPins"
+  return undefined
+}
+
+/** A new custom device with a free name and the first free pins, or the first address */
+export const createCustomDevice = (
+  definition: CustomDeviceDefinition,
+  controller: Controller | undefined,
+  devices: FirmwareDevice[],
+): FirmwareDevice | undefined => {
+  if (getAddCustomDeviceProblem(definition, controller, devices))
+    return undefined
+  const { Pins, I2C } = definition.Config
+  const freePins = getFreePins(
+    controller?.Pins ?? [],
+    devices,
+    controller?.CustomDeviceDefinitions,
+  )
+  return FirmwareDeviceDefaults.createCustomDevice(
+    getFreeName(definition.Info.Label, devices),
+    definition,
+    I2C?.Enabled
+      ? [`${Number(I2C.Addresses[0])}`]
+      : freePins.slice(0, Pins.length).map((pin) => `${pin.Pin}`),
   )
 }
 

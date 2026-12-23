@@ -4,6 +4,7 @@ import { CommandControllerAction, CommandMainMenu } from "@/types/commands"
 import {
   ConnectionStatus,
   Controller,
+  CustomDeviceDefinition,
   FirmwareDevice,
 } from "@/types/controller"
 
@@ -147,11 +148,32 @@ export const LED_MODULE_MODEL_MAX72XX = "0"
 // The auto zero pin of a stepper without auto zero
 export const STEPPER_NO_AUTO_ZERO_PIN = "0"
 
+/** The address of a device that is connected to the I2C pins of the board; undefined for other devices */
+export const getI2CAddress = (
+  device: FirmwareDevice,
+  definitions: CustomDeviceDefinition[] = [],
+): number | undefined => {
+  if (device.Type === "LcdDisplay") return device.Address
+  if (device.Type !== "CustomDevice") return undefined
+  const definition = definitions.find(
+    ({ Info }) => Info.Type === device.CustomType,
+  )
+  // the firmware stores the address in place of the pins
+  return definition?.Config.I2C?.Enabled
+    ? Number(device.ConfiguredPins[0])
+    : undefined
+}
+
 /**
  * The pins a device of the device configuration uses, in the order of its fields. Same rules as the classic
- * controller settings. An LCD display uses the I2C pins of the board, which aren't part of the device.
+ * controller settings. An I2C device uses the I2C pins of the board, which aren't part of the device.
  */
-export const getDevicePins = (device: FirmwareDevice): string[] => {
+export const getDevicePins = (
+  device: FirmwareDevice,
+  definitions: CustomDeviceDefinition[] = [],
+): string[] => {
+  if (getI2CAddress(device, definitions) !== undefined) return []
+
   switch (device.Type) {
     case "Button":
     case "AnalogInput":
@@ -187,6 +209,6 @@ export const getDevicePins = (device: FirmwareDevice): string[] => {
   }
 }
 
-/** The I2C address of an LCD display as it is usually written, e.g. "0x27" */
+/** An I2C address as it is usually written, e.g. "0x27" */
 export const formatI2CAddress = (address: number) =>
   `0x${address.toString(16).toUpperCase().padStart(2, "0")}`

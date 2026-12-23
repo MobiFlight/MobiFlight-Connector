@@ -100,6 +100,14 @@ namespace MobiFlight.Base
         public ModuleLimits ModuleLimits { get; set; }
 
         /// <summary>
+        /// The custom devices the firmware of a MobiFlight controller supports, null if there are none.
+        /// Only set for the controller list, never persisted.
+        /// </summary>
+        [JsonIgnoreWhenPersistedToFile]
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public List<CustomDevices.CustomDevice> CustomDeviceDefinitions { get; set; }
+
+        /// <summary>
         /// The USB vendor id as hex, e.g. "2341". Only set for the controller list, never persisted.
         /// </summary>
         [JsonIgnoreWhenPersistedToFile]

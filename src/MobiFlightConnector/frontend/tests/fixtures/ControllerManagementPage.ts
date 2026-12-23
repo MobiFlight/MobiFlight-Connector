@@ -204,7 +204,30 @@ export class ControllerManagementPage {
           MaxSteppers: 4,
           MaxLcdI2C: 2,
           MaxInputMultiplexer: 4,
+          MaxCustomDevices: 2,
         },
+        CustomDeviceDefinitions: [
+          {
+            Info: {
+              Label: "Kav's FCU LCD",
+              Type: "KAV_FCU",
+              Author: "Jak Kav",
+            },
+            Config: { Pins: ["Data", "CLK", "CS"] },
+          },
+          {
+            Info: {
+              Label: "MobiFlight Generic I2C",
+              Type: "MOBIFLIGHT_GENERICI2C",
+              Author: "Mobiflight",
+            },
+            Config: {
+              Pins: [],
+              I2C: { Enabled: true, Addresses: ["0x27", "0x26"] },
+              Custom: { Enabled: true, Value: "1" },
+            },
+          },
+        ],
         DeviceConfiguration: {
           ModuleType: "MobiFlight Mega",
           ModuleName: "Overhead Panel",
@@ -271,6 +294,7 @@ export class ControllerManagementPage {
           MaxSteppers: 4,
           MaxLcdI2C: 2,
           MaxInputMultiplexer: 4,
+          MaxCustomDevices: 2,
         },
         DeviceConfiguration: {
           ModuleType: "MobiFlight Mega",

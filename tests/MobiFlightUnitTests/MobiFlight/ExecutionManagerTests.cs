@@ -3172,6 +3172,30 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public void GetSupportedCustomDevices_ShouldReturnOnlyTheDefinitionsTheBoardSupports()
+        {
+            // Arrange
+            var board = new Board { Info = new Info { CustomDeviceTypes = ["KAV_FCU", "KAV_EFIS"] } };
+            var definitions = new[] { "KAV_EFIS", "MOBIFLIGHT_GNC255", "KAV_FCU" }
+                .Select(type => new CustomDevices.CustomDevice { Info = new CustomDevices.Info { Type = type } });
+
+            // Act
+            var supported = ExecutionManager.GetSupportedCustomDevices(board, definitions);
+
+            // Assert
+            CollectionAssert.AreEqual(new[] { "KAV_EFIS", "KAV_FCU" }, supported.Select(definition => definition.Info.Type).ToArray());
+        }
+
+        [TestMethod]
+        public void GetSupportedCustomDevices_ShouldReturnNull_WhenTheBoardSupportsNone()
+        {
+            var definitions = new[] { new CustomDevices.CustomDevice { Info = new CustomDevices.Info { Type = "KAV_FCU" } } };
+
+            Assert.IsNull(ExecutionManager.GetSupportedCustomDevices(new Board { Info = new Info() }, definitions));
+            Assert.IsNull(ExecutionManager.GetSupportedCustomDevices(null, definitions));
+        }
+
+        [TestMethod]
         public void PublishConnectedDevices_ShouldShowThePinsAndLimitsOfTheBoard_WhenAMobiFlightBoardIsConnected()
         {
             // Arrange
