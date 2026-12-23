@@ -5,7 +5,9 @@
     "List": {
       "Label": "Controladores",
       "Empty": "No hay controladores conectados.",
-      "NoMatch": "Ningún controlador coincide con tu filtro."
+      "NoMatch": "Ningún controlador coincide con tu filtro.",
+      "UpdateAll": "Actualizar todos ({{count}})",
+      "Updating": "Actualizando…"
     },
     "Type": {
       "MobiFlight": "MobiFlight",
@@ -33,6 +35,7 @@
       "NotResponding": "No responde"
     },
     "EnableController": "Activar {{name}}",
+    "CannotDisableController": "No podemos desactivar un controlador en modo de arranque.",
     "Details": {
       "Label": "Detalles",
       "Type": "Tipo",
@@ -52,7 +55,13 @@
       "NotFoundHint": "Este controlador nunca se ha conectado a MobiFlight.",
       "Remove": {
         "Title": "¿Eliminar este controlador?",
-        "Description": "MobiFlight olvida «{{name}}» y su configuración. Si lo vuelves a conectar, aparecerá como un controlador nuevo."
+        "Description": "No mostraremos este controlador hasta que lo vuelvas a conectar."
+      },
+      "RemoveFirmware": {
+        "Label": "Eliminar firmware",
+        "Title": "¿Eliminar el firmware de {{name}}?",
+        "Description": "Eliminaremos el firmware y toda la configuración de dispositivos de este controlador. Después puedes usarlo con otro software o volver a instalar el firmware.",
+        "Keep": "Conservar firmware"
       }
     },
     "Devices": {
@@ -64,6 +73,76 @@
           "Description": "Detuvimos la ejecución del proyecto para que puedas probar el dispositivo. Pulsa «Ejecutar» de nuevo cuando estés listo."
         }
       }
+    },
+    "FirmwareJob": {
+      "Progress": "Paso {{number}} de {{count}} · {{step}}",
+      "TryAgain": "Intentar de nuevo",
+      "Steps": {
+        "UpdateFirmware": {
+          "Running": "actualizando el firmware",
+          "Failed": "No se pudo actualizar el firmware.",
+          "Succeeded": "Firmware actualizado correctamente"
+        },
+        "InstallFirmware": {
+          "Running": "instalando el firmware",
+          "Failed": "No se pudo instalar el firmware.",
+          "Succeeded": "Firmware instalado correctamente"
+        },
+        "ReconnectController": {
+          "Running": "conectando con el controlador",
+          "Failed": "El controlador no respondió después de flashear."
+        },
+        "WaitForControllerConnect": {
+          "Running": "esperando a que el controlador se conecte",
+          "Failed": "El controlador no se volvió a conectar."
+        },
+        "UploadDeviceConfiguration": {
+          "Running": "cargando la configuración de dispositivos",
+          "Failed": "No se pudo cargar la configuración de dispositivos.",
+          "Succeeded": "Firmware y configuración de dispositivos instalados correctamente"
+        },
+        "RemoveFirmware": {
+          "Running": "eliminando el firmware",
+          "Failed": "No se pudo eliminar el firmware.",
+          "Succeeded": "Firmware eliminado correctamente"
+        },
+        "ClearFirmwareInfo": {
+          "Running": "finalizando la eliminación",
+          "Failed": "No se pudo eliminar el firmware."
+        }
+      }
+    },
+    "Install": {
+      "Description": "Placa en {{port}} · {{name}}",
+      "Firmware": {
+        "Title": "Firmware",
+        "Change": "Cambiar",
+        "Description": "Solo se muestra el firmware compatible con esta placa.",
+        "MobiFlight": "Firmware de MobiFlight",
+        "None": "MobiFlight no tiene firmware para esta placa.",
+        "Partner": {
+          "Title": "Productos de socios",
+          "Intro": "Productos de empresas que se basan en MobiFlight. Elige el tuyo si compraste uno."
+        },
+        "Community": {
+          "Title": "Productos de la comunidad",
+          "Intro": "Controladores construidos y compartidos por la comunidad."
+        }
+      },
+      "DeviceConfiguration": {
+        "Title": "Configuración de dispositivos",
+        "Description": "Los dispositivos con los que empieza el controlador.",
+        "BuildYourOwn": {
+          "Title": "Crear la tuya",
+          "Hint": "Empieza sin dispositivos y añádelos tú mismo."
+        },
+        "Predefined": "Configuraciones predefinidas",
+        "More": "Más configuraciones ({{number}})"
+      },
+      "Install": "Instalar"
+    },
+    "DeviceConfiguration": {
+      "Title": "Editar configuración de dispositivos"
     }
   }
 }

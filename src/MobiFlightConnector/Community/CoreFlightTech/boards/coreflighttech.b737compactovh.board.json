@@ -47,6 +47,7 @@
       "Docs": "https://coreflighttech.com/2026/03/07/compact-737-overhead-panel-mobiflight-files/",
       "Support": "https://coreflighttech.com/contact-us/"
     },
+    "UsesBundledDeviceConfig": true,
     "DeviceConfigs": [
       {
         "Name": "B737 Compact Overhead Panel",

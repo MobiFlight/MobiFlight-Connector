@@ -5,7 +5,9 @@
     "List": {
       "Label": "Controllers",
       "Empty": "No controllers connected.",
-      "NoMatch": "No controllers match your filter."
+      "NoMatch": "No controllers match your filter.",
+      "UpdateAll": "Update all ({{count}})",
+      "Updating": "Updating…"
     },
     "Type": {
       "MobiFlight": "MobiFlight",
@@ -33,6 +35,7 @@
       "NotResponding": "Not responding"
     },
     "EnableController": "Enable {{name}}",
+    "CannotDisableController": "We can’t disable a controller in boot mode.",
     "Details": {
       "Label": "Details",
       "Type": "Type",
@@ -52,7 +55,13 @@
       "NotFoundHint": "This controller has never been connected to MobiFlight.",
       "Remove": {
         "Title": "Remove this controller?",
-        "Description": "MobiFlight forgets “{{name}}” and its settings. If you connect it again, it shows up as a new controller."
+        "Description": "We won’t show this controller anymore until you connect it again."
+      },
+      "RemoveFirmware": {
+        "Label": "Remove firmware",
+        "Title": "Remove the firmware from {{name}}?",
+        "Description": "We will remove the firmware and all device configuration from this controller. Afterwards you can use it with other software or install the firmware again.",
+        "Keep": "Keep firmware"
       }
     },
     "Devices": {
@@ -64,6 +73,76 @@
           "Description": "We stopped project execution so you can test the device. Hit \"Run\" again when you are ready."
         }
       }
+    },
+    "FirmwareJob": {
+      "Progress": "Step {{number}} of {{count}} · {{step}}",
+      "TryAgain": "Try again",
+      "Steps": {
+        "UpdateFirmware": {
+          "Running": "updating the firmware",
+          "Failed": "Updating the firmware failed.",
+          "Succeeded": "Successfully updated firmware"
+        },
+        "InstallFirmware": {
+          "Running": "installing the firmware",
+          "Failed": "Installing the firmware failed.",
+          "Succeeded": "Successfully installed firmware"
+        },
+        "ReconnectController": {
+          "Running": "connecting to the controller",
+          "Failed": "The controller didn’t respond after flashing."
+        },
+        "WaitForControllerConnect": {
+          "Running": "waiting for the controller to connect",
+          "Failed": "The controller didn’t connect again."
+        },
+        "UploadDeviceConfiguration": {
+          "Running": "uploading the device configuration",
+          "Failed": "Uploading the device configuration failed.",
+          "Succeeded": "Successfully installed firmware and device configuration"
+        },
+        "RemoveFirmware": {
+          "Running": "removing the firmware",
+          "Failed": "Removing the firmware failed.",
+          "Succeeded": "Successfully removed firmware"
+        },
+        "ClearFirmwareInfo": {
+          "Running": "finishing the removal",
+          "Failed": "Removing the firmware failed."
+        }
+      }
+    },
+    "Install": {
+      "Description": "Board at {{port}} · {{name}}",
+      "Firmware": {
+        "Title": "Firmware",
+        "Change": "Change",
+        "Description": "Only firmware that fits this board is shown.",
+        "MobiFlight": "MobiFlight firmware",
+        "None": "MobiFlight has no firmware for this board.",
+        "Partner": {
+          "Title": "Partner products",
+          "Intro": "Products from companies that build on MobiFlight. Pick yours if you bought one."
+        },
+        "Community": {
+          "Title": "Community products",
+          "Intro": "Controllers built and shared by the community."
+        }
+      },
+      "DeviceConfiguration": {
+        "Title": "Device configuration",
+        "Description": "The devices the controller starts with.",
+        "BuildYourOwn": {
+          "Title": "Build your own",
+          "Hint": "Start without devices and add them yourself."
+        },
+        "Predefined": "Predefined configurations",
+        "More": "More configurations ({{number}})"
+      },
+      "Install": "Install"
+    },
+    "DeviceConfiguration": {
+      "Title": "Edit device configuration"
     }
   }
 }

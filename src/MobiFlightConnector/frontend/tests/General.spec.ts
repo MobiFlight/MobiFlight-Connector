@@ -83,7 +83,6 @@ test("HubHop update notification can be dismissed by clicking it", async ({
   await hubhopToast.click()
 
   await expect(hubhopToast).not.toBeVisible()
-
 })
 
 test.describe("Generic Notifications tests", () => {
@@ -154,6 +153,152 @@ test.describe("Generic Notifications tests", () => {
     })
 
     await expect(toastFileExtensionMigration).toBeVisible()
+  })
+
+  test("Firmware update notification leads to the controller management", async ({
+    configListPage,
+    page,
+  }) => {
+    await page.clock.install()
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+
+    const toastFirmwareUpdate = page.getByTestId(
+      "toast-firmware-update-available",
+    )
+    await configListPage.mobiFlightPage.publishMessage({
+      key: "Notification",
+      payload: { Event: "FirmwareUpdateAvailable", Context: { Count: "3" } },
+    })
+    await expect(toastFirmwareUpdate).toContainText(
+      "3 of your controllers can be updated.",
+    )
+
+    // a board plugged in later replaces the notification with the new count
+    await configListPage.mobiFlightPage.publishMessage({
+      key: "Notification",
+      payload: { Event: "FirmwareUpdateAvailable", Context: { Count: "1" } },
+    })
+    await expect(toastFirmwareUpdate).toHaveCount(1)
+    await expect(toastFirmwareUpdate).toContainText(
+      "One of your controllers can be updated.",
+    )
+
+    await toastFirmwareUpdate
+      .getByRole("button", { name: "Show controllers" })
+      .click()
+    await expect(page).toHaveURL(/\/controllers$/)
+    await expect(toastFirmwareUpdate).not.toBeVisible()
+
+    // a click on the toast itself only hides it
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.publishMessage({
+      key: "Notification",
+      payload: { Event: "FirmwareUpdateAvailable", Context: { Count: "2" } },
+    })
+    await toastFirmwareUpdate.getByText("2 of your controllers").click()
+    await expect(toastFirmwareUpdate).not.toBeVisible()
+    await expect(page).toHaveURL(/\/config$/)
+
+    // it closes on its own after a while, like the other notifications
+    await configListPage.mobiFlightPage.publishMessage({
+      key: "Notification",
+      payload: { Event: "FirmwareUpdateAvailable", Context: { Count: "2" } },
+    })
+    await expect(toastFirmwareUpdate).toBeVisible()
+    await page.clock.fastForward(10_000)
+    await expect(toastFirmwareUpdate).not.toBeVisible()
+  })
+
+  test("New controller notification leads to its details", async ({
+    configListPage,
+    page,
+  }) => {
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+
+    for (const port of ["COM5", "COM6"]) {
+      await configListPage.mobiFlightPage.publishMessage({
+        key: "Notification",
+        payload: {
+          Event: "NewControllerFound",
+          Context: {
+            Name: "Arduino Mega 2560",
+            Port: port,
+            Serial: `PORT-${port}`,
+          },
+        },
+      })
+    }
+    // one notification per board; a click on the toast itself only hides it
+    const toastOtherController = page.getByTestId(
+      "toast-new-controller-PORT-COM5",
+    )
+    await toastOtherController.getByText("COM5").click()
+    await expect(toastOtherController).not.toBeVisible()
+    await expect(page).not.toHaveURL(/\/controllers/)
+    const toastNewController = page.getByTestId(
+      "toast-new-controller-PORT-COM6",
+    )
+    await expect(toastNewController).toContainText(
+      "Arduino Mega 2560 at COM6 can be set up for MobiFlight.",
+    )
+
+    await toastNewController
+      .getByRole("button", { name: "Show controller" })
+      .click()
+    await expect(page).toHaveURL(/\/controllers\/PORT-COM6$/)
+    await expect(toastNewController).not.toBeVisible()
+  })
+
+  test("Controller notifications stay away in the controller management", async ({
+    configListPage,
+    page,
+  }) => {
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+    const { mobiFlightPage } = configListPage
+    const toastFirmwareUpdate = page.getByTestId(
+      "toast-firmware-update-available",
+    )
+
+    await mobiFlightPage.publishMessage({
+      key: "Notification",
+      payload: { Event: "FirmwareUpdateAvailable", Context: { Count: "1" } },
+    })
+    await toastFirmwareUpdate
+      .getByRole("button", { name: "Show controllers" })
+      .click()
+    await expect(page).toHaveURL(/\/controllers$/)
+    await expect(
+      page.getByRole("button", { name: "Open classic controller settings" }),
+    ).toBeVisible()
+
+    await mobiFlightPage.publishMessage({
+      key: "Notification",
+      payload: { Event: "FirmwareUpdateAvailable", Context: { Count: "2" } },
+    })
+    await mobiFlightPage.publishMessage({
+      key: "Notification",
+      payload: {
+        Event: "NewControllerFound",
+        Context: {
+          Name: "Arduino Mega 2560",
+          Port: "COM5",
+          Serial: "PORT-COM5",
+        },
+      },
+    })
+    // other notifications still show, so the controller ones had their chance
+    await mobiFlightPage.publishMessage({
+      key: "Notification",
+      payload: { Event: "SimConnectionLost", Context: { SimType: "MSFS" } },
+    })
+    await expect(page.getByTestId("toast-sim-connection-lost")).toBeVisible()
+    await expect(toastFirmwareUpdate).toHaveCount(0)
+    await expect(
+      page.getByTestId("toast-new-controller-PORT-COM5"),
+    ).toHaveCount(0)
   })
 
   test("Confirm Sim Connection Lost Notification shows correctly", async ({

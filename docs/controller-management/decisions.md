@@ -204,13 +204,19 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 **D38 The firmware picker.** "Install firmware" always opens it. Three categories: **MobiFlight firmware**, **Partner products**, **Community products** (this also helps people discover community controllers). Microcontroller boards are shown with **pictures** and a small guide. If MobiFlight already knows the board type, the controller details show it right away.
 - PO: "Let's call it firmware picker: if MobiFlight already can determine the type of microcontroller board - then the controller details should show that information right away. On clicking upload firmware, the firmware picker always pops up and shows the categories."
 - 2026-12-17/18.
+- Changed 2026-12-20, with the partner and community firmware: the drawer only shows the categories that have firmware for this board, and no tabs at all if only MobiFlight firmware fits. Partner products are grouped by brand (the project of the board definition). Community products are one list.
+  - PO: "partner boards should have sections by partner brand and then their options."
 
 **D39 Unclear boards are identified by picture in the same picker** (#3509). "We're not sure which board this is. Does it look like this, or like this?"
 - PO about MobiFlight legacy: "the wording is like ambiguous ports found or something, like it's very, very bad … everything in text, and later there's only a drop-down."
 - 2026-12-17.
+- Changed 2026-12-20: the firmware tiles show the board pictures, which covers this; no separate picture step. Boards that share a firmware share one picture.
+  - PO: "how would a user not know which board they have if we have these great pictures?"
 
 **D40 With only one fitting firmware, the picker looks the same, that option is preselected, and the user confirms.** The confirmation shows what gets flashed: controller, firmware, version.
 - 2026-12-18.
+- Changed 2026-12-21: the install drawer has no summary line next to Cancel and Install. The drawer header shows the controller, the collapsed firmware tile shows the firmware and its version, and the selected device configuration sits right below (D74).
+- PO: "everything is like super visible at one glance, and it's just super repetition, and it makes the layout jump when the lines are very long and wrapped three times."
 
 **D41 One discovery and update mechanism, with notifications instead of pop-ups.**
 - "New controller found" and "Firmware update available" become notifications, at startup and while running.
@@ -218,17 +224,89 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 - Scope: microcontroller-based, MobiFlight-compatible controllers (stock, partner, community). HID controllers are out: there's no firmware mechanism for them.
 - PO: "it is a pop-up screen and people tend to click without reading … I have seen people brick, not really brick because it was always recoverable, but that they update a controller and then say, oh, that was actually not intended."
 - 2026-12-17.
+- **Changed 2026-12-19:** updates need no confirmation. "Update" and "Update all" are deliberate clicks, not prompts, and an update is safe: the firmware has always read older device configurations. The release notes are reachable next to the update action (e.g. the menu part of a split button, "What's new"), never as a dialog in between. Installs are still confirmed in the drawer (D74).
+  - PO: "I don't think that update all needs a confirmation dialog, because I believe that it is an extra button. It is a deliberate action" and "I either want to go with the latest or I don't want to go with the latest. Period."
+  - PO on the release notes: "You want to show the release notes before you update so that people, if they are on the fence, […] get excited and they update. And on the other hand, I like the simplicity of just hitting that one button and say, go for it".
+- **Changed 2026-12-21:** the setting "Scan for compatible boards and upload latest firmware" goes away. In MobiFlight legacy, startup offered installs and updates in pop-ups, which stalled it. On OK, the settings dialog opened and flashed the boards automatically, even though MobiFlight can't tell the ambiguous boards apart (Mega, Nano, Uno). The non-blocking notifications replace all of it, and installs and updates start only in the controller management. A disabled board shows no "New controller found"; "Firmware update available" shows until the controller is updated.
+  - PO: "We're not making any assumptions, and we don't auto update."
 
 **D42 Update several controllers at once.** All outdated ones preselected, any can be unticked, version change per controller, progress and result per controller. Parallel where possible; Pro Micros one after another (#1149). The device configuration stays on the controller.
 - 2026-12-17/18.
+- **Changed 2026-12-19:** update one controller with its own Update button, or all outdated ones with "Update all". There's no selection and no "Install all"; each update runs as a job (D74).
+  - PO: "update all or one by one. I think that's great to get started."
+- PO: "A firmware update is independent from the device configuration […] Update firmware just installs the firmware." 2026-12-21.
 
 **D43 Ready-made configs load automatically** once the firmware is installed and the controller is identified as a specific partner or community product. The user doesn't pick it.
 - PO, rejecting a "review first, then Apply" proposal: "i think that's a step back. The user should not even have to select the default config."
 - 2026-12-18.
+- **Changed 2026-12-19:** with several bundled configurations (e.g. the captain and first officer side of a panel), the user picks one (D74).
 
 **D44 The avrdude path is no longer a user setting**; the copy bundled with MobiFlight is used.
 - PO: "the path doesn't have to be configurable. so we can drop it from the settings."
 - 2026-12-15.
+
+**D74 Installing firmware: ask everything first, then one job runs the steps.**
+- A drawer gathers every choice before anything is flashed: which board (only if MobiFlight isn't sure), which firmware, which device configuration, and a confirmation of what gets installed. One bundled configuration needs no question; with several, the user picks one.
+- Confirming closes the drawer and starts one job for that controller. The job runs its steps one after the other; a step runs only if the step before it succeeded. Progress and result show on the controller's row and in its details.
+- The steps are reusable: install = firmware + device configuration; update = firmware; Apply in the edit view = device configuration. Boards whose configuration is built into the firmware (D72) skip the configuration step.
+- Each confirmation starts its own job, so several controllers can be installed one after another without waiting, and without an "Install all". Pro Micros wait for each other (#1149). "Update all" starts one job per outdated controller.
+- Picking a ready-made configuration in the edit view (bundled, your known configs or a file, D32) happens in a drawer too.
+- PO: "I like the reusability of the steps. That when you upload like firmware installation and device configuration upload are two different things. Yes, they can go together, but they can also go individually." and "If we need something from you, like you have to help us take a choice, we ask you. If there's only one option, we don't have to ask you."
+- PO: "We gather all the input configuration settings and whatnot, and then once everything is provided by the user […] we have one job, and the job has different steps, and they run one after the other, and only if […] the predecessor […] actually was successful."
+- 2026-12-19.
+- **Changed 2026-12-20:** the device configuration step has these options:
+  - **Build your own**: no predefined configuration. Offered unless the board definition turns it off, e.g. for a finished partner product; preselected wherever it's offered; the user switches actively to a predefined configuration.
+  - **A predefined configuration** that the board definition lists, for every firmware type. The first one is preselected; with several, the user can pick another. Example: the prototyping board from the MobiFlight shop runs MobiFlight firmware and ships four predefined configurations, one per board version.
+  - Later: your own `.mfmc` files as more choices for MobiFlight firmware. Not needed for the first version: "Build your own", then load the file in the edit view (D32).
+  - PO: "for the stock firmware it must be an option so start from scratch. For firmware for finished partner products, there must be an option to hide the option to start from scratch."
+  - PO on the board definition flag: "we have the use case that somebody builds a custom firmware that ships with custom devices. And it is still up to the user to create his individual definitions. Only those “finished” partner products really benefit from removing the option."
+  - PO on the prototyping board: "we ship a predefined device config so that the user doesn't have to set it up manually […] we never pre-select it for the user, even if there was only one... but we have 4 already."
+- **Changed 2026-12-20, after the first drawer:** how the drawer shows the device configurations:
+  - The section only appears when the selected firmware ships at least one predefined configuration. Without one, the controller starts with "Build your own", and there's nothing to ask.
+  - "Build your own" first, then the predefined configurations right away, in the order of the board definition. No extra choice "Use a predefined configuration" and nothing to expand. The board definitions in the repo show why: of 30, 18 have none, 5 have one, 4 have two (e.g. Captain and First Officer), and only the two Mega definitions have five.
+  - The list has the label "Predefined configurations", in the style of the device type groups in the details (smaller than the section headline). It shows whenever there are predefined configurations, so it also works directly under the section headline when "Build your own" isn't offered.
+  - A configuration with `"Featured": false` in the board definition goes into a collapsed "More configurations" area. A missing attribute counts as featured, so existing definitions show everything. The two v2.1 configurations of the Mega set it to false.
+  - The configurations aren't grouped by source: the firmware already says where they come from (MobiFlight, partner or community), and a configuration always ships with its firmware's board definition.
+  - Canvas board 8 still shows the extra choice; this replaces it.
+  - PO: "i don't want to necessarily display the 5 configs for the mega that only 10% of the user care about, and where 2 of them are already marked as legacy." and "i would use something like "featured" and when set to false they go into a "more"".
+- **Changed 2026-12-21:** how the drawer leads from the firmware to the device configuration:
+  - No firmware is preselected while more than one fits the board, across all tabs (D40). A single fitting firmware stays preselected.
+  - After the user picks a firmware, the list collapses to that tile, so the device configuration sits right below it. The tabs and the tab's intro text stay, with the tabs disabled, so the layout doesn't jump. A "Change" button opens the list again on the tab of the chosen firmware; it only shows when more than one firmware fits.
+  - The device configuration section only shows once a firmware is selected. Its first option is preselected: "Build your own" where it's offered, otherwise the first predefined configuration.
+  - Install is enabled once both choices are made.
+  - Why: a long list of partner products pushed the device configuration out of view.
+  - PO: "right now mobiflight is pre-selected from the beginning. That would have to change... and then we could collapse after the user made a choice." and "Device Configuration should not show anything until the user has selected a firmware."
+  - PO: "a change button also only if there are really more than 1 options." and "The first option can be pre-selected... that should be the rule. If that is BYO - then its BYO".
+  - PO: "I would not remove the tabs row and the tab page text to prevent the layout jump […] the tabs should simply be disabled."
+- **Changed 2026-12-21:** without a predefined configuration, the device configuration section still shows, with "Build your own" as the only option, preselected. This replaces "The section only appears when the selected firmware ships at least one predefined configuration".
+  - Why: the user sees what gets installed, and that the edit view comes next.
+  - Firmware with its device configuration built in must not offer "Build your own"; that needs a flag in the board definition, see #3726.
+
+**D75 "New controller found" opens the details of that controller.** The user then chooses: "Install firmware" opens the install drawer (D74), or the Enabled switch disables it, for a board that's not meant for MobiFlight.
+- PO: "it will open the controller management view, opens the detail view, and then it's gonna be showing something like install firmware […] because we want to leave the user the choice to say, ignore this one."
+- 2026-12-19.
+
+**D76 A firmware job runs as a whole, shows its progress, and ends where the user can continue.**
+- It can't be stopped once confirmed. If a step fails, the steps after it don't run; nothing is rolled back, and the result says which step failed, with "Try again".
+- A progress bar shows the steps on the controller's row and in its details, like the progress bar in MobiFlight legacy.
+- While a job runs, the controller's row shows only its picture, name and type, plus a progress bar and the current step in words. Nothing in the row can be changed until the job ends. Clicking the row still opens the details, which show the same progress.
+- When it's done, and the user is still on that controller's details: MobiFlight switches to where they continue: "Edit device configuration" for MobiFlight firmware without a configuration, otherwise it stays in the details.
+- When it's done, and the user is elsewhere: a notification ("Overhead panel is set up and ready to use") leads to that same place.
+- PO: "if the user is on that page and we have a hook and then we receive the notification that we're now finished 100%, all steps have run through, then we can also automatically switch to the right view."
+- 2026-12-19.
+
+**D77 With outdated firmware, the device configuration can be viewed but not changed.** "Edit device configuration" still opens, so the user can look up devices and pins, e.g. while troubleshooting. Everything that changes the configuration is greyed out, with a tooltip that says why: Add device, Remove, Move up and Move down, dragging to reorder, Open file, the device forms and Apply. A note says why, with an "Update firmware" button that starts the update job. When the job is done, editing works again.
+- Greyed out rather than hidden, so users see what they can do once the firmware is updated.
+- PO: "restrict the user from any modifications … you can inspect, e.g. for trouble shooting and finding the right pin number, but no editing at all which makes it simpler and doesn't require us to update while maintaining the changes of the draft." and "all buttons to add, remove or modify position etc are not available"
+- 2026-12-19.
+
+**D78 Each flash method is its own implementation in MobiFlight, and the board definition picks it.** Today there are two: avrdude (Arduino boards) and copying the firmware onto the board's USB drive (Pico). A new flash tool, e.g. from a partner, is added as code and goes through the usual review. The board definition only says which method a board uses, with which settings. There is no generic "run this program with these arguments" in the board definition: board definitions also come from community bundles, and those must not be able to run programs on the user's PC.
+- PO: "let's keep it specific... so that even makes more sense and is more secure because it goes through a manual review process"
+- 2026-12-19.
+
+**D79 Nothing blocks while a firmware job runs.** The controller management isn't modal. The user can move around freely, including into the edit view of the controller the job is running on, and make changes there. Only the button that uploads the device configuration ("Apply") is disabled while a job runs on that controller.
+- PO: "users can roam around, and if they want to upload a configuration change while it is currently uploading already, this […] device configuration upload button has to be disabled while it's uploading. Anything else, it doesn't matter."
+- 2026-12-21.
 
 ## Troubleshooting
 
@@ -253,11 +331,16 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 - PO: "One thing for example that i dont like: The inconsistency about where we put buttons to add a new device, where we are applying or discarding changes."
 - 2026-12-18.
 
+**D73 "Edit device configuration" is a navigation button, aligned to the right in the heading of the Devices section in the details.** It leads to the edit view's own route, so the view can be linked to and the leave confirmation applies when navigating away. Moving between views slides forward and back; "reduce motion" turns that off.
+- PO: "it is a navigatrional button, so we want a route for it." and "i would love to have these page transitons where you basically swipe from one screen/view to the next, and back."
+- 2026-12-19.
+
 ## Controller list and details
 
 **D53 The controller details slide in from the right, so the controller list stays visible.**
 - PO: "the view should be implemented as route with a slot and we should slide in a container from the right so that the controller list is always visible."
 - 2026-12-15.
+- **Changed 2026-12-19:** this applies to viewing. "Edit device configuration" opens its own view at full width (D73); the back arrow returns to the details. Condensing the layout comes later.
 
 **D54 Serials, not names. Remember every controller ever seen. One Enabled concept for all controllers; an ignored COM port is simply a disabled MobiFlight controller.**
 - PO: "We definitely want to switch everything over to serials. Serials are staying stable." and "Only controllers that have been seen once can be displayed as disconnected."
@@ -266,9 +349,10 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 **D55 Connection status: Detected, Disconnected, In use, Not responding, shown as chips for now.** "Detected" instead of "Connected", because the Enabled switch already says whether MobiFlight uses the controller. PO's idea for later: a small status dot (grey = disconnected, green = connected); "let the UX team figure it out."
 - 2026-12-16.
 
-**D56 The USB vendor and product ID (VID/PID) identify the board on an ignored port, and are shown for troubleshooting.**
+**D56 The USB vendor and product ID (VID/PID) are shown for troubleshooting.**
 - PO: "switch to VendorId and ProductId because we want to show that for troubleshooting anyways."
 - 2026-12-16.
+- **Changed 2026-12-22:** VID/PID no longer identify the board on an ignored port. A disabled MobiFlight board is shown at the port it was last seen at.
 
 **D57 The HID and MIDI support switches sit in the page header, on the right, for now.** PO: "We likely will be moving them later."
 - 2026-12-15.
@@ -284,6 +368,7 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 **D60 The firmware fixes are buttons that open the classic controller settings for now.** "Update firmware" (firmware outdated) and "Install firmware" (compatible board, detected and enabled) open the classic settings with that controller selected, until the new firmware flow replaces them. There is no button for "In use" (the user closes the other application), disabled (the Enabled switch is the fix), "Not responding" and duplicate serials (D64).
 - PO: "in my opinion, we can add buttons already and simply open the classic controller settings with the controller selected (which should be possible) for now."
 - 2026-12-18; buttons instead of a hint only on 2026-12-19.
+- Changed 2026-12-22: the new firmware flow is here. "Update firmware" starts the update job, and "Install firmware" opens the install drawer (D74–D76).
 
 **D61 The controller list shows that a problem exists; the details say what it is and how to fix it.** In the list, the status chip shows the problem (with a warning icon for "In use" and "Not responding"). A firmware update or install is offered right in the row as a button (D65). A firmware icon next to the name was tried and dropped: the type chip already says "Compatible controller", and an icon without a function doesn't help.
 - PO: "Why don't we only show that a problem exists and then we click on the controller and see more details there, e.g. how to solve it, or a button."

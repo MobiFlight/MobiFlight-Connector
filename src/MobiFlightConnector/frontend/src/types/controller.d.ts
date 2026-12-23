@@ -22,6 +22,8 @@ export type Controller = {
   ConnectionStatus?: ConnectionStatus
   /** Undefined means enabled */
   Enabled?: boolean
+  /** False for a controller that can't be disabled, e.g. a board in bootloader mode; undefined means it can */
+  CanBeDisabled?: boolean
   /** For serial ports without MobiFlight firmware */
   Port?: string
   Serial: string
@@ -29,6 +31,10 @@ export type Controller = {
   certified: boolean
   /** For MobiFlight controllers */
   Firmware?: ControllerFirmware
+  /** The firmware job that runs or failed on this controller */
+  FirmwareJob?: FirmwareJob
+  /** For compatible boards: the firmware MobiFlight can install */
+  FirmwareOptions?: FirmwareOption[]
   Devices: DeviceReference[]
 }
 
@@ -40,6 +46,72 @@ export type ControllerFirmware = {
   Latest: string | null
   /** Whether MobiFlight can update the firmware to a newer version */
   UpdateAvailable: boolean
+  /** Whether MobiFlight can remove the firmware, from the board definition */
+  CanResetBoard: boolean
+}
+
+/** A firmware job runs its steps one after the other; a failed job stays until the user tries again */
+export type FirmwareJob = {
+  /** The serial of the controller the job started on, e.g. "PORT-COM5"; it stays when the controller gets its new serial */
+  Serial: string
+  /** The name of the controller when the job started, e.g. "Arduino Mega 2560" */
+  Name: string
+  /** The step that runs or failed */
+  Step: FirmwareJobStep
+  /** The number of that step, starting at 1 */
+  StepNumber: number
+  StepCount: number
+  Failed: boolean
+}
+
+export type FirmwareJobStep =
+  | "UpdateFirmware"
+  | "InstallFirmware"
+  | "ReconnectController"
+  | "WaitForControllerConnect"
+  | "UploadDeviceConfiguration"
+  | "RemoveFirmware"
+  | "ClearFirmwareInfo"
+
+/** A firmware MobiFlight can install on a compatible microcontroller board */
+export type FirmwareOption = {
+  /** The MobiFlight type of the board definition: the firmware, e.g. "MobiFlight Mega" */
+  MobiFlightType: string
+  /** The friendly name of the board definition: the microcontroller board, e.g. "Arduino Mega 2560" */
+  FriendlyName: string
+  /** The firmware version that gets installed, e.g. "3.1.4" */
+  Version: string
+  /** Whether the firmware comes from MobiFlight ("Core"), a partner or the community */
+  PartnerLevel: BoardPartnerLevel
+  /** The project of a partner or community firmware, with its links; missing for MobiFlight firmware */
+  Community?: Community
+  /** The picture of the board, e.g. "/Boards/mobiflight_mega.png"; missing if it has none */
+  ImageUrl?: string
+  /** The predefined device configurations of the board definition; missing if there are none */
+  DeviceConfigs?: DeviceConfigFile[]
+  /** Whether the firmware starts with one of its device configurations instead of an empty one */
+  UsesBundledDeviceConfig?: boolean
+}
+
+export type BoardPartnerLevel = "Core" | "Partner" | "Community"
+
+/** The project of a partner or community board definition */
+export type Community = {
+  /** The project's name, e.g. "CoreFlightTech" */
+  Project: string
+  Website?: string
+  Docs?: string
+  Support?: string
+}
+
+/** A predefined device configuration of a board definition, e.g. for the prototyping board */
+export type DeviceConfigFile = {
+  Name: string
+  Description?: string
+  /** The file as the board definition lists it, e.g. "prototyping-board.mega.mfmc" */
+  File: string
+  /** Whether the install drawer shows it right away; if false, it's under "More configurations" */
+  Featured: boolean
 }
 
 /** What MobiFlight sees of a controller; whether it is used is stored in Enabled */

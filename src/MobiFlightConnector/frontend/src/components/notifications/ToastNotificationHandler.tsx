@@ -6,13 +6,23 @@ import { CommandMainMenu } from "@/types/commands"
 import HubHopUpdateToast from "./HubHopUpdateToast"
 import { useTranslation } from "react-i18next"
 import { getConfigListHistoryTranslationKey } from "@/lib/configListHistory"
+import { useLocation, useNavigate } from "react-router"
 
 export const ToastNotificationHandler = () => {
   const { publish } = messageExchange
   const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
 
   useAppMessage("Notification", (message) => {
     const notification = message.payload as Notification
+
+    // The controller management shows new controllers and firmware updates itself
+    const isControllerNotification =
+      notification.Event === "NewControllerFound" ||
+      notification.Event === "FirmwareUpdateAvailable"
+    const isOnControllerManagement = pathname.startsWith("/controllers")
+    if (isControllerNotification && isOnControllerManagement) return
 
     switch (notification.Event) {
       case "ControllerAutoBindSuccessful": {
@@ -48,6 +58,47 @@ export const ToastNotificationHandler = () => {
               } as CommandMainMenu)
             },
           },
+        })
+        break
+      }
+
+      case "FirmwareUpdateAvailable": {
+        const count = Number(notification.Context?.Count ?? 0)
+        toast({
+          id: "firmware-update-available",
+          title: t("Notifications.FirmwareUpdateAvailable.Title"),
+          description: t("Notifications.FirmwareUpdateAvailable.Description", {
+            count,
+          }),
+          button: {
+            label: t("Notifications.FirmwareUpdateAvailable.Action"),
+            onClick: () => navigate("/controllers"),
+          },
+          // a click on the toast hides it
+          onCancel: () => {},
+          // a newer count replaces it
+          options: { id: "firmware-update-available" },
+        })
+        break
+      }
+
+      case "NewControllerFound": {
+        const { Name, Port, Serial } = notification.Context ?? {}
+        toast({
+          id: `new-controller-${Serial}`,
+          title: t("Notifications.NewControllerFound.Title"),
+          description: t("Notifications.NewControllerFound.Description", {
+            name: Name,
+            port: Port,
+          }),
+          button: {
+            label: t("Notifications.NewControllerFound.Action"),
+            onClick: () => navigate(`/controllers/${Serial}`),
+          },
+          // a click on the toast hides it
+          onCancel: () => {},
+          // one per board
+          options: { id: `new-controller-${Serial}` },
         })
         break
       }
@@ -114,8 +165,8 @@ export const ToastNotificationHandler = () => {
 
         const action = actionType
           ? t(getConfigListHistoryTranslationKey(actionType), {
-            defaultValue: actionType,
-          })
+              defaultValue: actionType,
+            })
           : t("Notifications.ConfigListUndoFailed.UnknownAction")
 
         toast({
@@ -157,7 +208,7 @@ export const ToastNotificationHandler = () => {
         },
         // The toast uses onCancel to enable the built-in click-to-dismiss behavior.
         // No cancellation action is needed here; the toast wrapper handles dismissal.
-        onCancel: () => { },
+        onCancel: () => {},
       })
     }
 

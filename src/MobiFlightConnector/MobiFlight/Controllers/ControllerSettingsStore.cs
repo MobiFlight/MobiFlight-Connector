@@ -39,7 +39,8 @@ namespace MobiFlight.Controllers
         /// Records a detected controller and returns whether it is enabled.
         /// A controller seen for the first time is disabled if its name is in the legacy exclusion list.
         /// </summary>
-        public bool RegisterDetectedController(string serial, string name, ControllerType type, IEnumerable<string> legacyExcludedNames)
+        /// <param name="port">The port of a MobiFlight board, e.g. "COM7"</param>
+        public bool RegisterDetectedController(string serial, string name, ControllerType type, IEnumerable<string> legacyExcludedNames, string port = null)
         {
             ArgumentException.ThrowIfNullOrEmpty(serial);
 
@@ -49,11 +50,12 @@ namespace MobiFlight.Controllers
 
                 if (entries.TryGetValue(serial, out var entry))
                 {
-                    var lastKnownInfoChanged = entry.Name != name || entry.Type != type;
+                    var lastKnownInfoChanged = entry.Name != name || entry.Type != type || entry.Port != port;
                     if (lastKnownInfoChanged)
                     {
                         entry.Name = name;
                         entry.Type = type;
+                        entry.Port = port;
                         Write();
                     }
                     return entry.Enabled;
@@ -65,7 +67,13 @@ namespace MobiFlight.Controllers
                     Log.Instance.log($"Migrated exclusion of controller {name} to serial {serial}.", LogSeverity.Info);
                 }
 
-                entries[serial] = new ControllerSettingsEntry { Name = name, Type = type, Enabled = !isLegacyExcluded };
+                entries[serial] = new ControllerSettingsEntry
+                {
+                    Name = name,
+                    Type = type,
+                    Enabled = !isLegacyExcluded,
+                    Port = port
+                };
                 Write();
                 return !isLegacyExcluded;
             }
@@ -88,28 +96,7 @@ namespace MobiFlight.Controllers
         }
 
         /// <summary>
-        /// Remembers which MobiFlight board was connected to a port when the port got ignored.
-        /// </summary>
-        public void RememberIgnoredPort(string portSerial, string name, string vendorId, string productId)
-        {
-            ArgumentException.ThrowIfNullOrEmpty(portSerial);
-
-            lock (gate)
-            {
-                GetEntries()[portSerial] = new ControllerSettingsEntry
-                {
-                    Name = name,
-                    Type = ControllerType.MobiFlight,
-                    Enabled = false,
-                    VendorId = vendorId,
-                    ProductId = productId
-                };
-                Write();
-            }
-        }
-
-        /// <summary>
-        /// Removes a controller, e.g. an ignored port that is no longer ignored.
+        /// Removes a controller, e.g. one the user forgets.
         /// </summary>
         public void Remove(string serial)
         {

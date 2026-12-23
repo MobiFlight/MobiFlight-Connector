@@ -22,14 +22,24 @@ const ControllerEnabledSwitch = ({
     })
   }
 
-  return (
+  const enabledSwitch = (
     <Switch
       checked={controller.Enabled !== false}
       aria-label={t("ControllerManagement.EnableController", {
         name: controller.Name,
       })}
+      disabled={controller.CanBeDisabled === false}
       onCheckedChange={updateControllerEnabled}
     />
+  )
+
+  if (controller.CanBeDisabled !== false) return enabledSwitch
+
+  // A disabled switch shows no tooltip itself
+  return (
+    <span title={t("ControllerManagement.CannotDisableController")}>
+      {enabledSwitch}
+    </span>
   )
 }
 

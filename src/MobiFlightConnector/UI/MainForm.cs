@@ -349,6 +349,14 @@ namespace MobiFlight.UI
                 commandUpdateControllerSettingsHandler.Handle(message);
             });
 
+            var commandControllerActionHandler = new CommandControllerActionHandler(() => execManager);
+            // OnUiThread: after flashing, the board is connected again on the UI thread, like in the classic settings.
+            // async void is fine here: HandleAsync logs its own errors.
+            MessageExchange.Instance.SubscribeOnUiThread<CommandControllerAction>(async (message) =>
+            {
+                await commandControllerActionHandler.HandleAsync(message);
+            });
+
             var commandRemoveControllerHandler = new CommandRemoveControllerHandler(() => execManager);
             // OnUiThread: like CommandUpdateControllerSettings, it publishes the controller list again.
             MessageExchange.Instance.SubscribeOnUiThread<CommandRemoveController>((message) =>
@@ -626,7 +634,6 @@ namespace MobiFlight.UI
             execManager = new ExecutionManager(this.Handle);
             execManager.OnConfigHasChanged += OnConfigItemHasChanged;
             execManager.OnProjectChanged += ExecManager_OnProjectChanged;
-
 
             execManager.OnConfigListActionRecorded += (sender, args) =>
             {
@@ -1039,10 +1046,6 @@ namespace MobiFlight.UI
             }
 
             StartupProgressValue = 70;
-            MessageExchange.Instance.Publish(new StatusBarUpdate { Value = StartupProgressValue, Text = "Startup.CheckingFirmwareUpdates" });
-            CheckForFirmwareUpdates();
-
-            StartupProgressValue = 90;
             MessageExchange.Instance.Publish(new StatusBarUpdate { Value = StartupProgressValue, Text = "Startup.LoadingLastConfig" });
             _autoloadConfig();
 
@@ -1064,11 +1067,13 @@ namespace MobiFlight.UI
             // and now we are ready to look for sims
             execManager.AutoConnectStart();
 
-            // delay the HubHop presets download 
+            // delay the frontend notifcations
             // so that we can display the toast correctly
-            Task.Delay(5000).ContinueWith(_ =>
+
+            Task.Delay(3000).ContinueWith(_ =>
             {
                 if (IsDisposed || Disposing) return;
+                ShowFirmwareNotifications();
                 CheckForHubhopUpdate();
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
@@ -1108,119 +1113,53 @@ namespace MobiFlight.UI
         private void CheckForWasmModuleUpdate()
         {
             WasmModuleUpdater updater = new WasmModuleUpdater();
-
         }
 
-        void CheckForFirmwareUpdates()
+        /// <summary>
+        /// Tells the user how many controllers can install new firmware or have a firmware update.
+        /// </summary>
+        private void ShowFirmwareNotifications()
         {
-            MobiFlightCache mfCache = execManager.getMobiFlightModuleCache();
-
-            List<MobiFlightModuleInfo> modules = mfCache.GetDetectedCompatibleModules();
-            List<MobiFlightModule> modulesForUpdate = new List<MobiFlightModule>();
-            List<MobiFlightModuleInfo> modulesForFlashing = new List<MobiFlightModuleInfo>();
-
-            foreach (MobiFlightModule module in mfCache.GetModules())
-            {
-                if (module.Board.Info.CanInstallFirmware)
-                {
-                    if (module.FirmwareRequiresUpdate())
-                    {
-                        // Update needed!!!
-                        modulesForUpdate.Add(module);
-                    }
-                }
+            var modules = execManager.getMobiFlightModuleCache().GetModules().Select(m => m.ToMobiFlightModuleInfo());
+            var count = ExecutionManager.CountFirmwareUpdates(modules);
+            if (count > 0) {
+                ShowFirmwareUpdateNotification(count);
             }
 
-            foreach (MobiFlightModuleInfo moduleInfo in modules)
-            {
-                if (moduleInfo.Type == "Ignored") continue;
-                if (moduleInfo.Type == MobiFlightModule.TYPE_BUSYPORT) continue;
-
-                if (moduleInfo.FirmwareInstallPossible())
-                {
-                    modulesForFlashing.Add(moduleInfo);
-                }
-            }
-
-            if (Properties.Settings.Default.FwAutoUpdateCheck && (modulesForFlashing.Count > 0 || modulesForUpdate.Count > 0))
-            {
-                if (!MobiFlightFirmwareUpdater.IsValidArduinoIdePath(Properties.Settings.Default.ArduinoIdePathDefault))
-                {
-                    ArduinoIdePathForm idePath = new ArduinoIdePathForm();
-                    idePath.StartPosition = FormStartPosition.CenterParent;
-                    if (idePath.ShowDialog() != DialogResult.OK)
-                    {
-                        return;
-                    }
-                }
-            }
-
-            if (modulesForUpdate.Count > 0)
-            {
-                PerformFirmwareUpdateProcess(modulesForUpdate);
-            }
-
-            // this is only for non mobiflight boards
-            if (Properties.Settings.Default.FwAutoUpdateCheck && modulesForFlashing.Count > 0)
-            {
-                PerformFirmwareInstallProcess(modulesForFlashing);
-            }
+            var boardsForFirmwareInstall = ExecutionManager.GetBoardsForFirmwareInstall(execManager.getMobiFlightModuleCache().GetDetectedCompatibleModules());
+            boardsForFirmwareInstall.ForEach(ShowNewControllerNotification);
         }
 
-        private void PerformFirmwareInstallProcess(MobiFlightModuleInfo module)
+        /// <summary>
+        /// Tells the user how many controllers have a firmware update. They update them in the controller management.
+        /// </summary>
+        private void ShowFirmwareUpdateNotification(int count)
         {
-            PerformFirmwareInstallProcess(new List<MobiFlightModuleInfo>() { module });
-        }
-        private void PerformFirmwareInstallProcess(List<MobiFlightModuleInfo> modulesForFlashing)
-        {
-            TimeoutMessageDialog tmd = new TimeoutMessageDialog();
-            tmd.StartPosition = FormStartPosition.CenterParent;
-            tmd.DefaultDialogResult = DialogResult.Cancel;
-            tmd.Message = i18n._tr("uiMessageUpdateArduinoOkCancel");
-            tmd.Text = i18n._tr("uiMessageUpdateOldFirmwareTitle");
-
-            if (tmd.ShowDialog() == DialogResult.OK)
+            MessageExchange.Instance.Publish(new Notification()
             {
-                if (ShowSettingsDialog("mobiFlightTabPage", null, modulesForFlashing, null) == System.Windows.Forms.DialogResult.OK)
-                {
-                }
-            }
-            else
-            {
-                tmd.StartPosition = FormStartPosition.CenterParent;
-                tmd.DefaultDialogResult = DialogResult.Cancel;
-                tmd.Message = i18n._tr("uiMessageUpdateArduinoFwAutoDisableYesNo");
-                tmd.Text = i18n._tr("Hint");
-
-                if (tmd.ShowDialog() == DialogResult.OK)
-                {
-                    Properties.Settings.Default.FwAutoUpdateCheck = false;
-                }
-            }
+                Event = "FirmwareUpdateAvailable",
+                Context = new Dictionary<string, string>() { { "Count", count.ToString() } }
+            });
         }
 
-        private void PerformFirmwareUpdateProcess(MobiFlightModule module)
+        /// <summary>
+        /// Tells the user about a board that can get MobiFlight firmware. They install it in the controller management.
+        /// </summary>
+        private void ShowNewControllerNotification(MobiFlightModuleInfo module)
         {
-            PerformFirmwareUpdateProcess(new List<MobiFlightModule>() { module });
-        }
-
-        private void PerformFirmwareUpdateProcess(List<MobiFlightModule> modulesForUpdate)
-        {
-            TimeoutMessageDialog tmd = new TimeoutMessageDialog();
-            tmd.StartPosition = FormStartPosition.CenterParent;
-            tmd.DefaultDialogResult = DialogResult.Cancel;
-            tmd.Message = i18n._tr("uiMessageUpdateOldFirmwareOkCancel");
-            tmd.Text = i18n._tr("uiMessageUpdateOldFirmwareTitle");
-
-            if (tmd.ShowDialog() == DialogResult.OK)
+            MessageExchange.Instance.Publish(new Notification()
             {
-                if (ShowSettingsDialog("mobiFlightTabPage", null, null, modulesForUpdate) == System.Windows.Forms.DialogResult.OK)
+                Event = "NewControllerFound",
+                Context = new Dictionary<string, string>()
                 {
+                    { "Name", module.Board.Info.FriendlyName },
+                    { "Port", module.Port },
+                    { "Serial", SerialNumber.CreatePortSerial(module.Port) }
                 }
-            }
+            });
         }
 
-        public DialogResult ShowSettingsDialog(String SelectedTab, MobiFlightModuleInfo SelectedBoard, List<MobiFlightModuleInfo> BoardsForFlashing, List<MobiFlightModule> BoardsForUpdate)
+        public DialogResult ShowSettingsDialog(String SelectedTab, MobiFlightModuleInfo SelectedBoard)
         {
             SettingsDialog dlg = new SettingsDialog(execManager);
             dlg.StartPosition = FormStartPosition.CenterParent;
@@ -1238,12 +1177,6 @@ namespace MobiFlight.UI
             }
             if (SelectedBoard != null)
                 dlg.PreselectedBoard = SelectedBoard;
-
-            if (BoardsForFlashing != null)
-                dlg.MobiFlightModulesForFlashing = BoardsForFlashing;
-
-            if (BoardsForUpdate != null)
-                dlg.MobiFlightModulesForUpdate = BoardsForUpdate;
 
             SettingsDialogActive = true;
             MessageExchange.Instance.Publish(new OverlayState() { Visible = true });
@@ -1420,7 +1353,7 @@ namespace MobiFlight.UI
                                 MessageBoxIcon.Exclamation,
                                 MessageBoxDefaultButton.Button1) == System.Windows.Forms.DialogResult.OK)
                 {
-                    if (ShowSettingsDialog("ArcazeTabPage", null, null, null) == System.Windows.Forms.DialogResult.OK)
+                    if (ShowSettingsDialog("ArcazeTabPage", null) == System.Windows.Forms.DialogResult.OK)
                     {
                     }
                 }
@@ -1453,28 +1386,23 @@ namespace MobiFlight.UI
             var module = (sender as MobiFlightModule);
             if (module == null) return;
 
-            // When we open the settings dialog
-            // many of these module connected events
-            // are on purpose because we are 
-            // flashing & resetting modules
-            // in such cases we don't want the auto-detect feature
-            if (SettingsDialogActive) return;
+            // No pop-ups while the settings dialog is open: it shows new controllers itself.
+            // No pop-ups while firmware jobs run: the boards they flash come and go.
+            var muteControllerPopUps = SettingsDialogActive || execManager.FirmwareJobsRunning;
+            if (muteControllerPopUps) return;
 
             // This board is not flashed yet
-            if (module.ToMobiFlightModuleInfo()?.FirmwareInstallPossible() ?? false)
+            var boardsForFirmwareInstall = ExecutionManager.GetBoardsForFirmwareInstall([module.ToMobiFlightModuleInfo()]);
+            if (boardsForFirmwareInstall.Count > 0)
             {
-                // We can install firmware on this device but the user
-                // has asked us not to auto scan devices so we bail
-                if (!Properties.Settings.Default.FwAutoUpdateCheck) return;
-
-                PerformFirmwareInstallProcess(module.ToMobiFlightModuleInfo());
+                ShowNewControllerNotification(boardsForFirmwareInstall[0]);
                 return;
             }
 
-            // The board already has MF firmware
+            // The board already has latest MF firmware
             if (!module.FirmwareRequiresUpdate()) return;
 
-            PerformFirmwareUpdateProcess(module);
+            ShowFirmwareUpdateNotification(1);
         }
 
         void Module_Removed(object sender, EventArgs e)
@@ -1887,7 +1815,7 @@ namespace MobiFlight.UI
         {
             MobiFlightModuleInfo moduleInfo = (sender as ToolStripMenuItem).Tag as MobiFlightModuleInfo;
 
-            ShowSettingsDialog("mobiFlightTabPage", moduleInfo, null, null);
+            ShowSettingsDialog("mobiFlightTabPage", moduleInfo);
         }
 
         /// <summary>
@@ -2690,7 +2618,7 @@ namespace MobiFlight.UI
 
         public void settingsToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            if (ShowSettingsDialog("GeneralTabPage", null, null, null) == System.Windows.Forms.DialogResult.OK)
+            if (ShowSettingsDialog("GeneralTabPage", null) == System.Windows.Forms.DialogResult.OK)
             {
 #if ARCAZE
                 execManager.updateModuleSettings(execManager.getModuleCache().GetArcazeModuleSettings());
@@ -2703,7 +2631,7 @@ namespace MobiFlight.UI
         /// </summary>
         public void ShowControllersSettingsDialog(string serial = null)
         {
-            ShowSettingsDialog("mobiFlightTabPage", FindControllerForSettingsDialog(serial), null, null);
+            ShowSettingsDialog("mobiFlightTabPage", FindControllerForSettingsDialog(serial));
         }
 
         /// <summary>
@@ -3027,7 +2955,7 @@ namespace MobiFlight.UI
 
         private void StatusBarToolStripButton_Click(object sender, EventArgs e)
         {
-            ShowSettingsDialog("mobiFlightTabPage", null, null, null);
+            ShowSettingsDialog("mobiFlightTabPage", null);
         }
 
         public void YouTubeToolStripButton_Click(object sender, EventArgs e)

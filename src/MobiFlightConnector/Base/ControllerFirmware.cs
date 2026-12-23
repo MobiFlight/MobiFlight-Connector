@@ -19,5 +19,10 @@ namespace MobiFlight.Base
         /// Whether MobiFlight can update the firmware to a newer version
         /// </summary>
         public bool UpdateAvailable { get; set; }
+
+        /// <summary>
+        /// Whether MobiFlight can remove the firmware, from the board definition
+        /// </summary>
+        public bool CanResetBoard { get; set; }
     }
 }

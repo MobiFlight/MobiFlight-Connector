@@ -139,6 +139,11 @@ namespace MobiFlight
         /// Source of controllers seen before; replaceable in unit tests.
         /// </summary>
         internal ControllerSettingsStore ControllerSettings { get; set; } = ControllerSettingsStore.Default;
+
+        /// <summary>
+        /// The firmware jobs that run or failed, shown in the controller list (issue #1694); replaceable in unit tests.
+        /// </summary>
+        internal FirmwareJobRunner FirmwareJobs { get; set; }
         private readonly ConcurrentDictionary<ConfigFile, InputEventExecutor> _inputEventExecutors = new ConcurrentDictionary<ConfigFile, InputEventExecutor>();
         readonly InputActionExecutionCache inputActionExecutionCache = new InputActionExecutionCache();
         private ScriptRunner scriptRunner = null;
@@ -217,6 +222,7 @@ namespace MobiFlight
             _project.ProjectChanged += Project_ProjectChanged;
 
             _configListUndoManager = new ConfigListUndoManager(this);
+            FirmwareJobs = new FirmwareJobRunner(PublishConnectedDevices, OnFirmwareJobsRunningChanged);
 
             this.xplaneCache = xplaneCache;
             this.simConnectCache = simConnectCache;
@@ -333,9 +339,12 @@ namespace MobiFlight
         {
             var connectedControllers = new List<Controller>();
 
+            // Every detected controller is remembered, so it stays listed while it is disconnected.
+            // HID controllers and MIDI boards register in their managers.
 #if ARCAZE
             arcazeCache.getModuleInfo().ToList().ForEach(controller =>
             {
+                ControllerSettings.RegisterDetectedController(controller.Serial, controller.Name, ControllerType.Arcaze, []);
                 connectedControllers.Add(new Controller()
                 {
                     Name = controller.Name,
@@ -349,6 +358,7 @@ namespace MobiFlight
             mobiFlightCache.GetModules().ToList().ForEach(controller =>
             {
                 var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(controller.HardwareId);
+                ControllerSettings.RegisterDetectedController(controller.Serial, controller.Name, ControllerType.MobiFlight, [], controller.Port);
                 connectedControllers.Add(new Controller()
                 {
                     Name = controller.Name,
@@ -411,14 +421,236 @@ namespace MobiFlight
                 {
                     Name = entry.Value.Name,
                     Serial = entry.Key,
-                    Port = SerialNumber.GetPort(entry.Key),
+                    Port = entry.Value.Port ?? SerialNumber.GetPort(entry.Key),
                     ConnectionStatus = ConnectionStatus.Disconnected,
                     Enabled = entry.Value.Enabled
                 });
 
             List<Controller> controllers = [.. connectedControllers, .. excludedControllers, .. disconnectedControllers];
+            controllers.ForEach(controller => controller.FirmwareJob = FirmwareJobs.GetJob(controller.Serial));
 
             MessageExchange.Instance.Publish(new ConnectedControllers() { Controllers = controllers });
+        }
+
+        /// <summary>
+        /// Updates the firmware of a MobiFlight board to the latest version of its board definition, as a firmware job (issue #1694)
+        /// </summary>
+        public virtual async Task UpdateFirmwareAsync(string serial)
+        {
+            var module = mobiFlightCache.GetModuleBySerial(serial);
+            if (module is null)
+            {
+                Log.Instance.log($"Cannot update the firmware of unknown controller {serial}.", LogSeverity.Error);
+                return;
+            }
+
+            await RunUpdateJobAsync(serial, module.Name, CreateFlashSteps(module, FirmwareUpdateStep.Create(module)));
+        }
+
+        /// <summary>
+        /// Runs the update job and tells the frontend that it succeeded
+        /// </summary>
+        internal async Task RunUpdateJobAsync(string serial, string name, IReadOnlyList<FirmwareJobStep> steps)
+        {
+            await FirmwareJobs.RunAsync(serial, steps, name: name, onSucceeded: () =>
+                MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = serial, Step = FirmwareUpdateStep.Name }));
+        }
+
+        /// <summary>
+        /// Installs the MobiFlight firmware of a board definition on a compatible microcontroller board, as a firmware job (issue #1694)
+        /// </summary>
+        /// <param name="serial">The port serial of the microcontroller board, e.g. "PORT-COM5"</param>
+        /// <param name="mobiFlightType">The MobiFlight type of the firmware, as in <see cref="FirmwareOption.MobiFlightType"/></param>
+        /// <param name="deviceConfig">The device configuration to upload after the firmware, as the board definition lists it
+        /// in <see cref="Info.DeviceConfigs"/>; null to build your own</param>
+        public virtual async Task InstallFirmwareAsync(string serial, string mobiFlightType, string deviceConfig)
+        {
+            var port = SerialNumber.GetPort(serial);
+            var moduleInfo = mobiFlightCache.GetDetectedCompatibleModules().Find(m => m.Port == port && !m.HasMfFirmware());
+            if (moduleInfo is null)
+            {
+                Log.Instance.log($"Cannot install the firmware on unknown controller {serial}.", LogSeverity.Error);
+                return;
+            }
+
+            // the USB id of the microcontroller board and the MobiFlight type together find the board definition
+            var boardDefinition = GetInstallableBoards(BoardDefinitions.GetBoardsByHardwareIdOrUsbVolumeLabel(moduleInfo.HardwareId))
+                .Find(b => b.Info.MobiFlightType == mobiFlightType);
+            if (boardDefinition is null)
+            {
+                Log.Instance.log($"Cannot install the firmware {mobiFlightType} on controller {serial}.", LogSeverity.Error);
+                return;
+            }
+
+            // Like the classic controller settings: the board definition the user picked decides which firmware gets flashed
+            var module = new MobiFlightModule(moduleInfo) { Board = boardDefinition };
+            var steps = CreateInstallSteps(module, deviceConfig);
+            if (steps is null)
+            {
+                Log.Instance.log($"Cannot install the device configuration {deviceConfig} on controller {serial}.", LogSeverity.Error);
+                return;
+            }
+
+            await RunInstallJobAsync(serial, module, steps);
+        }
+
+        /// <summary>
+        /// The steps that install the firmware, then the device configuration, if one was chosen
+        /// </summary>
+        /// <returns>The steps, or null if the board definition doesn't list the device configuration</returns>
+        internal List<FirmwareJobStep> CreateInstallSteps(MobiFlightModule module, string deviceConfig)
+        {
+            string file = null;
+            if (!string.IsNullOrEmpty(deviceConfig))
+            {
+                file = module.Board.GetDeviceConfigFilePath(deviceConfig);
+                if (file is null) return null;
+            }
+
+            var steps = CreateFlashSteps(module, FirmwareUpdateStep.CreateInstall(module));
+            if (file is not null) steps.Add(DeviceConfigurationUploadStep.Create(module, mobiFlightCache, file));
+            return steps;
+        }
+
+        /// <summary>
+        /// The step that flashes the board, followed by the step that connects to it again: a board that keeps
+        /// its port gets reconnected, and the job waits for a board whose port goes away while it is flashed
+        /// </summary>
+        internal List<FirmwareJobStep> CreateFlashSteps(MobiFlightModule module, FirmwareJobStep flashStep)
+        {
+            var stepAfterFlashing = FirmwareUpdateStep.PortGoesAwayWhileFlashing(module)
+                ? WaitForControllerConnectStep.Create(module, mobiFlightCache)
+                : ReconnectControllerStep.Create(module, mobiFlightCache);
+
+            return [flashStep, stepAfterFlashing];
+        }
+
+        /// <summary>
+        /// Removes the MobiFlight firmware from a MobiFlight controller, as a firmware job (issue #1694).
+        /// The user is done with the controller in MobiFlight, so MobiFlight forgets it once the firmware is removed.
+        /// </summary>
+        public virtual async Task RemoveFirmwareAsync(string serial)
+        {
+            var module = mobiFlightCache.GetModuleBySerial(serial);
+            if (module is null)
+            {
+                Log.Instance.log($"Cannot remove the firmware of unknown controller {serial}.", LogSeverity.Error);
+                return;
+            }
+
+            await RunRemoveJobAsync(serial, module.Name, module.Port, CreateRemoveSteps(module));
+        }
+
+        /// <summary>
+        /// The step that flashes the reset firmware. A board that keeps its port is then turned back into
+        /// a compatible board; the regular detection adds a board whose port goes away while it is flashed.
+        /// </summary>
+        internal List<FirmwareJobStep> CreateRemoveSteps(MobiFlightModule module)
+        {
+            var removeStep = FirmwareUpdateStep.CreateRemove(module);
+            if (FirmwareUpdateStep.PortGoesAwayWhileFlashing(module)) return [removeStep];
+
+            return [removeStep, ClearFirmwareInfoStep.Create(module, mobiFlightCache)];
+        }
+
+        /// <summary>
+        /// Runs the remove job. If it succeeded, forgets the controller and tells the frontend the serial of the port it became.
+        /// </summary>
+        internal async Task RunRemoveJobAsync(string serial, string name, string port, IReadOnlyList<FirmwareJobStep> steps)
+        {
+            await FirmwareJobs.RunAsync(serial, steps, name: name, onSucceeded: () =>
+            {
+                ControllerSettings.Remove(serial);
+                PublishConnectedDevices();
+                MessageExchange.Instance.Publish(new FirmwareJobFinished
+                {
+                    Serial = serial,
+                    ControllerSerial = SerialNumber.CreatePortSerial(port),
+                    Step = FirmwareUpdateStep.RemoveName
+                });
+            });
+        }
+
+        /// <summary>
+        /// Runs the install job and tells the frontend the serial the controller got from its new firmware.
+        /// The job moves to that serial once the firmware is installed.
+        /// </summary>
+        internal async Task RunInstallJobAsync(string serial, MobiFlightModule module, IReadOnlyList<FirmwareJobStep> steps)
+        {
+            // the firmware gives the board its serial, and the steps after it run for that serial;
+            // the step tells the frontend whether a device configuration was uploaded
+            var uploadedDeviceConfig = steps.Any(step => step.Name == DeviceConfigurationUploadStep.Name);
+            var finishedStep = uploadedDeviceConfig ? DeviceConfigurationUploadStep.Name : FirmwareUpdateStep.InstallName;
+            await FirmwareJobs.RunAsync(serial, steps, () => module.Serial, name: module.Name, onSucceeded: () =>
+                MessageExchange.Instance.Publish(new FirmwareJobFinished { Serial = serial, ControllerSerial = module.Serial, Step = finishedStep }));
+        }
+
+        /// <summary>
+        /// Tries the failed firmware job of the controller with this serial again.
+        /// The steps that succeeded before are skipped.
+        /// </summary>
+        public virtual Task RetryFirmwareJobAsync(string serial)
+        {
+            return FirmwareJobs.RetryAsync(serial);
+        }
+
+        /// <summary>
+        /// The URL under which the frontend loads a file of the app folder, e.g. "/Boards/mobiflight_mega.png"
+        /// </summary>
+        /// <returns>The URL, or null if there's no file</returns>
+        internal static string GetImageUrl(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            return "/" + path.Replace('\\', '/');
+        }
+
+        /// <summary>
+        /// The board definitions whose firmware MobiFlight can install: MobiFlight, partner and community firmware (issue #1694)
+        /// </summary>
+        internal static List<Board> GetInstallableBoards(IEnumerable<Board> boards)
+        {
+            return boards
+                .Where(b => b.Info.CanInstallFirmware && !string.IsNullOrEmpty(b.Info.LatestFirmwareVersion))
+                .ToList();
+        }
+
+        /// <summary>
+        /// The firmware MobiFlight can install on a compatible microcontroller board, for the install drawer
+        /// </summary>
+        internal static List<FirmwareOption> CreateFirmwareOptions(IEnumerable<Board> boards)
+        {
+            return GetInstallableBoards(boards)
+                .Select(b => new FirmwareOption
+                {
+                    MobiFlightType = b.Info.MobiFlightType,
+                    FriendlyName = b.Info.FriendlyName,
+                    Version = b.Info.LatestFirmwareVersion,
+                    PartnerLevel = b.PartnerLevel,
+                    Community = b.Info.Community,
+                    ImageUrl = GetImageUrl(b.Info.BoardPicturePath),
+                    DeviceConfigs = b.Info.DeviceConfigs,
+                    UsesBundledDeviceConfig = b.Info.UsesBundledDeviceConfig
+                })
+                .ToList();
+        }
+
+        /// <summary>
+        /// Whether a firmware job runs. The detection of boards keeps running, so that a board whose port goes
+        /// away while it is flashed is found again; the messages about new boards wait until the jobs are done.
+        /// </summary>
+        public bool FirmwareJobsRunning { get; private set; }
+
+        // Like the classic controller settings, auto connect pauses while flashing
+        private void OnFirmwareJobsRunningChanged(bool running)
+        {
+            FirmwareJobsRunning = running;
+            if (running)
+            {
+                AutoConnectStop();
+                return;
+            }
+
+            AutoConnectStart();
         }
 
         /// <summary>
@@ -433,8 +665,31 @@ namespace MobiFlight
             {
                 Current = module.Version,
                 Latest = latest,
-                UpdateAvailable = canInstallFirmware && !string.IsNullOrEmpty(latest) && module.FirmwareRequiresUpdate()
+                UpdateAvailable = canInstallFirmware && !string.IsNullOrEmpty(latest) && module.FirmwareRequiresUpdate(),
+                CanResetBoard = module.Board?.Info?.CanResetBoard ?? false
             };
+        }
+
+        /// <summary>
+        /// How many of the boards have a firmware update available, by the same rule as the controller list.
+        /// </summary>
+        internal static int CountFirmwareUpdates(IEnumerable<MobiFlightModuleInfo> modules)
+        {
+            return modules.Count(m => CreateFirmware(m).UpdateAvailable);
+        }
+
+        /// <summary>
+        /// The boards that can get MobiFlight firmware and show up in the controller list: enabled, not busy,
+        /// without firmware, on a COM port.
+        /// </summary>
+        internal static List<MobiFlightModuleInfo> GetBoardsForFirmwareInstall(IEnumerable<MobiFlightModuleInfo> modules)
+        {
+            return modules
+                .Where(m => m.Type != MobiFlightModule.TYPE_IGNORED
+                            && m.Type != MobiFlightModule.TYPE_BUSYPORT
+                            && m.FirmwareInstallPossible()
+                            && (m.Port?.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ?? false))
+                .ToList();
         }
 
         /// <summary>
@@ -447,68 +702,101 @@ namespace MobiFlight
 
         /// <summary>
         /// Creates the controller list entries for compatible boards without MobiFlight firmware, for ignored ports and for busy ports.
-        /// They have no serial yet, so the port identifies them. An ignored port shows the name of the MobiFlight board
-        /// that was disabled there, as long as the same kind of board is connected to it.
+        /// They have no serial yet, so the port identifies them. An ignored port shows the MobiFlight board that was disabled
+        /// there, with its serial.
+        /// A board in bootloader mode, e.g. a new Raspberry Pi Pico, shows up as a USB drive; its drive is its port.
         /// </summary>
         internal static List<Controller> CreatePortControllers(IEnumerable<MobiFlightModuleInfo> detectedModules, IReadOnlyDictionary<string, ControllerSettingsEntry> knownControllers)
         {
             return detectedModules
-                .Where(m => !m.HasMfFirmware()
-                            // USB drives, e.g. a board in bootloader mode, have no COM port
-                            && (m.Port?.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ?? false))
-                .Select(m =>
-                {
-                    var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(m.HardwareId);
-                    return new Controller
-                    {
-                        Name = IsLastSeenBoard(knownControllers, m)
-                            ? knownControllers[SerialNumber.CreatePortSerial(m.Port)].Name
-                            : m.Board?.Info?.FriendlyName ?? m.Name,
-                        Serial = SerialNumber.CreatePortSerial(m.Port),
-                        Port = m.Port,
-                        ConnectionStatus = m.ConnectionStatus,
-                        Enabled = m.Type != MobiFlightModule.TYPE_IGNORED,
-                        VendorId = vendorId,
-                        ProductId = productId
-                    };
-                })
+                .Where(m => !m.HasMfFirmware() && (IsSerialPort(m.Port) || IsBoardInBootloaderMode(m)))
+                .Select(m => CreateDisabledBoardController(m, knownControllers) ?? CreatePortController(m))
                 .ToList();
         }
 
-        private static bool IsLastSeenBoard(IReadOnlyDictionary<string, ControllerSettingsEntry> knownControllers, MobiFlightModuleInfo detectedModule)
+        /// <summary>
+        /// The disabled MobiFlight board last seen at this ignored port
+        /// </summary>
+        private static Controller CreateDisabledBoardController(MobiFlightModuleInfo ignoredPort, IReadOnlyDictionary<string, ControllerSettingsEntry> knownControllers)
         {
-            if (!knownControllers.TryGetValue(SerialNumber.CreatePortSerial(detectedModule.Port), out var lastSeenBoard)) return false;
+            var board = knownControllers.FirstOrDefault(entry => !entry.Value.Enabled && entry.Value.Port == ignoredPort.Port);
+            if (board.Key is null) return null;
 
-            var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(detectedModule.HardwareId);
-            return vendorId is not null && lastSeenBoard.VendorId == vendorId && lastSeenBoard.ProductId == productId;
+            var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(ignoredPort.HardwareId);
+
+            return new Controller
+            {
+                Name = board.Value.Name,
+                Serial = board.Key,
+                Port = ignoredPort.Port,
+                ConnectionStatus = ignoredPort.ConnectionStatus,
+                Enabled = false,
+                VendorId = vendorId,
+                ProductId = productId
+            };
+        }
+
+        private static Controller CreatePortController(MobiFlightModuleInfo m)
+        {
+            var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(m.HardwareId);
+            return new Controller
+            {
+                Name = m.Board?.Info?.FriendlyName ?? m.Name,
+                Serial = SerialNumber.CreatePortSerial(m.Port),
+                Port = m.Port,
+                ConnectionStatus = m.ConnectionStatus,
+                Enabled = m.Type != MobiFlightModule.TYPE_IGNORED,
+                // Ignoring works for serial ports only
+                CanBeDisabled = IsBoardInBootloaderMode(m) ? false : null,
+                VendorId = vendorId,
+                ProductId = productId,
+                FirmwareOptions = CreateFirmwareOptions(BoardDefinitions.GetBoardsByHardwareIdOrUsbVolumeLabel(m.HardwareId))
+            };
+        }
+
+        private static bool IsSerialPort(string port)
+        {
+            return port?.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ?? false;
+        }
+
+        /// <summary>
+        /// A board in bootloader mode shows up as a USB drive that its board definition knows by the volume label
+        /// </summary>
+        private static bool IsBoardInBootloaderMode(MobiFlightModuleInfo module)
+        {
+            return !IsSerialPort(module.Port) && module.Board?.UsbDriveSettings is not null;
         }
 
         /// <summary>
         /// Enables or disables a MobiFlight board or a compatible board by ignoring its port,
-        /// like "Ignore COM port" in the classic MobiFlight settings (issue #1694)
+        /// like "Ignore COM port" in the classic MobiFlight settings (issue #1694).
+        /// A MobiFlight board that is disconnected is disabled at the port it was last seen at.
         /// </summary>
         /// <returns><see langword="false"/> if the port of the controller is unknown.</returns>
         public virtual bool SetSerialPortControllerEnabled(string serial, bool enabled)
         {
-            var module = SerialNumber.IsPortSerial(serial) ? null : mobiFlightCache.GetModuleBySerial(serial);
-            var port = module?.Port ?? SerialNumber.GetPort(serial);
-
+            var port = GetSerialPort(serial);
             if (string.IsNullOrEmpty(port)) return false;
 
-            var portSerial = SerialNumber.CreatePortSerial(port);
-            if (enabled)
-            {
-                ControllerSettings.Remove(portSerial);
-            }
-            else if (module is not null)
-            {
-                var (vendorId, productId) = SerialPortMonitor.GetVendorAndProductId(module.HardwareId);
-                ControllerSettings.RememberIgnoredPort(portSerial, module.Name, vendorId, productId);
-            }
+            // The board keeps its row while its port is ignored
+            if (SerialNumber.IsMobiFlightSerial(serial)) ControllerSettings.SetEnabled(serial, enabled);
 
             mobiFlightCache.SetPortIgnored(port, !enabled);
             PublishConnectedDevices();
             return true;
+        }
+
+        /// <summary>
+        /// Where the board is connected, or for a disconnected MobiFlight board, where it was last seen
+        /// </summary>
+        private string GetSerialPort(string serial)
+        {
+            if (SerialNumber.IsPortSerial(serial)) return SerialNumber.GetPort(serial);
+
+            var connectedBoard = mobiFlightCache.GetModuleBySerial(serial);
+            if (connectedBoard is not null) return connectedBoard.Port;
+
+            return ControllerSettings.GetAll().GetValueOrDefault(serial)?.Port;
         }
 
         private void FrontendUpdateTimer_Execute(object sender, EventArgs e)
@@ -1144,10 +1432,24 @@ namespace MobiFlight
 
         private void ModuleCache_ModuleConnected(object sender, EventArgs e)
         {
+            // A disabled board that shows up at a new port is disabled there too
+            if (sender is MobiFlightModule board && IsDisabledMobiFlightBoard(board.Serial))
+            {
+                ControllerSettings.RegisterDetectedController(board.Serial, board.Name, ControllerType.MobiFlight, [], board.Port);
+                SetSerialPortControllerEnabled(board.Serial, false);
+                return;
+            }
+
             TestModeStop();
             Stop();
             this.OnModuleConnected?.Invoke(sender, e);
             PublishConnectedDevices();
+        }
+
+        private bool IsDisabledMobiFlightBoard(string serial)
+        {
+            return SerialNumber.IsMobiFlightSerial(serial)
+                && ControllerSettings.GetAll().GetValueOrDefault(serial)?.Enabled == false;
         }
 
         private void sim_AircraftChanged(object sender, string e)

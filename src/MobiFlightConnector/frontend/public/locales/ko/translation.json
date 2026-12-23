@@ -377,7 +377,6 @@
   },
   "Startup": {
     "Starting": "MobiFlight 기동 중...",
-    "CheckingFirmwareUpdates": "펌웨어 업데이트 확인 중...",
     "ScanningControllers": "연결된 컨트롤러 검색 중...",
     "LoadingLastConfig": "마지막 설정 불러오는 중...",
     "Finished": "완료.",

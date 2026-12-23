@@ -15,7 +15,6 @@ namespace MobiFlight.Base
         public bool EnableMidiSupport { get; set; }
         public string ExcludedJoysticks { get; set; }
         public string ExcludedMidiBoards { get; set; }
-        public bool FwAutoUpdateCheck { get; set; }
         public bool HubHopAutoCheck { get; set; }
         public string IgnoredComPortsList { get; set; }
         public string Language { get; set; }
@@ -51,7 +50,6 @@ namespace MobiFlight.Base
             EnableMidiSupport = settings.EnableMidiSupport;
             ExcludedJoysticks = settings.ExcludedJoysticks;
             ExcludedMidiBoards = settings.ExcludedMidiBoards;
-            FwAutoUpdateCheck = settings.FwAutoUpdateCheck;
             HubHopAutoCheck = settings.HubHopAutoCheck;
             IgnoredComPortsList = settings.IgnoredComPortsList;
             Language = settings.Language;
@@ -96,7 +94,6 @@ namespace MobiFlight.Base
             settings.EnableMidiSupport = EnableMidiSupport;
             settings.ExcludedJoysticks = ExcludedJoysticks;
             settings.ExcludedMidiBoards = ExcludedMidiBoards;
-            settings.FwAutoUpdateCheck = FwAutoUpdateCheck;
             settings.HubHopAutoCheck = HubHopAutoCheck;
             settings.IgnoredComPortsList = IgnoredComPortsList;
             settings.Language = Language ?? "";
