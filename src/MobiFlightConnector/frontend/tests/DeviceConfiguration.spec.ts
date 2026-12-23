@@ -1218,6 +1218,7 @@ test.describe("Device Configuration files", () => {
         payload: { Visible: true },
       })
       await expect(overlay).toBeVisible()
+      await expect(page.getByText("Opening dialog")).toBeVisible()
       await mobiFlightPage.publishMessage({
         key: "OverlayState",
         payload: { Visible: false },

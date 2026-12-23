@@ -4,7 +4,7 @@
       "OpenMenu": "메뉴 열기"
     },
     "Overlay": {
-      "OpeningWizard": "설치 마법사를 여는 중...",
+      "OpeningDialog": "대화 상자를 여는 중",
       "SavingChanges": "프로젝트를 저장하는 중..."
     },
     "HubHopUpdate": {
