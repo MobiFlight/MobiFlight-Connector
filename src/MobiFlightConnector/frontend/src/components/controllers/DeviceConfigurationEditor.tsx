@@ -82,8 +82,9 @@ const DeviceConfigurationEditor = () => {
   })
 
   // by position, because the name can change
-  const [selectedIndex, setSelectedIndex] = useState(0)
-  const selectedDevice = devices?.[selectedIndex]
+  const [selectedIndex, setSelectedIndex] = useState<number | undefined>(0)
+  const selectedDevice =
+    selectedIndex === undefined ? undefined : devices?.[selectedIndex]
   const [showNameProblems, setShowNameProblems] = useState(false)
 
   const readOnlyReason = runningJob
@@ -110,7 +111,7 @@ const DeviceConfigurationEditor = () => {
     )
 
   const removeSelectedDevice = () => {
-    if (!devices) return
+    if (!devices || selectedIndex === undefined) return
     const remaining = devices.filter((_, index) => index !== selectedIndex)
     setDraft(remaining)
     // selects the next device, or the one before if it was the last
@@ -119,7 +120,8 @@ const DeviceConfigurationEditor = () => {
 
   const discardChanges = () => {
     setDraft(undefined)
-    setSelectedIndex(0)
+    // a closed form stays closed
+    if (selectedIndex !== undefined) setSelectedIndex(0)
     setShowNameProblems(false)
   }
 
@@ -139,77 +141,57 @@ const DeviceConfigurationEditor = () => {
   )
 
   return (
-    <Card
-      className="flex min-h-0 grow flex-col border-none shadow-none"
-      data-testid="device-configuration-editor"
-    >
-      <CardHeader>
-        <div className="flex flex-row flex-wrap items-start gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate(`/controllers/${serial}`)}
-          >
-            <IconChevronLeft />
-            <span className="sr-only">{t("Dialog.General.GoBack")}</span>
-          </Button>
-          <div className="flex flex-col gap-2">
-            <CardTitle>
-              <h2>{t("ControllerManagement.DeviceConfiguration.Title")}</h2>
-            </CardTitle>
-            <CardDescription>{controller?.Name ?? serial}</CardDescription>
+    <div className="flex min-h-0 grow flex-row overflow-hidden">
+      <Card
+        className="flex min-w-0 flex-1 flex-col overflow-hidden border-none shadow-none"
+        data-testid="device-configuration-editor"
+      >
+        <CardHeader>
+          <div className="flex flex-row flex-wrap items-start gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate(`/controllers/${serial}`)}
+            >
+              <IconChevronLeft />
+              <span className="sr-only">{t("Dialog.General.GoBack")}</span>
+            </Button>
+            <div className="flex flex-col gap-2">
+              <CardTitle>
+                <h2>{t("ControllerManagement.DeviceConfiguration.Title")}</h2>
+              </CardTitle>
+              <CardDescription>{controller?.Name ?? serial}</CardDescription>
+            </div>
+            {controller && (
+              <div className="ml-auto self-center">
+                <DeviceConfigurationStatus controller={controller} />
+              </div>
+            )}
           </div>
-          {controller && (
-            <div className="ml-auto self-center">
-              <DeviceConfigurationStatus controller={controller} />
-            </div>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="flex min-h-0 grow flex-col gap-2">
-        {!devices ? (
-          <p className="text-muted-foreground">
-            {t("ControllerManagement.Devices.Disconnected")}
-          </p>
-        ) : (
-          <>
-            <div className="flex flex-row flex-wrap items-center gap-2 pb-2">
-              <Input
-                className="h-8 w-48 md:w-64"
-                placeholder={filterPlaceholder}
-                aria-label={filterPlaceholder}
-                value={filterText}
-                disabled={devices.length === 0}
-                onChange={(e) => setFilterText(e.target.value)}
-              />
-              {devices.length > 0 && (
-                // A disabled button shows no tooltip itself
-                <span title={readOnlyReason}>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8"
-                    disabled={!!readOnlyReason}
-                    onClick={() => setIsAddDeviceOpen(true)}
-                  >
-                    <IconPlus />
-                    {t("ControllerManagement.DeviceConfiguration.AddDevice")}
-                  </Button>
-                </span>
-              )}
-            </div>
-            {devices.length === 0 ? (
-              <Card>
-                <CardContent className="flex flex-col items-center gap-2 p-8 text-center">
-                  <h3 className="text-lg font-semibold">
-                    {t("ControllerManagement.DeviceConfiguration.Empty.Title")}
-                  </h3>
-                  <p className="text-muted-foreground max-w-md text-sm">
-                    {t("ControllerManagement.DeviceConfiguration.Empty.Hint")}
-                  </p>
-                  <span title={readOnlyReason} className="mt-2">
+        </CardHeader>
+        <CardContent className="flex min-h-0 grow flex-col gap-2">
+          {!devices ? (
+            <p className="text-muted-foreground">
+              {t("ControllerManagement.Devices.Disconnected")}
+            </p>
+          ) : (
+            <>
+              <div className="flex flex-row flex-wrap items-center gap-2 pb-2">
+                <Input
+                  className="h-8 w-48 md:w-64"
+                  placeholder={filterPlaceholder}
+                  aria-label={filterPlaceholder}
+                  value={filterText}
+                  disabled={devices.length === 0}
+                  onChange={(e) => setFilterText(e.target.value)}
+                />
+                {devices.length > 0 && (
+                  // A disabled button shows no tooltip itself
+                  <span title={readOnlyReason}>
                     <Button
+                      variant="outline"
                       size="sm"
+                      className="h-8"
                       disabled={!!readOnlyReason}
                       onClick={() => setIsAddDeviceOpen(true)}
                     >
@@ -217,60 +199,90 @@ const DeviceConfigurationEditor = () => {
                       {t("ControllerManagement.DeviceConfiguration.AddDevice")}
                     </Button>
                   </span>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="flex min-h-0 grow flex-row items-start gap-6">
-                <DeviceList
-                  devices={devices}
-                  filterText={filterText}
-                  selectedIndex={selectedIndex}
-                  onSelect={setSelectedIndex}
-                />
-                {selectedDevice && (
-                  <div className="min-w-0 flex-1">
-                    <ErrorBoundary FallbackComponent={ErrorFallback}>
-                      <DeviceForm
-                        device={selectedDevice}
-                        devices={devices}
-                        pins={controller?.Pins ?? []}
-                        readOnlyReason={readOnlyReason}
-                        showNameProblem={showNameProblems}
-                        onChange={updateSelectedDevice}
-                        onRemove={removeSelectedDevice}
-                      />
-                    </ErrorBoundary>
-                  </div>
                 )}
               </div>
-            )}
-            {hasChanges && (
-              <div className="border-border mt-auto flex flex-row justify-end gap-2 border-t pt-4">
-                <Button
-                  variant="outline"
-                  disabled={!!readOnlyReason}
-                  onClick={discardChanges}
-                >
-                  {t("Dialog.General.DiscardChanges")}
-                </Button>
-                <Button disabled={!!readOnlyReason} onClick={applyChanges}>
-                  {t("Dialog.General.ApplyChanges")}
-                </Button>
-              </div>
-            )}
-          </>
+              {devices.length === 0 ? (
+                <Card>
+                  <CardContent className="flex flex-col items-center gap-2 p-8 text-center">
+                    <h3 className="text-lg font-semibold">
+                      {t(
+                        "ControllerManagement.DeviceConfiguration.Empty.Title",
+                      )}
+                    </h3>
+                    <p className="text-muted-foreground max-w-md text-sm">
+                      {t("ControllerManagement.DeviceConfiguration.Empty.Hint")}
+                    </p>
+                    <span title={readOnlyReason} className="mt-2">
+                      <Button
+                        size="sm"
+                        disabled={!!readOnlyReason}
+                        onClick={() => setIsAddDeviceOpen(true)}
+                      >
+                        <IconPlus />
+                        {t(
+                          "ControllerManagement.DeviceConfiguration.AddDevice",
+                        )}
+                      </Button>
+                    </span>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="flex min-h-0 grow flex-row items-start">
+                  <DeviceList
+                    devices={devices}
+                    filterText={filterText}
+                    selectedIndex={selectedIndex}
+                    onSelect={setSelectedIndex}
+                  />
+                </div>
+              )}
+              {hasChanges && (
+                <div className="border-border mt-auto flex flex-row justify-end gap-2 border-t pt-4">
+                  <Button
+                    variant="outline"
+                    disabled={!!readOnlyReason}
+                    onClick={discardChanges}
+                  >
+                    {t("Dialog.General.DiscardChanges")}
+                  </Button>
+                  <Button disabled={!!readOnlyReason} onClick={applyChanges}>
+                    {t("Dialog.General.ApplyChanges")}
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </CardContent>
+        <ErrorBoundary FallbackComponent={ErrorFallback}>
+          <AddDeviceDrawer
+            open={isAddDeviceOpen}
+            onOpenChange={setIsAddDeviceOpen}
+            controller={controller}
+            devices={devices ?? []}
+            onAdd={addDevice}
+          />
+        </ErrorBoundary>
+      </Card>
+      {/* like in the controller management, this half stays, empty while no device is selected */}
+      <div className="border-border flex w-1/2 flex-col overflow-hidden border-l">
+        {devices && selectedDevice && (
+          <div className="animate-in slide-in-from-right flex min-h-0 grow flex-col duration-300">
+            <ErrorBoundary FallbackComponent={ErrorFallback}>
+              <DeviceForm
+                device={selectedDevice}
+                devices={devices}
+                pins={controller?.Pins ?? []}
+                readOnlyReason={readOnlyReason}
+                showNameProblem={showNameProblems}
+                onChange={updateSelectedDevice}
+                onRemove={removeSelectedDevice}
+                onClose={() => setSelectedIndex(undefined)}
+              />
+            </ErrorBoundary>
+          </div>
         )}
-      </CardContent>
-      <ErrorBoundary FallbackComponent={ErrorFallback}>
-        <AddDeviceDrawer
-          open={isAddDeviceOpen}
-          onOpenChange={setIsAddDeviceOpen}
-          controller={controller}
-          devices={devices ?? []}
-          onAdd={addDevice}
-        />
-      </ErrorBoundary>
-    </Card>
+      </div>
+    </div>
   )
 }
 

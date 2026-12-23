@@ -18,7 +18,7 @@ const matchesFilter = (device: FirmwareDevice, filterText: string) => {
 type DeviceListProps = {
   devices: FirmwareDevice[]
   filterText: string
-  selectedIndex: number
+  selectedIndex: number | undefined
   onSelect: (index: number) => void
 }
 

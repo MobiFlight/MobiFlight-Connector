@@ -167,6 +167,23 @@ test.describe("Device Configuration", () => {
       await expect(applyButton).toHaveCount(0)
     })
 
+    await test.step("Close the form and open it again", async () => {
+      await page.getByRole("button", { name: "Close" }).click()
+      await expect(name).toHaveCount(0)
+      await expect(rows).toHaveCount(6)
+      await expect(devices.locator("[aria-current]")).toHaveCount(0)
+      await devices.getByRole("button", { name: "Heading knob" }).click()
+      await expect(name).toHaveValue("Heading knob")
+    })
+
+    await test.step("Keep the form closed when the changes are discarded", async () => {
+      await name.fill("Heading")
+      await page.getByRole("button", { name: "Close" }).click()
+      await page.getByRole("button", { name: "Discard changes" }).click()
+      await expect(applyButton).toHaveCount(0)
+      await expect(name).toHaveCount(0)
+    })
+
     await test.step("Offer nothing to apply when a change is undone by hand", async () => {
       await devices.getByRole("button", { name: "Battery master" }).click()
       await name.fill("Battery 1")
