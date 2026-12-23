@@ -20,7 +20,6 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
     {
         private Mock<ExecutionManager> mockExecutionManager;
         private CommandControllerActionHandler handler;
-        private readonly Func<string, string> askForSavePath = name => $"{name}.mfmc";
 
         [TestInitialize]
         public void Setup()
@@ -37,7 +36,7 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
             mockExecutionManager.Setup(m => m.RetryFirmwareJobAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
             mockExecutionManager.Setup(m => m.UploadDeviceConfigurationAsync(It.IsAny<string>(), It.IsAny<List<BaseDevice>>())).Returns(Task.CompletedTask);
 
-            handler = new CommandControllerActionHandler(() => mockExecutionManager.Object, askForSavePath);
+            handler = new CommandControllerActionHandler(() => mockExecutionManager.Object);
         }
 
         [TestCleanup]
@@ -160,23 +159,6 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
 
             // Assert
             mockExecutionManager.Verify(m => m.UploadDeviceConfigurationAsync("SN-1", devices), Times.Once);
-        }
-
-        #endregion
-
-        #region Save device configuration
-
-        [TestMethod]
-        public async Task HandleAsync_ShouldSaveTheDevices_WhenTheActionIsSaveDeviceConfiguration()
-        {
-            // Arrange
-            var devices = new List<BaseDevice> { new Button { Name = "Battery master", Pin = "22" } };
-
-            // Act
-            await handler.HandleAsync(new CommandControllerAction { Action = CommandControllerActionType.saveDeviceConfiguration, Serial = "SN-1", Devices = devices });
-
-            // Assert
-            mockExecutionManager.Verify(m => m.SaveDeviceConfiguration("SN-1", devices, askForSavePath), Times.Once);
         }
 
         #endregion

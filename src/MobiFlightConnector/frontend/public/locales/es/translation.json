@@ -412,14 +412,6 @@
       "Title": "No se pudo cargar el proyecto",
       "Description": "Ocurrió un error al cargar {{fileName}} - {{errorMessage}}"
     },
-    "DeviceConfigurationSaved": {
-      "Title": "Configuración de dispositivos guardada",
-      "Description": "Guardamos la configuración de dispositivos en {{fileName}}."
-    },
-    "DeviceConfigurationSaveFailed": {
-      "Title": "Error al guardar",
-      "Description": "No pudimos guardar la configuración de dispositivos en {{fileName}}: {{errorMessage}}"
-    },
     "ConfigListUndoFailed": {
       "Title": "No se pudo deshacer la acción",
       "Description": "No se pudo deshacer la acción {{action}}. Se ha conservado el historial. Consulta los registros para obtener más información.",

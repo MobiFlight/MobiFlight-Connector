@@ -3617,25 +3617,19 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
-        public void SaveDeviceConfiguration_ShouldSaveTheDevicesWithTheBoardTypeAndName_WhenTheUserChoosesAFile()
+        public void SaveDeviceConfiguration_ShouldSaveTheDevicesWithTheBoardTypeAndName_WhenTheFileCanBeWritten()
         {
             // Arrange
             var filePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"{Guid.NewGuid()}.mfmc");
             var devices = new List<global::MobiFlight.Firmware.BaseDevice> { new global::MobiFlight.Firmware.Button { Name = "Battery master", Pin = "22" } };
-            string suggestedName = null;
 
             try
             {
                 // Act
-                ExecutionManager.SaveDeviceConfiguration(CreateModuleWithFirmware(), devices, name =>
-                {
-                    suggestedName = name;
-                    return filePath;
-                });
+                ExecutionManager.SaveDeviceConfiguration(CreateModuleWithFirmware(), devices, filePath);
 
                 // Assert
                 var config = global::MobiFlight.Firmware.Config.LoadFromFile(filePath);
-                Assert.AreEqual("Overhead Panel", suggestedName);
                 Assert.AreEqual("MobiFlight Mega", config.ModuleType);
                 Assert.AreEqual("Overhead Panel", config.ModuleName);
                 Assert.AreEqual("Battery master", config.Items.Single().Name);
@@ -3650,29 +3644,76 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
-        public void SaveDeviceConfiguration_ShouldDoNothing_WhenTheUserCancels()
-        {
-            // Act
-            ExecutionManager.SaveDeviceConfiguration(CreateModuleWithFirmware(), [], _ => null);
-
-            // Assert
-            Assert.IsEmpty(GetPublishedMessages<Notification>());
-        }
-
-        [TestMethod]
         public void SaveDeviceConfiguration_ShouldPublishTheError_WhenTheFileCannotBeWritten()
         {
             // Arrange
             var filePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString(), "overhead.mfmc");
 
             // Act
-            ExecutionManager.SaveDeviceConfiguration(CreateModuleWithFirmware(), [], _ => filePath);
+            ExecutionManager.SaveDeviceConfiguration(CreateModuleWithFirmware(), [], filePath);
 
             // Assert
             var notification = GetPublishedMessages<Notification>().Single();
             Assert.AreEqual("DeviceConfigurationSaveFailed", notification.Event);
             Assert.AreEqual("overhead.mfmc", notification.Context["FileName"]);
             Assert.IsFalse(string.IsNullOrEmpty(notification.Context["ErrorMessage"]));
+        }
+
+        [TestMethod]
+        public void OpenDeviceConfiguration_ShouldPublishTheDevicesOfTheFile_WhenTheFileCanBeRead()
+        {
+            // Arrange
+            var filePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"{Guid.NewGuid()}.mfmc");
+            var driver = new global::MobiFlight.Firmware.MultiplexerDriver { PinSx = ["45", "46", "47", "48"] };
+            var config = new global::MobiFlight.Firmware.Config { ModuleType = "MobiFlight Mega", ModuleName = "Overhead Panel" };
+            config.Items.Add(driver);
+            config.Items.Add(new global::MobiFlight.Firmware.InputMultiplexer(driver) { Name = "Switches", DataPin = "44" });
+
+            try
+            {
+                config.SaveToFile(filePath);
+
+                // Act
+                _executionManager.OpenDeviceConfiguration("SN-1", filePath);
+
+                // Assert
+                var opened = GetPublishedMessages<DeviceConfigurationOpened>().Single();
+                Assert.AreEqual("SN-1", opened.Serial);
+                Assert.AreEqual("MobiFlight Mega", opened.DeviceConfiguration.ModuleType);
+                // the driver isn't a device of its own
+                var multiplexer = opened.DeviceConfiguration.Items.Single() as global::MobiFlight.Firmware.InputMultiplexer;
+                Assert.AreEqual("Switches", multiplexer?.Name);
+                CollectionAssert.AreEqual(driver.PinSx, multiplexer.Selector.PinSx);
+            }
+            finally
+            {
+                System.IO.File.Delete(filePath);
+            }
+        }
+
+        [TestMethod]
+        public void OpenDeviceConfiguration_ShouldPublishTheError_WhenTheFileCannotBeRead()
+        {
+            // Arrange
+            var filePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"{Guid.NewGuid()}.mfmc");
+
+            try
+            {
+                System.IO.File.WriteAllText(filePath, "not a device configuration");
+
+                // Act
+                _executionManager.OpenDeviceConfiguration("SN-1", filePath);
+
+                // Assert
+                Assert.IsEmpty(GetPublishedMessages<DeviceConfigurationOpened>());
+                var notification = GetPublishedMessages<Notification>().Single();
+                Assert.AreEqual("DeviceConfigurationOpenFailed", notification.Event);
+                Assert.AreEqual(System.IO.Path.GetFileName(filePath), notification.Context["FileName"]);
+            }
+            finally
+            {
+                System.IO.File.Delete(filePath);
+            }
         }
 
         [TestMethod]

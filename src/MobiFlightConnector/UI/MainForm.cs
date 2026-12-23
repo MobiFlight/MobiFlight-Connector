@@ -45,6 +45,7 @@ namespace MobiFlight.UI
         private delegate void VoidDelegate();
 
         private const string fileExtensionLoadFilter = "MobiFlight Files|*.mfproj;*.mcc|MobiFlight Project (*.mfproj)|*.mfproj|MobiFlight Connector Config (*.mcc)|*.mcc|ArcazeUSB Interface Config (*.aic) |*.aic";
+        private const string deviceConfigurationFilter = "Mobiflight Module Config (*.mfmc)|*.mfmc";
         private const string fileExtensionSaveFilter = "MobiFlight Project (*.mfproj)|*.mfproj";
         private const double ZOOM_INCREMENT = 0.1; // 10% zoom increment/decrement
         private const double ZOOM_MINIMUM = 0.5;   // Minimum zoom level (50%)
@@ -349,12 +350,24 @@ namespace MobiFlight.UI
                 commandUpdateControllerSettingsHandler.Handle(message);
             });
 
-            var commandControllerActionHandler = new CommandControllerActionHandler(() => execManager, AskForDeviceConfigurationSavePath);
+            var commandControllerActionHandler = new CommandControllerActionHandler(() => execManager);
             // OnUiThread: after flashing, the board is connected again on the UI thread, like in the classic settings.
             // async void is fine here: HandleAsync logs its own errors.
             MessageExchange.Instance.SubscribeOnUiThread<CommandControllerAction>(async (message) =>
             {
-                await commandControllerActionHandler.HandleAsync(message);
+                switch (message.Action)
+                {
+                    // these two show a file dialog
+                    case CommandControllerActionType.saveDeviceConfiguration:
+                        SaveDeviceConfiguration(message);
+                        break;
+                    case CommandControllerActionType.openDeviceConfiguration:
+                        OpenDeviceConfiguration(message);
+                        break;
+                    default:
+                        await commandControllerActionHandler.HandleAsync(message);
+                        break;
+                }
             });
 
             var commandRemoveControllerHandler = new CommandRemoveControllerHandler(() => execManager);
@@ -2539,18 +2552,51 @@ namespace MobiFlight.UI
         } //saveToolStripButton_Click()
 
         /// <summary>
-        /// Asks the user where to save the device configuration of a controller
+        /// Shows a file dialog with the overlay on the frontend, so that the user sees that the dialog has the focus
         /// </summary>
         /// <returns>The file, or null if the user canceled</returns>
-        private static string AskForDeviceConfigurationSavePath(string controllerName)
+        private static string ShowWithOverlay(FileDialog dialog)
         {
+            MessageExchange.Instance.Publish(new OverlayState() { Visible = true });
+            try
+            {
+                return dialog.ShowDialog() == DialogResult.OK ? dialog.FileName : null;
+            }
+            finally
+            {
+                MessageExchange.Instance.Publish(new OverlayState() { Visible = false });
+            }
+        }
+
+        /// <summary>
+        /// Saves the device configuration of a controller to a file the user chooses
+        /// </summary>
+        private void SaveDeviceConfiguration(CommandControllerAction message)
+        {
+            var controllerName = execManager.getMobiFlightModuleCache().GetModuleBySerial(message.Serial)?.Name ?? string.Empty;
             using var fd = new SaveFileDialog
             {
                 FileName = string.Join("_", controllerName.Split(Path.GetInvalidFileNameChars())),
-                Filter = "Mobiflight Module Config (*.mfmc)|*.mfmc"
+                Filter = deviceConfigurationFilter
             };
 
-            return fd.ShowDialog() == DialogResult.OK ? fd.FileName : null;
+            var filePath = ShowWithOverlay(fd);
+            if (filePath is null) return;
+
+            execManager.SaveDeviceConfiguration(message.Serial, message.Devices, filePath);
+        }
+
+        /// <summary>
+        /// Opens a device configuration the user chooses; the frontend shows its devices
+        /// </summary>
+        private void OpenDeviceConfiguration(CommandControllerAction message)
+        {
+            using var fd = new OpenFileDialog { Filter = deviceConfigurationFilter };
+
+            var filePath = ShowWithOverlay(fd);
+            if (filePath is null) return;
+
+            execManager.OpenDeviceConfiguration(message.Serial, filePath);
         }
 
         /// <summary>

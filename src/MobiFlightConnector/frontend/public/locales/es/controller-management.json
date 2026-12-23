@@ -148,7 +148,22 @@
         "Title": "Aún no hay dispositivos",
         "Hint": "Añade tu primer dispositivo para empezar."
       },
+      "OpenFile": "Abrir archivo",
       "SaveToFile": "Guardar en archivo",
+      "Notifications": {
+        "Saved": {
+          "Title": "Configuración de dispositivos guardada",
+          "Description": "Guardamos la configuración de dispositivos en {{fileName}}."
+        },
+        "SaveFailed": {
+          "Title": "Error al guardar",
+          "Description": "No pudimos guardar la configuración de dispositivos en {{fileName}}: {{errorMessage}}"
+        },
+        "OpenFailed": {
+          "Title": "Error al abrir",
+          "Description": "No pudimos abrir {{fileName}}: {{errorMessage}}"
+        }
+      },
       "AddDevice": "Añadir dispositivo",
       "Add": {
         "Description": "Selecciona un tipo de dispositivo para añadirlo.",

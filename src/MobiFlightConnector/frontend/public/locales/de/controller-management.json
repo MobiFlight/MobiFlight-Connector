@@ -148,7 +148,22 @@
         "Title": "Noch keine Geräte",
         "Hint": "Füge dein erstes Gerät hinzu, um loszulegen."
       },
+      "OpenFile": "Datei öffnen",
       "SaveToFile": "In Datei speichern",
+      "Notifications": {
+        "Saved": {
+          "Title": "Gerätekonfiguration gespeichert",
+          "Description": "Wir haben die Gerätekonfiguration in {{fileName}} gespeichert."
+        },
+        "SaveFailed": {
+          "Title": "Speichern fehlgeschlagen",
+          "Description": "Wir konnten die Gerätekonfiguration nicht in {{fileName}} speichern: {{errorMessage}}"
+        },
+        "OpenFailed": {
+          "Title": "Öffnen fehlgeschlagen",
+          "Description": "Wir konnten {{fileName}} nicht öffnen: {{errorMessage}}"
+        }
+      },
       "AddDevice": "Gerät hinzufügen",
       "Add": {
         "Description": "Wähle einen Gerätetyp, um ihn hinzuzufügen.",

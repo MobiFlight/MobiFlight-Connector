@@ -1051,10 +1051,10 @@ test.describe("Device Configuration", () => {
       await expect(page.getByLabel("Name", { exact: true })).toBeDisabled()
       await expect(page.getByLabel("Pin", { exact: true })).toBeDisabled()
       await expect(page.getByRole("button", { name: "Remove" })).toBeDisabled()
-      // on the button and on the form
+      // on both buttons and on the form
       await expect(
         page.getByTitle("Update the firmware to make changes."),
-      ).toHaveCount(2)
+      ).toHaveCount(3)
       await updateButton.click()
       const command = (await mobiFlightPage.getTrackedCommands())?.pop()
       expect(command?.key).toBe("CommandControllerAction")
@@ -1080,7 +1080,7 @@ test.describe("Device Configuration", () => {
       await expect(addButton).toBeDisabled()
       await expect(
         page.getByTitle("Wait until the controller is ready."),
-      ).toHaveCount(2)
+      ).toHaveCount(3)
     })
 
     await test.step("Keep the progress and the devices while the update disconnects the controller", async () => {
@@ -1167,6 +1167,125 @@ test.describe("Device Configuration", () => {
 })
 
 test.describe("Device Configuration files", () => {
+  test("Device configuration opens the devices of a file", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDeviceConfigurations()
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+    await page.getByRole("link", { name: "Edit device configuration" }).click()
+    await mobiFlightPage.trackCommand("CommandControllerAction")
+    const openButton = page.getByRole("button", { name: "Open file" })
+    const applyButton = page.getByRole("button", { name: "Apply changes" })
+    const discardButton = page.getByRole("button", { name: "Discard changes" })
+    const name = page.getByLabel("Name", { exact: true })
+    const rows = page
+      .getByRole("list", { name: "Devices" })
+      .getByRole("listitem")
+    const openCommands = async () =>
+      (await mobiFlightPage.getTrackedCommands())?.map(({ payload }) => payload)
+    const openCommand = {
+      action: "openDeviceConfiguration",
+      serial: "SN-OVERHEAD",
+    }
+    const openFileFor = (serial: string) =>
+      mobiFlightPage.publishMessage({
+        key: "DeviceConfigurationOpened",
+        payload: {
+          Serial: serial,
+          DeviceConfiguration: {
+            ModuleType: "MobiFlight Mega",
+            ModuleName: "Backup",
+            Items: [
+              { Type: "Output", Name: "Beacon", Pin: "2" },
+              { Type: "Button", Name: "Strobe", Pin: "3" },
+            ],
+          },
+        },
+      })
+
+    await test.step("Ask the backend for a file", async () => {
+      await openButton.click()
+      await expect.poll(openCommands).toEqual([openCommand])
+    })
+
+    await test.step("Show the overlay while the file dialog is open", async () => {
+      const overlay = page.getByTestId("loader-overlay")
+      await mobiFlightPage.publishMessage({
+        key: "OverlayState",
+        payload: { Visible: true },
+      })
+      await expect(overlay).toBeVisible()
+      await mobiFlightPage.publishMessage({
+        key: "OverlayState",
+        payload: { Visible: false },
+      })
+      await expect(overlay).toHaveCount(0)
+    })
+
+    await test.step("Ignore a file for another controller", async () => {
+      await openFileFor("SN-RADIO")
+      await expect(rows).toHaveCount(6)
+    })
+
+    await test.step("Show the devices of the file as changes", async () => {
+      await page.getByRole("button", { name: "Gear down LED" }).click()
+      await openFileFor("SN-OVERHEAD")
+      await expect(rows).toHaveText([/^Beacon.*2$/, /^Strobe.*3$/])
+      await expect(name).toHaveValue("Beacon")
+      await expect(applyButton).toBeVisible()
+    })
+
+    await test.step("Ask before another file replaces the changes", async () => {
+      await openButton.click()
+      const dialog = page.getByRole("dialog")
+      await dialog.getByRole("button", { name: "Keep editing" }).click()
+      await expect(dialog).toHaveCount(0)
+
+      await openButton.click()
+      await dialog.getByRole("button", { name: "Discard changes" }).click()
+      await expect(dialog).toHaveCount(0)
+      // only this time, not when the user keeps editing
+      await expect.poll(openCommands).toEqual([openCommand, openCommand])
+      // the user can still cancel the file dialog
+      await expect(rows).toHaveCount(2)
+    })
+
+    await test.step("Go back to the devices of the controller", async () => {
+      await discardButton.click()
+      await expect(rows).toHaveCount(6)
+      await expect(applyButton).toHaveCount(0)
+    })
+
+    await test.step("Show why opening failed", async () => {
+      await mobiFlightPage.publishMessage({
+        key: "Notification",
+        payload: {
+          Event: "DeviceConfigurationOpenFailed",
+          Context: { FileName: "Backup.mfmc", ErrorMessage: "Invalid file" },
+        },
+      })
+      await expect(
+        page.getByText("We couldn’t open Backup.mfmc: Invalid file"),
+      ).toBeVisible()
+    })
+
+    await test.step("Offer it only when the devices can be changed", async () => {
+      await controllerManagementPage.initWithDeviceConfigurations({
+        Current: "2.5.1",
+        Latest: "3.1.4",
+        UpdateAvailable: true,
+        CanResetBoard: true,
+      })
+      await expect(openButton).toBeDisabled()
+      await expect(
+        page.getByRole("button", { name: "Save to file" }),
+      ).toBeEnabled()
+    })
+  })
+
   test("Device configuration saves the devices to a file", async ({
     controllerManagementPage,
     page,

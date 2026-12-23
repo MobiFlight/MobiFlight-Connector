@@ -13,7 +13,8 @@ namespace MobiFlight.BrowserMessages.Incoming
         removeFirmware,
         retryFirmwareJob,
         uploadDeviceConfiguration,
-        saveDeviceConfiguration
+        saveDeviceConfiguration,
+        openDeviceConfiguration
     }
 
     /// <summary>

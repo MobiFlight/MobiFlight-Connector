@@ -616,11 +616,10 @@ namespace MobiFlight
         }
 
         /// <summary>
-        /// Saves the edited devices of a MobiFlight board to a file the user chooses (issue #1694)
+        /// Saves the edited devices of a MobiFlight board to a file (issue #1694)
         /// </summary>
         /// <param name="devices">All devices of the device configuration, also the ones that aren't uploaded yet</param>
-        /// <param name="askForSavePath">Gets the name of the controller and returns the chosen file, or null if the user canceled</param>
-        public virtual void SaveDeviceConfiguration(string serial, List<Firmware.BaseDevice> devices, Func<string, string> askForSavePath)
+        public virtual void SaveDeviceConfiguration(string serial, List<Firmware.BaseDevice> devices, string filePath)
         {
             var module = mobiFlightCache.GetModuleBySerial(serial);
             if (module is null || devices is null)
@@ -629,17 +628,14 @@ namespace MobiFlight
                 return;
             }
 
-            SaveDeviceConfiguration(module, devices, askForSavePath);
+            SaveDeviceConfiguration(module, devices, filePath);
         }
 
         /// <summary>
         /// Saves the devices with the type and the name of the board, and tells the frontend whether it worked
         /// </summary>
-        internal static void SaveDeviceConfiguration(MobiFlightModule module, List<Firmware.BaseDevice> devices, Func<string, string> askForSavePath)
+        internal static void SaveDeviceConfiguration(MobiFlightModule module, List<Firmware.BaseDevice> devices, string filePath)
         {
-            var filePath = askForSavePath(module.Name);
-            if (string.IsNullOrEmpty(filePath)) return;
-
             var context = new Dictionary<string, string> { ["FileName"] = System.IO.Path.GetFileName(filePath) };
             try
             {
@@ -651,6 +647,33 @@ namespace MobiFlight
                 Log.Instance.log($"Failed to save the device configuration of {module.Name} to {filePath}: {ex.Message}", LogSeverity.Error);
                 context["ErrorMessage"] = ex.Message;
                 MessageExchange.Instance.Publish(new Notification { Event = "DeviceConfigurationSaveFailed", Context = context });
+            }
+        }
+
+        /// <summary>
+        /// Reads a device configuration from a file and sends it to the frontend (issue #1694).
+        /// The board stays unchanged until the user uploads the devices.
+        /// </summary>
+        /// <param name="serial">The controller the file is opened for</param>
+        public virtual void OpenDeviceConfiguration(string serial, string filePath)
+        {
+            try
+            {
+                var deviceConfiguration = CreateDeviceConfiguration(Firmware.Config.LoadFromFile(filePath));
+                MessageExchange.Instance.Publish(new DeviceConfigurationOpened { Serial = serial, DeviceConfiguration = deviceConfiguration });
+            }
+            catch (Exception ex)
+            {
+                Log.Instance.log($"Failed to open the device configuration {filePath}: {ex.Message}", LogSeverity.Error);
+                MessageExchange.Instance.Publish(new Notification
+                {
+                    Event = "DeviceConfigurationOpenFailed",
+                    Context = new Dictionary<string, string>
+                    {
+                        ["FileName"] = System.IO.Path.GetFileName(filePath),
+                        ["ErrorMessage"] = ex.Message
+                    }
+                });
             }
         }
 

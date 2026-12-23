@@ -5,6 +5,7 @@ import { ProjectInfo } from "@/types/project"
 import {
   Controller,
   ControllerBinding,
+  DeviceConfiguration,
   DeviceReference,
 } from "@/types/controller"
 import { FirmwareJobStep, vJoyDefinition } from "@/types/controller"
@@ -28,6 +29,7 @@ export type AppMessageKey =
   | "HubHopState"
   | "ConnectedControllers"
   | "FirmwareJobFinished"
+  | "DeviceConfigurationOpened"
   | "AuthenticationStatus"
   | "ControllerBindingsUpdate"
   | "ScanForInputResult"
@@ -59,6 +61,7 @@ export type AppMessagePayload =
   | RecentProjects
   | ConnectedControllers
   | FirmwareJobFinished
+  | DeviceConfigurationOpened
   | AuthenticationStatus
   | ControllerBindingsUpdate
   | ScanForInputResult
@@ -160,6 +163,7 @@ export interface Notification {
     | "ConfigListUndoFailed"
     | "DeviceConfigurationSaved"
     | "DeviceConfigurationSaveFailed"
+    | "DeviceConfigurationOpenFailed"
   Guid?: string
   Context: Record<string, string> | null
 }
@@ -189,6 +193,14 @@ export interface FirmwareJobFinished {
   ControllerSerial: string
   /** The last step of the job, "UploadDeviceConfiguration" after uploading a device configuration */
   Step: FirmwareJobStep
+}
+
+// DeviceConfigurationOpened
+// is sent when the user opened a file with a device configuration, as the answer to openDeviceConfiguration
+export interface DeviceConfigurationOpened {
+  /** The serial of the controller the file was opened for */
+  Serial: string
+  DeviceConfiguration: DeviceConfiguration
 }
 
 export interface AuthenticationStatus {

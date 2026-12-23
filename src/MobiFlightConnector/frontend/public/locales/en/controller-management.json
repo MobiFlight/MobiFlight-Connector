@@ -148,7 +148,22 @@
         "Title": "No devices yet",
         "Hint": "Add your first device to get started."
       },
+      "OpenFile": "Open file",
       "SaveToFile": "Save to file",
+      "Notifications": {
+        "Saved": {
+          "Title": "Device configuration saved",
+          "Description": "We saved the device configuration to {{fileName}}."
+        },
+        "SaveFailed": {
+          "Title": "Saving failed",
+          "Description": "We couldn’t save the device configuration to {{fileName}}: {{errorMessage}}"
+        },
+        "OpenFailed": {
+          "Title": "Opening failed",
+          "Description": "We couldn’t open {{fileName}}: {{errorMessage}}"
+        }
+      },
       "AddDevice": "Add device",
       "Add": {
         "Description": "Select a device type to add it.",

@@ -125,6 +125,13 @@ export const uploadDeviceConfiguration = (
     payload: { action: "uploadDeviceConfiguration", serial, devices },
   } as CommandControllerAction)
 
+/** Asks the user for a file; the backend answers with a DeviceConfigurationOpened message */
+export const openDeviceConfiguration = (serial: string) =>
+  messageExchange.publish({
+    key: "CommandControllerAction",
+    payload: { action: "openDeviceConfiguration", serial },
+  } as CommandControllerAction)
+
 /** Asks the user for a file and saves the given devices to it, also the ones that aren't uploaded yet */
 export const saveDeviceConfiguration = (
   serial: string,
