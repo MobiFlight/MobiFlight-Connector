@@ -228,6 +228,9 @@
           "2": "Treiber"
         },
         "Backlash": "Spiel",
+        "Speed": "Geschwindigkeit",
+        "Acceleration": "Beschleunigung",
+        "StepsPerRevolution": "Schritte pro Umdrehung",
         "Deactivate": "Stepper ausschalten, wenn er seine Position erreicht",
         "Address": "Adresse",
         "Columns": "Spalten",

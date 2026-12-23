@@ -2,6 +2,7 @@ import NumberField from "@/components/controllers/NumberField"
 import PinField, { PinOptions } from "@/components/controllers/PinField"
 import SelectField from "@/components/controllers/SelectField"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { STEPPER_NO_AUTO_ZERO_PIN } from "@/lib/controller"
@@ -22,12 +23,48 @@ const CUSTOM_PROFILE = 255
 
 /** The presets of the classic controller settings (MFStepperPanel.Profiles), in the same order */
 const PROFILES = [
-  { id: 1, Mode: 1, Backlash: 6 },
-  { id: 0, Mode: 0, Backlash: 3 },
-  { id: 2, Mode: 1, Backlash: 0 },
-  { id: 3, Mode: DRIVER_MODE, Backlash: 0 },
-  { id: CUSTOM_PROFILE },
+  {
+    id: 1,
+    Mode: 1,
+    Backlash: 6,
+    Speed: 1400,
+    Acceleration: 2800,
+    StepsPerRevolution: 4096,
+  },
+  {
+    id: 0,
+    Mode: 0,
+    Backlash: 3,
+    Speed: 467,
+    Acceleration: 800,
+    StepsPerRevolution: 2040,
+  },
+  {
+    id: 2,
+    Mode: 1,
+    Backlash: 0,
+    Speed: 1800,
+    Acceleration: 3600,
+    StepsPerRevolution: 1100,
+  },
+  {
+    id: 3,
+    Mode: DRIVER_MODE,
+    Backlash: 0,
+    Speed: 400,
+    Acceleration: 800,
+    StepsPerRevolution: 1000,
+  },
+  {
+    id: CUSTOM_PROFILE,
+    Speed: 400,
+    Acceleration: 800,
+    StepsPerRevolution: 1000,
+  },
 ]
+
+/** The board doesn't store these values. They are the defaults of an output config. */
+const OUTPUT_DEFAULTS = ["Speed", "Acceleration", "StepsPerRevolution"] as const
 
 /** The firmware stores the backlash as a signed byte */
 const MAX_BACKLASH = 127
@@ -47,6 +84,7 @@ const StepperPanel = ({
   const { pins, freePins, disabled } = pinOptions
   const isDriver = device.Mode === DRIVER_MODE
   const isCustom = device.Profile === CUSTOM_PROFILE
+  const selectedProfile = PROFILES.find(({ id }) => id === device.Profile)
 
   // Without a driver, a stepper needs two more pins
   const canUseMode = (mode: number) =>
@@ -195,6 +233,20 @@ const StepperPanel = ({
         onChange={(Backlash) => onChange({ ...device, Backlash })}
         disabled={disabled || !isCustom}
       />
+      {selectedProfile &&
+        OUTPUT_DEFAULTS.map((field) => (
+          <div key={field} className="flex flex-col gap-2">
+            <Label htmlFor={`device-stepper-${field}`}>
+              {t(`ControllerManagement.DeviceConfiguration.Form.${field}`)}
+            </Label>
+            <Input
+              id={`device-stepper-${field}`}
+              className="w-72"
+              value={selectedProfile[field]}
+              disabled
+            />
+          </div>
+        ))}
       <div className="flex flex-row items-center gap-2">
         <Switch
           id="device-stepper-deactivate"

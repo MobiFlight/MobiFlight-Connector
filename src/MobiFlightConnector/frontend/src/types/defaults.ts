@@ -277,6 +277,7 @@ export const FirmwareDeviceDefaults = {
     Brightness: 15,
     NumModules: "1",
   }),
+  /** Starts with the recommended preset: 28BYJ, half-step mode */
   createStepper: (
     name: string,
     [pin1, pin2, pin3, pin4]: string[],
@@ -288,10 +289,10 @@ export const FirmwareDeviceDefaults = {
     Pin3: pin3,
     Pin4: pin4,
     BtnPin: "0",
-    Mode: 0,
-    Backlash: 0,
+    Mode: 1,
+    Backlash: 6,
     Deactivate: false,
-    Profile: 0,
+    Profile: 1,
   }),
   createLcdDisplay: (name: string): FirmwareDevice => ({
     Type: "LcdDisplay",

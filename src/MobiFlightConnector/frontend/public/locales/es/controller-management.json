@@ -228,6 +228,9 @@
           "2": "Controlador"
         },
         "Backlash": "Holgura",
+        "Speed": "Velocidad",
+        "Acceleration": "Aceleración",
+        "StepsPerRevolution": "Pasos por revolución",
         "Deactivate": "Apagar el stepper cuando alcance su posición",
         "Address": "Dirección",
         "Columns": "Columnas",

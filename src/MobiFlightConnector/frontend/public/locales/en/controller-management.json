@@ -228,6 +228,9 @@
           "2": "Driver"
         },
         "Backlash": "Backlash",
+        "Speed": "Speed",
+        "Acceleration": "Acceleration",
+        "StepsPerRevolution": "Steps per revolution",
         "Deactivate": "Turn off the stepper when it reaches its position",
         "Address": "Address",
         "Columns": "Columns",
