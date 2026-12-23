@@ -153,6 +153,77 @@ test.describe("Controller Management", () => {
     })
   })
 
+  test("Controller Management - Back arrow leads to the page it was opened from", async ({
+    controllerManagementPage,
+    configListPage,
+    page,
+  }) => {
+    const openControllerManagement = async () => {
+      await page
+        .getByRole("menubar")
+        .getByRole("menuitem", { name: "Extras" })
+        .click()
+      await page
+        .getByRole("menuitem", { name: "Controller Management", exact: true })
+        .click()
+      await expect(page).toHaveURL(/\/controllers$/)
+    }
+    const backButton = page.getByRole("button", { name: "Go back" })
+
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+    await controllerManagementPage.initWithDeviceConfigurations()
+
+    await test.step("Return to the config list after looking at controllers and a device configuration", async () => {
+      await openControllerManagement()
+      await page.getByRole("link", { name: "Radio Panel" }).click()
+      await expect(page).toHaveURL(/\/controllers\/SN-RADIO$/)
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await page
+        .getByRole("link", { name: "Edit device configuration" })
+        .click()
+      await expect(page).toHaveURL(/\/controllers\/SN-OVERHEAD\/config\/0$/)
+      await backButton.click()
+      await expect(page).toHaveURL(/\/controllers\/SN-OVERHEAD$/)
+      await backButton.click()
+      await expect(page).toHaveURL(/\/config$/)
+    })
+
+    await test.step("Return to the dashboard when it was opened without a page before", async () => {
+      await controllerManagementPage.gotoPage()
+      await backButton.click()
+      await expect(page).toHaveURL(/\/home$/)
+    })
+  })
+
+  test("Controller Management - Go back to the previous controller", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDeviceConfigurations()
+    const radioPanel = page.getByRole("heading", { name: "Radio Panel" })
+    const overheadPanel = page.getByRole("heading", { name: "Overhead Panel" })
+
+    await test.step("Go back to the previous controller and forward again", async () => {
+      await page.getByRole("link", { name: "Radio Panel" }).click()
+      await expect(radioPanel).toBeVisible()
+      await page.getByRole("link", { name: "Overhead Panel" }).click()
+      await expect(overheadPanel).toBeVisible()
+      await page.goBack()
+      await expect(radioPanel).toBeVisible()
+      await page.goForward()
+      await expect(overheadPanel).toBeVisible()
+    })
+
+    await test.step("Go back to the controller whose details were closed", async () => {
+      await page.getByRole("button", { name: "Close" }).click()
+      await expect(page).toHaveURL(/\/controllers$/)
+      await page.goBack()
+      await expect(overheadPanel).toBeVisible()
+    })
+  })
+
   test("Controller Management - Classic settings button opens the legacy dialog", async ({
     controllerManagementPage,
     page,

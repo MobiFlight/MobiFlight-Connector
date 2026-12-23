@@ -41,7 +41,14 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useOutlet, useParams } from "react-router"
 
-const ControllerManagementDialog = () => {
+type ControllerManagementDialogProps = {
+  /** The path of the page the controller management was opened from */
+  previousPage: string
+}
+
+const ControllerManagementDialog = ({
+  previousPage,
+}: ControllerManagementDialogProps) => {
   const { t } = useTranslation("controller-management")
   const { trigger } = useErrorFallbackTest()
   trigger("controller-management")
@@ -91,7 +98,7 @@ const ControllerManagementDialog = () => {
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={() => navigate(-1)}
+                  onClick={() => navigate(previousPage)}
                 >
                   <IconChevronLeft />
                   <span className="sr-only">{t("Dialog.General.GoBack")}</span>
@@ -173,11 +180,9 @@ const ControllerManagementDialog = () => {
                           )}
                         />
                         <div className="flex min-w-0 grow flex-col gap-1">
-                          {/* The link covers the whole row and the quick actions sit above it.
-                          The details replace the history entry: they are a selection on this page */}
+                          {/* The link covers the whole row and the quick actions sit above it */}
                           <Link
                             to={`/controllers/${encodeURIComponent(controller.Serial)}`}
-                            replace
                             className="truncate font-semibold after:absolute after:inset-0"
                           >
                             {controller.Name}
@@ -228,7 +233,10 @@ const ControllerManagementDialog = () => {
                                     className="relative"
                                     asChild
                                   >
-                                    <Link to={installRoute} replace>
+                                    <Link
+                                      to={installRoute}
+                                      replace={isSelected}
+                                    >
                                       {t(
                                         "ControllerManagement.FirmwareJob.TryAgain",
                                       )}
@@ -282,7 +290,10 @@ const ControllerManagementDialog = () => {
                                       className="relative"
                                       asChild
                                     >
-                                      <Link to={installRoute} replace>
+                                      <Link
+                                        to={installRoute}
+                                        replace={isSelected}
+                                      >
                                         <FirmwareActionIcon action="Install" />
                                         {firmwareActionLabel}
                                       </Link>

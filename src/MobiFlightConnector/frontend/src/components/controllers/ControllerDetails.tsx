@@ -142,7 +142,7 @@ const ControllerDetails = () => {
   const [isRemoveFirmwareDialogOpen, setIsRemoveFirmwareDialogOpen] =
     useState(false)
 
-  const closeDetails = () => navigate("/controllers", { replace: true })
+  const closeDetails = () => navigate("/controllers")
 
   // only a controller that is not connected can be removed,
   // a connected one would show up again right away
@@ -153,7 +153,8 @@ const ControllerDetails = () => {
       payload: { Serial: controller.Serial },
     } as CommandRemoveController)
     setIsRemoveDialogOpen(false)
-    closeDetails()
+    // going back must not open the removed controller
+    navigate("/controllers", { replace: true })
   }
 
   const removeControllerFirmware = () => {
