@@ -164,6 +164,13 @@
           "Description": "No pudimos abrir {{fileName}}: {{errorMessage}}"
         }
       },
+      "BoardTypeWarning": {
+        "Title": "¿Abrir este archivo?",
+        "OtherType": "Este archivo se creó para un {{fileBoardType}}, pero tu controlador es un {{boardType}}. Es posible que la configuración de dispositivos no funcione.",
+        "NoType": "Este archivo es de una versión anterior de MobiFlight y no indica para qué controlador se creó. Es posible que la configuración de dispositivos no funcione.",
+        "Keep": "Conservar los dispositivos actuales",
+        "OpenAnyway": "Abrir de todos modos"
+      },
       "AddDevice": "Añadir dispositivo",
       "Add": {
         "Description": "Selecciona un tipo de dispositivo para añadirlo.",

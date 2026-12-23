@@ -1287,6 +1287,61 @@ test.describe("Device Configuration files", () => {
     })
   })
 
+  test("Device configuration asks before it opens a file for another board type", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDeviceConfigurations()
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+    await page.getByRole("link", { name: "Edit device configuration" }).click()
+    const applyButton = page.getByRole("button", { name: "Apply changes" })
+    const dialog = page.getByRole("dialog")
+    const rows = page
+      .getByRole("list", { name: "Devices" })
+      .getByRole("listitem")
+    const openFileWithType = (boardType: string) =>
+      mobiFlightPage.publishMessage({
+        key: "DeviceConfigurationOpened",
+        payload: {
+          Serial: "SN-OVERHEAD",
+          DeviceConfiguration: {
+            ModuleType: boardType,
+            ModuleName: "Backup",
+            Items: [{ Type: "Output", Name: "Beacon", Pin: "2" }],
+          },
+        },
+      })
+    await expect(rows).toHaveCount(6)
+
+    await test.step("Keep the current devices", async () => {
+      await openFileWithType("MobiFlight Uno")
+      await expect(dialog).toContainText(
+        "This file was made for a MobiFlight Uno, but your controller is a MobiFlight Mega.",
+      )
+      await dialog.getByRole("button", { name: "Keep current devices" }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(rows).toHaveCount(6)
+      await expect(applyButton).toHaveCount(0)
+    })
+
+    await test.step("Open the file anyway", async () => {
+      await openFileWithType("MobiFlight Uno")
+      await dialog.getByRole("button", { name: "Open anyway" }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(rows).toHaveText([/^Beacon.*2$/])
+      await expect(applyButton).toBeVisible()
+    })
+
+    await test.step("Ask for an old file without a board type too", async () => {
+      await openFileWithType("")
+      await expect(dialog).toContainText(
+        "This file is from an older MobiFlight version",
+      )
+    })
+  })
+
   test("Device configuration saves the devices to a file", async ({
     controllerManagementPage,
     page,

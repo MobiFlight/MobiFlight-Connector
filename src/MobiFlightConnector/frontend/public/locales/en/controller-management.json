@@ -164,6 +164,13 @@
           "Description": "We couldn’t open {{fileName}}: {{errorMessage}}"
         }
       },
+      "BoardTypeWarning": {
+        "Title": "Open this file?",
+        "OtherType": "This file was made for a {{fileBoardType}}, but your controller is a {{boardType}}. The device configuration might not work.",
+        "NoType": "This file is from an older MobiFlight version and doesn’t say which controller it was made for. The device configuration might not work.",
+        "Keep": "Keep current devices",
+        "OpenAnyway": "Open anyway"
+      },
       "AddDevice": "Add device",
       "Add": {
         "Description": "Select a device type to add it.",

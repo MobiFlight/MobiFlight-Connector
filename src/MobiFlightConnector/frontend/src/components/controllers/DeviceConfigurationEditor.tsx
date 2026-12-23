@@ -1,5 +1,6 @@
 import ConfirmationDialog from "@/components/ConfirmationDialog"
 import AddDeviceDrawer from "@/components/controllers/AddDeviceDrawer"
+import BoardTypeDialog from "@/components/controllers/BoardTypeDialog"
 import DeviceConfigurationStatus from "@/components/controllers/DeviceConfigurationStatus"
 import DeviceForm from "@/components/controllers/DeviceForm"
 import DeviceList from "@/components/controllers/DeviceList"
@@ -30,7 +31,7 @@ import { useAppMessage } from "@/lib/hooks/appMessage"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import { useInputEvents } from "@/lib/hooks/useInputEvents"
 import { useControllerStore } from "@/stores/controllerStore"
-import { FirmwareDevice } from "@/types/controller"
+import { DeviceConfiguration, FirmwareDevice } from "@/types/controller"
 import {
   DeviceConfigurationOpened,
   FirmwareJobFinished,
@@ -185,14 +186,27 @@ const DeviceConfigurationEditor = () => {
     else openFile()
   }
 
-  useAppMessage("DeviceConfigurationOpened", (message) => {
-    const { Serial, DeviceConfiguration } =
-      message.payload as DeviceConfigurationOpened
-    if (Serial !== serial) return
-    setDraft(DeviceConfiguration.Items)
+  const showOpenedFile = (file: DeviceConfiguration) => {
+    setDraft(file.Items)
     setShowNameProblems(false)
     setFilterText("")
     showDevice(0)
+  }
+
+  // The file that is made for another board type, until the user decides whether to open it
+  const [otherBoardFile, setOtherBoardFile] = useState<DeviceConfiguration>()
+  const [isBoardTypeDialogOpen, setIsBoardTypeDialogOpen] = useState(false)
+
+  useAppMessage("DeviceConfigurationOpened", (message) => {
+    const { Serial, DeviceConfiguration: file } =
+      message.payload as DeviceConfigurationOpened
+    if (Serial !== serial) return
+    if (file.ModuleType === deviceConfiguration?.ModuleType) {
+      showOpenedFile(file)
+      return
+    }
+    setOtherBoardFile(file)
+    setIsBoardTypeDialogOpen(true)
   })
 
   const applyChanges = () => {
@@ -369,6 +383,13 @@ const DeviceConfigurationEditor = () => {
               else leaveEditor()
             }}
             keepEditing={() => setActionToConfirm(undefined)}
+          />
+          <BoardTypeDialog
+            open={isBoardTypeDialogOpen}
+            onOpenChange={setIsBoardTypeDialogOpen}
+            fileBoardType={otherBoardFile?.ModuleType}
+            boardType={deviceConfiguration?.ModuleType}
+            onConfirm={() => otherBoardFile && showOpenedFile(otherBoardFile)}
           />
           <ErrorBoundary FallbackComponent={ErrorFallback}>
             <AddDeviceDrawer

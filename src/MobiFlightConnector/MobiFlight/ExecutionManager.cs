@@ -366,7 +366,7 @@ namespace MobiFlight
                     Devices = controller.GetControllerDevices()
                                         .ToList(),
                     Firmware = CreateFirmware(controller.ToMobiFlightModuleInfo()),
-                    DeviceConfiguration = CreateDeviceConfiguration(controller.Config),
+                    DeviceConfiguration = CreateDeviceConfiguration(controller.Config, controller.Type),
                     Pins = controller.Board?.Pins,
                     ModuleLimits = controller.Board?.ModuleLimits,
                     CustomDeviceDefinitions = GetSupportedCustomDevices(controller.Board, CustomDevices.CustomDeviceDefinitions.GetAll()),
@@ -749,13 +749,14 @@ namespace MobiFlight
         /// The device configuration of a MobiFlight board for the controller list. The multiplexer driver isn't a
         /// device of its own, the multiplexer devices carry its pins, so it is left out.
         /// </summary>
-        internal static Firmware.Config CreateDeviceConfiguration(Firmware.Config config)
+        /// <param name="moduleType">The type of the board, because the board doesn't store it in its configuration. A file has its own.</param>
+        internal static Firmware.Config CreateDeviceConfiguration(Firmware.Config config, string moduleType = null)
         {
             if (config == null) return null;
 
             var deviceConfiguration = new Firmware.Config
             {
-                ModuleType = config.ModuleType,
+                ModuleType = moduleType ?? config.ModuleType,
                 ModuleName = config.ModuleName,
                 PowerSavingTime = config.PowerSavingTime
             };

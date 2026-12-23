@@ -3660,6 +3660,22 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        [DataRow("", "MobiFlight Mega", "MobiFlight Mega", DisplayName = "read from the board")]
+        [DataRow("MobiFlight Uno", null, "MobiFlight Uno", DisplayName = "read from a file")]
+        [DataRow("", null, "", DisplayName = "read from an old file")]
+        public void CreateDeviceConfiguration_ShouldHaveTheBoardType_WhenItIsKnown(string configType, string moduleType, string expected)
+        {
+            // Arrange
+            var config = new global::MobiFlight.Firmware.Config { ModuleType = configType };
+
+            // Act
+            var deviceConfiguration = ExecutionManager.CreateDeviceConfiguration(config, moduleType);
+
+            // Assert
+            Assert.AreEqual(expected, deviceConfiguration.ModuleType);
+        }
+
+        [TestMethod]
         public void OpenDeviceConfiguration_ShouldPublishTheDevicesOfTheFile_WhenTheFileCanBeRead()
         {
             // Arrange
