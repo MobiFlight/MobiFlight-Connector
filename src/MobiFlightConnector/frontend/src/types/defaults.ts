@@ -200,6 +200,8 @@ export const FirmwareDeviceDefaults = {
         return FirmwareDeviceDefaults.createInputShiftRegister(name, pins)
       case "LedModule":
         return FirmwareDeviceDefaults.createLedModule(name, pins)
+      case "Stepper":
+        return FirmwareDeviceDefaults.createStepper(name, pins)
       default:
         throw new Error(`Unsupported firmware device type: ${type}`)
     }
@@ -269,5 +271,21 @@ export const FirmwareDeviceDefaults = {
     ClkPin: clkPin,
     Brightness: 15,
     NumModules: "1",
+  }),
+  createStepper: (
+    name: string,
+    [pin1, pin2, pin3, pin4]: string[],
+  ): FirmwareDevice => ({
+    Type: "Stepper",
+    Name: name,
+    Pin1: pin1,
+    Pin2: pin2,
+    Pin3: pin3,
+    Pin4: pin4,
+    BtnPin: "0",
+    Mode: 0,
+    Backlash: 0,
+    Deactivate: false,
+    Profile: 0,
   }),
 }

@@ -145,7 +145,7 @@ export const getShiftRegisterPins = (pinCount: number) =>
 // The LED module model whose chip select pin is used; TM1637 modules have none
 export const LED_MODULE_MODEL_MAX72XX = "0"
 // The auto zero pin of a stepper without auto zero
-const STEPPER_NO_AUTO_ZERO_PIN = "0"
+export const STEPPER_NO_AUTO_ZERO_PIN = "0"
 
 /**
  * The pins a device of the device configuration uses, in the order of its fields. Same rules as the classic

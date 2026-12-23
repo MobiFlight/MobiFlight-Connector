@@ -206,7 +206,26 @@
           "254": "TM1637, 6 Stellen"
         },
         "ModuleCount": "Anzahl der Module",
-        "Brightness": "Helligkeit"
+        "Brightness": "Helligkeit",
+        "PinNumber": "Pin {{number}}",
+        "PinAutoZero": "Auto-Zero-Pin",
+        "AutoZeroNone": "Keiner",
+        "Preset": "Voreinstellung",
+        "Presets": {
+          "0": "28BYJ, Vollschritt (klassisch)",
+          "1": "28BYJ, Halbschritt (empfohlen)",
+          "2": "x.27, Halbschritt",
+          "3": "Generisch, EasyDriver",
+          "255": "Eigener Stepper"
+        },
+        "StepperMode": "Modus",
+        "StepperModes": {
+          "0": "Vollschritt",
+          "1": "Halbschritt",
+          "2": "Treiber"
+        },
+        "Backlash": "Spiel",
+        "Deactivate": "Stepper ausschalten, wenn er seine Position erreicht"
       },
       "ReadOnly": {
         "FirmwareOutdated": "Aktualisiere die Firmware, um Änderungen vorzunehmen.",

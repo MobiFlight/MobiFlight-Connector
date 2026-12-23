@@ -206,7 +206,26 @@
           "254": "TM1637, 6 dígitos"
         },
         "ModuleCount": "Número de módulos",
-        "Brightness": "Brillo"
+        "Brightness": "Brillo",
+        "PinNumber": "Pin {{number}}",
+        "PinAutoZero": "Pin de puesta a cero",
+        "AutoZeroNone": "Ninguno",
+        "Preset": "Ajuste predefinido",
+        "Presets": {
+          "0": "28BYJ, paso completo (clásico)",
+          "1": "28BYJ, medio paso (recomendado)",
+          "2": "x.27, medio paso",
+          "3": "Genérico, EasyDriver",
+          "255": "Stepper personalizado"
+        },
+        "StepperMode": "Modo",
+        "StepperModes": {
+          "0": "Paso completo",
+          "1": "Medio paso",
+          "2": "Controlador"
+        },
+        "Backlash": "Holgura",
+        "Deactivate": "Apagar el stepper cuando alcance su posición"
       },
       "ReadOnly": {
         "FirmwareOutdated": "Actualiza el firmware para hacer cambios.",

@@ -24,6 +24,7 @@ const AVAILABLE_DEVICES = {
     pinCount: 3,
   },
   LedModule: { name: "LedModule", limit: "MaxLedSegments", pinCount: 3 },
+  Stepper: { name: "Stepper", limit: "MaxSteppers", pinCount: 4 },
 } as const satisfies Partial<
   Record<
     FirmwareDevice["Type"],

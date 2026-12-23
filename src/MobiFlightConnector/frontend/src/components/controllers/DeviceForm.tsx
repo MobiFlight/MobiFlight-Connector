@@ -2,6 +2,7 @@ import AnalogInputPanel from "@/components/controllers/devices/AnalogInputPanel"
 import EncoderPanel from "@/components/controllers/devices/EncoderPanel"
 import LedModulePanel from "@/components/controllers/devices/LedModulePanel"
 import ShiftRegisterPanel from "@/components/controllers/devices/ShiftRegisterPanel"
+import StepperPanel from "@/components/controllers/devices/StepperPanel"
 import PinField from "@/components/controllers/PinField"
 import DeviceIcon from "@/components/icons/DeviceIcon"
 import { Button } from "@/components/ui/button"
@@ -164,6 +165,13 @@ const DeviceForm = ({
             )}
             {device.Type === "LedModule" && (
               <LedModulePanel
+                device={device}
+                onChange={onChange}
+                {...pinOptions}
+              />
+            )}
+            {device.Type === "Stepper" && (
+              <StepperPanel
                 device={device}
                 onChange={onChange}
                 {...pinOptions}

@@ -227,4 +227,116 @@ test.describe("Device Forms", () => {
       await expect(page.getByRole("option", { name: "MAX7219" })).toBeDisabled()
     })
   })
+
+  test("Device form edits a stepper", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { name, openAddDevice, applyChanges } = await openDeviceConfiguration(
+      controllerManagementPage,
+      "Overhead Panel",
+    )
+    const pins = [1, 2, 3, 4].map((number) =>
+      page.getByLabel(`Pin ${number}`, { exact: true }),
+    )
+    const [pin1, pin2, pin3, pin4] = pins
+    const autoZeroPin = page.getByLabel("Auto zero pin")
+    const preset = page.getByLabel("Preset")
+    const mode = page.getByLabel("Mode", { exact: true })
+    const backlash = page.getByLabel("Backlash")
+    const swapButton = page.getByRole("button", { name: "Swap direction" })
+
+    await test.step("Add a stepper with the first free pins", async () => {
+      // the board has only 3 free pins
+      await page.getByRole("button", { name: "Remove" }).click()
+      await expect(name).toHaveValue("Heading knob")
+      const drawer = await openAddDevice()
+      await drawer.getByRole("button", { name: /^Stepper/ }).click()
+      await expect(name).toHaveValue("Stepper")
+      await expect(pin1).toHaveText("22")
+      await expect(pin2).toHaveText("23")
+      await expect(pin3).toHaveText("A0")
+      await expect(pin4).toHaveText("A1")
+      await expect(autoZeroPin).toHaveText("None")
+      await expect(preset).toHaveText("28BYJ, full-step mode (classic)")
+    })
+
+    await test.step("Swap the direction", async () => {
+      await swapButton.click()
+      await expect(pin1).toHaveText("23")
+      await expect(pin2).toHaveText("22")
+      await expect(pin3).toHaveText("A1")
+      await expect(pin4).toHaveText("A0")
+    })
+
+    await test.step("Take over the mode and backlash of a preset", async () => {
+      await preset.click()
+      await page.getByRole("option", { name: "28BYJ, half-step" }).click()
+      await expect(mode).toHaveText("Half-step mode")
+      await expect(mode).toBeDisabled()
+      await expect(backlash).toHaveValue("6")
+      await expect(backlash).toBeDisabled()
+    })
+
+    await test.step("Change the mode and backlash of a custom stepper", async () => {
+      await preset.click()
+      await page.getByRole("option", { name: "Custom stepper" }).click()
+      await expect(backlash).toHaveValue("6")
+      await backlash.fill("300")
+      await expect(backlash).toHaveValue("127")
+      await backlash.fill("12")
+      await page.getByRole("switch", { name: /^Turn off the stepper/ }).click()
+      expect((await applyChanges()).slice(5)).toEqual([
+        {
+          Type: "Stepper",
+          Name: "Stepper",
+          Pin1: "23",
+          Pin2: "22",
+          Pin3: "55",
+          Pin4: "54",
+          BtnPin: "0",
+          Mode: 1,
+          Backlash: 12,
+          Deactivate: true,
+          Profile: 255,
+        },
+      ])
+    })
+
+    await test.step("Use only two pins for a driver", async () => {
+      await mode.click()
+      await page.getByRole("option", { name: "Driver" }).click()
+      await expect(pin3).toHaveCount(0)
+      await expect(pin4).toHaveCount(0)
+      // step and direction pins can't be swapped
+      await expect(swapButton).toHaveCount(0)
+      await pin1.click()
+      await page.getByRole("option", { name: "A0" }).click()
+      await expect(pin1).toHaveText("A0")
+      expect((await applyChanges()).slice(5)).toMatchObject([
+        { Pin1: "54", Pin2: "22", Pin3: "54", Pin4: "22", Mode: 2 },
+      ])
+    })
+
+    await test.step("Grey out the other modes when their pins are not free", async () => {
+      await autoZeroPin.click()
+      await page.getByRole("option", { name: "A1" }).click()
+      await expect(autoZeroPin).toHaveText("A1")
+      await mode.click()
+      await expect(
+        page.getByRole("option", { name: "Half-step mode" }),
+      ).toBeDisabled()
+      await page.keyboard.press("Escape")
+    })
+
+    await test.step("Turn auto zero off again and use the free pins", async () => {
+      await autoZeroPin.click()
+      await page.getByRole("option", { name: "None" }).click()
+      await expect(autoZeroPin).toHaveText("None")
+      await mode.click()
+      await page.getByRole("option", { name: "Half-step mode" }).click()
+      await expect(pin3).toHaveText("23")
+      await expect(pin4).toHaveText("A1")
+    })
+  })
 })

@@ -206,7 +206,26 @@
           "254": "TM1637, 6 digits"
         },
         "ModuleCount": "Number of modules",
-        "Brightness": "Brightness"
+        "Brightness": "Brightness",
+        "PinNumber": "Pin {{number}}",
+        "PinAutoZero": "Auto zero pin",
+        "AutoZeroNone": "None",
+        "Preset": "Preset",
+        "Presets": {
+          "0": "28BYJ, full-step mode (classic)",
+          "1": "28BYJ, half-step mode (recommended)",
+          "2": "x.27, half-step mode",
+          "3": "Generic, EasyDriver",
+          "255": "Custom stepper"
+        },
+        "StepperMode": "Mode",
+        "StepperModes": {
+          "0": "Full-step mode",
+          "1": "Half-step mode",
+          "2": "Driver"
+        },
+        "Backlash": "Backlash",
+        "Deactivate": "Turn off the stepper when it reaches its position"
       },
       "ReadOnly": {
         "FirmwareOutdated": "Update the firmware to make changes.",
