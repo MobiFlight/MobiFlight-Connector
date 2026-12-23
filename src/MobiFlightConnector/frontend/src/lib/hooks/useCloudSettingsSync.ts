@@ -5,12 +5,16 @@ import Settings from "@/types/settings"
 import {
   CloudSettingsPayload,
   fetchCloudSettings,
+  toCloudContent,
   uploadCloudSettings,
 } from "@/lib/cloudSettings"
 import messageExchange from "@/lib/messageExchange"
 import { showSyncNotification } from "@/components/settings/SyncNotification"
 import { cloudSyncStorage } from "@/lib/cloudSyncStorage"
 import { isEqual } from "lodash-es"
+
+let isSyncCheckRunning = false
+let conflictCloudHash: string | undefined
 
 type UseCloudSettingsSyncOptions = {
   /** Run the sync check automatically after login. Set to false to only check via triggerSyncCheck. */
@@ -34,7 +38,6 @@ export const useCloudSettingsSync = ({
 
   const hasCheckedRef = useRef(false)
   const prevUserIdRef = useRef<string | undefined>(undefined)
-  const cloudHashRef = useRef<string | undefined>(undefined)
 
   const userId =
     auth.user?.profile?.sub ||
@@ -50,15 +53,14 @@ export const useCloudSettingsSync = ({
     if (!auth.isLoading && !auth.isAuthenticated) {
       hasCheckedRef.current = false
       prevUserIdRef.current = undefined
-      cloudHashRef.current = undefined
+      conflictCloudHash = undefined
       setIsConflictOpen(false)
       setCloudSettings(null)
-      cloudSyncStorage.clearSyncState()
     } else if (isLoggedIn && userId) {
       const storedUserId = cloudSyncStorage.getLastSyncedUserId()
       if (storedUserId && storedUserId !== userId) {
         hasCheckedRef.current = false
-        cloudHashRef.current = undefined
+        conflictCloudHash = undefined
         cloudSyncStorage.clearSyncDataForNewUser(userId)
       } else {
         cloudSyncStorage.setLastSyncedUserId(userId)
@@ -95,8 +97,8 @@ export const useCloudSettingsSync = ({
 
   const handleConflict = useCallback(
     (cloudContent: Partial<Settings>, cloudContentHash?: string) => {
-      cloudHashRef.current = cloudContentHash
-      setCloudSettings(cloudContent)
+      conflictCloudHash = cloudContentHash
+      setCloudSettings(toCloudContent(cloudContent))
       setIsConflictOpen(true)
     },
     [setCloudSettings, setIsConflictOpen],
@@ -135,7 +137,11 @@ export const useCloudSettingsSync = ({
 
   const handleAutoDownload = useCallback(
     (current: Settings, cloudData: CloudSettingsPayload) => {
-      const newSettings: Settings = { ...current, ...cloudData.content }
+      const newSettings: Settings = {
+        ...current,
+        ...toCloudContent(cloudData.content),
+        CloudSettingsLastSyncedHash: cloudData.contentHash,
+      }
       setSettings(newSettings)
       messageExchange.publish({
         key: "CommandUpdateSettings",
@@ -143,7 +149,6 @@ export const useCloudSettingsSync = ({
           Settings: newSettings,
         },
       })
-      cloudSyncStorage.setLastSyncedHash(cloudData.contentHash)
       cloudSyncStorage.setLastSyncedSettings(newSettings)
       showSyncNotification("restored")
     },
@@ -153,8 +158,9 @@ export const useCloudSettingsSync = ({
   const triggerSyncCheck = useCallback(
     async (targetSettings?: Partial<Settings>) => {
       const current = (targetSettings || settings) as Settings | null
-      if (!current || !isLoggedIn) return
+      if (!current || !isLoggedIn || isSyncCheckRunning) return
 
+      isSyncCheckRunning = true
       try {
         const cloudData = await fetchCloudSettings(auth)
 
@@ -171,8 +177,8 @@ export const useCloudSettingsSync = ({
         }
 
         const localSettingsAndCloudAreSame = isEqual(
-          current,
-          cloudData.content,
+          toCloudContent(current),
+          toCloudContent(cloudData.content),
         )
         if (localSettingsAndCloudAreSame) {
           if (cloudData.contentHash) {
@@ -183,9 +189,18 @@ export const useCloudSettingsSync = ({
         }
 
         const lastSyncedHash = cloudSyncStorage.getLastSyncedHash()
+        // Without sync history, only a fresh install is restored silently.
+        // Otherwise the conflict dialog below lets the user decide.
+        const isFreshInstall = !current.RecentFiles?.length
+        if (!lastSyncedHash && isFreshInstall) {
+          handleAutoDownload(current, cloudData)
+          return
+        }
+
         const lastSyncedSettings = cloudSyncStorage.getLastSyncedSettings()
         const localModified =
-          !lastSyncedSettings || !isEqual(current, lastSyncedSettings)
+          !lastSyncedSettings ||
+          !isEqual(toCloudContent(current), toCloudContent(lastSyncedSettings))
 
         const cloudUnchangedSinceLastSync =
           lastSyncedHash !== null &&
@@ -212,6 +227,8 @@ export const useCloudSettingsSync = ({
         handleConflict(cloudData.content, cloudData.contentHash)
       } catch {
         showSyncNotification("failed_fetch")
+      } finally {
+        isSyncCheckRunning = false
       }
     },
     [
@@ -258,10 +275,12 @@ export const useCloudSettingsSync = ({
 
   const handleUseCloud = useCallback(() => {
     if (!cloudSettings || !settings) return
-    if (cloudHashRef.current) {
-      cloudSyncStorage.setLastSyncedHash(cloudHashRef.current)
+    const newSettings: Settings = {
+      ...settings,
+      ...cloudSettings,
+      CloudSettingsLastSyncedHash:
+        conflictCloudHash ?? settings.CloudSettingsLastSyncedHash,
     }
-    const newSettings: Settings = { ...settings, ...cloudSettings }
     cloudSyncStorage.setLastSyncedSettings(newSettings)
     setSettings(newSettings)
     messageExchange.publish({

@@ -65,40 +65,40 @@ export function SettingsConflictDialog({
 
         {/* Action cards - 3 options */}
         <div className="flex flex-col gap-3">
-          {/* Option 1: Use local settings */}
+          {/* Option 1: Use cloud settings */}
           <Button
             type="button"
             variant="default"
             disabled={isProcessing}
-            onClick={onUploadLocal}
+            onClick={onUseCloud}
             className="h-auto w-full flex-col items-start justify-start p-4 text-left whitespace-normal rounded-xl"
           >
             <div className="text-base font-semibold">
-              {t("Settings.Conflict.UseLocal", "Use local settings")}
+              {t("Settings.Conflict.UseCloud", "Use cloud settings")}
             </div>
             <div className="mt-0.5 text-sm font-normal text-primary-foreground/90">
               {t(
-                "Settings.Conflict.UseLocalDesc",
-                "Save them to the cloud, replacing the cloud version.",
+                "Settings.Conflict.UseCloudDesc",
+                "Replace the local settings with the cloud version.",
               )}
             </div>
           </Button>
 
-          {/* Option 2: Use cloud settings */}
+          {/* Option 2: Use local settings */}
           <Button
             type="button"
             variant="outline"
             disabled={isProcessing}
-            onClick={onUseCloud}
+            onClick={onUploadLocal}
             className="h-auto w-full flex-col items-start justify-start p-4 text-left whitespace-normal rounded-xl"
           >
             <div className="text-base font-semibold text-foreground">
-              {t("Settings.Conflict.UseCloud", "Use cloud settings")}
+              {t("Settings.Conflict.UseLocal", "Use local settings")}
             </div>
             <div className="mt-0.5 text-sm font-normal text-muted-foreground">
               {t(
-                "Settings.Conflict.UseCloudDesc",
-                "Replace the local settings with the cloud version.",
+                "Settings.Conflict.UseLocalDesc",
+                "Save them to the cloud, replacing the cloud version.",
               )}
             </div>
           </Button>
