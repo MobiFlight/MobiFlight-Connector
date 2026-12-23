@@ -727,6 +727,22 @@ export class ControllerManagementPage {
     })
   }
 
+  /**
+   * Publishes what the backend sends once the device configuration of the Overhead Panel is uploaded:
+   * the controllers of initWithDeviceConfigurations without a job, then the job that finished
+   */
+  async finishDeviceConfigurationUpload() {
+    await this.initWithDeviceConfigurations()
+    await this.mobiFlightPage.publishMessage({
+      key: "FirmwareJobFinished",
+      payload: {
+        Serial: "SN-OVERHEAD",
+        ControllerSerial: "SN-OVERHEAD",
+        Step: "UploadDeviceConfiguration",
+      },
+    })
+  }
+
   /** Publishes whether a project runs or is in test mode */
   async updateExecutionState(isRunning: boolean, isTesting: boolean) {
     await this.mobiFlightPage.publishMessage({

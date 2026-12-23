@@ -15,16 +15,21 @@ type DeviceTestPanelProps = {
   device: FirmwareDevice
   /** The last event of an input device; undefined before the first one */
   inputState?: DeviceInputState
-  /** Why the device can't be tested; undefined if it can */
-  unavailableReason?: string
+  /** Whether there are changes that have to be uploaded before the test */
+  hasChanges: boolean
+  disabled: boolean
+  /** Uploads all changes */
+  onApply: () => void
 }
 
-/** Tests the selected device once it is uploaded */
+/** Tests the selected device, and uploads the changes first if there are any */
 const DeviceTestPanel = ({
   controller,
   device,
   inputState,
-  unavailableReason,
+  hasChanges,
+  disabled,
+  onApply,
 }: DeviceTestPanelProps) => {
   const { t } = useTranslation("controller-management")
   const { trigger } = useErrorFallbackTest()
@@ -39,15 +44,22 @@ const DeviceTestPanel = ({
       className="border-border flex flex-col gap-3 border-t pt-4"
     >
       <h3 className="font-semibold">{title}</h3>
-      {unavailableReason ? (
-        <p className="text-muted-foreground text-sm">{unavailableReason}</p>
-      ) : isOutput ? (
-        <DeviceOutputTest controller={controller} device={device} />
+      {isOutput ? (
+        <DeviceOutputTest
+          controller={controller}
+          device={device}
+          hasChanges={hasChanges}
+          disabled={disabled}
+          onApply={onApply}
+        />
       ) : (
         <DeviceInputTest
           serial={controller.Serial}
           device={device}
           inputState={inputState}
+          hasChanges={hasChanges}
+          disabled={disabled}
+          onApply={onApply}
         />
       )}
     </section>

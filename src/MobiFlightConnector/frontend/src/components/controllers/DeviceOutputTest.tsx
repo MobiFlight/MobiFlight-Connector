@@ -4,10 +4,21 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toConnectorValue, toText } from "@/lib/connectorValue"
 import { getShiftRegisterPins } from "@/lib/controller"
-import { createDeviceTestItem, useDeviceTest } from "@/lib/hooks/useDeviceTest"
-import { Controller, DeviceReference, FirmwareDevice } from "@/types/controller"
+import { useAppMessage } from "@/lib/hooks/appMessage"
+import {
+  createDeviceTestItem,
+  deviceTestValues,
+  useDeviceTest,
+} from "@/lib/hooks/useDeviceTest"
+import {
+  Controller,
+  DeviceReference,
+  FirmwareDevice,
+  OutputDeviceType,
+} from "@/types/controller"
+import { FirmwareJobFinished } from "@/types/messages"
 import { IconFlask, IconPlayerStopFilled } from "@tabler/icons-react"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 /** The uploaded output device. A 7-segment display has one per module, the first one is tested */
@@ -26,20 +37,63 @@ const createTestItem = (controller: Controller, output: DeviceReference) => {
   return createDeviceTestItem(controller, { ...output, Label: pins }, output)
 }
 
-type OutputTestFormProps = {
+type DeviceOutputTestProps = {
   controller: Controller
-  output: DeviceReference
+  device: FirmwareDevice
+  /** Whether there are changes that have to be uploaded before the test */
+  hasChanges: boolean
+  disabled: boolean
+  /** Uploads all changes */
+  onApply: () => void
 }
 
-const OutputTestForm = ({ controller, output }: OutputTestFormProps) => {
+/** Shows an editable value on an output device, once its changes are uploaded */
+const DeviceOutputTest = ({
+  controller,
+  device,
+  hasChanges,
+  disabled,
+  onApply,
+}: DeviceOutputTestProps) => {
   const { t } = useTranslation("controller-management")
   const { testedDevice, startTest, stopTest } = useDeviceTest(controller.Serial)
-  const testItem = createTestItem(controller, output)
-  const [value, setValue] = useState(() => toText(testItem.TestValue))
+  const [value, setValue] = useState(() =>
+    toText(deviceTestValues[device.Type as OutputDeviceType]),
+  )
+  const testAfterUpload = useRef(false)
+  const output = findOutput(controller, device)
   const isTesting = testedDevice !== null
 
-  const testValue = () =>
-    startTest(output.Name, { ...testItem, TestValue: toConnectorValue(value) })
+  const testValue = () => {
+    if (!output) return
+    startTest(output.Name, {
+      ...createTestItem(controller, output),
+      TestValue: toConnectorValue(value),
+    })
+  }
+
+  const applyAndTest = () => {
+    testAfterUpload.current = true
+    onApply()
+  }
+
+  // The backend sends the uploaded devices before this message
+  useAppMessage("FirmwareJobFinished", (message) => {
+    const { ControllerSerial, Step } = message.payload as FirmwareJobFinished
+    if (
+      !testAfterUpload.current ||
+      ControllerSerial !== controller.Serial ||
+      Step !== "UploadDeviceConfiguration"
+    )
+      return
+    testAfterUpload.current = false
+    testValue()
+  })
+
+  // A running test would still use the settings from before the change
+  useEffect(() => {
+    if (hasChanges) stopTest()
+  }, [hasChanges, stopTest])
 
   return (
     <div className="flex flex-row items-end gap-2">
@@ -51,39 +105,37 @@ const OutputTestForm = ({ controller, output }: OutputTestFormProps) => {
           id="device-test-value"
           className="w-40"
           value={value}
+          disabled={disabled}
           onChange={(e) => setValue(e.target.value)}
           // a running test shows the new value once it is complete, not on every keystroke
           onBlur={() => isTesting && testValue()}
         />
       </div>
-      <Button
-        variant="outline"
-        onClick={() => (isTesting ? stopTest() : testValue())}
-      >
-        <TwoStateIcon
-          state={isTesting}
-          primaryIcon={IconFlask}
-          secondaryIcon={IconPlayerStopFilled}
-          primaryClassName="stroke-sky-600"
-          secondaryClassName="fill-red-700 stroke-red-700"
-        />
-        {isTesting
-          ? t("Project.Execution.Test.Stop")
-          : t("Project.Execution.Test.Label")}
-      </Button>
+      {hasChanges ? (
+        <Button variant="outline" disabled={disabled} onClick={applyAndTest}>
+          <IconFlask className="stroke-sky-600" />
+          {t("ControllerManagement.DeviceConfiguration.Test.ApplyAndTest")}
+        </Button>
+      ) : (
+        <Button
+          variant="outline"
+          disabled={disabled || !output}
+          onClick={() => (isTesting ? stopTest() : testValue())}
+        >
+          <TwoStateIcon
+            state={isTesting}
+            primaryIcon={IconFlask}
+            secondaryIcon={IconPlayerStopFilled}
+            primaryClassName="stroke-sky-600"
+            secondaryClassName="fill-red-700 stroke-red-700"
+          />
+          {isTesting
+            ? t("Project.Execution.Test.Stop")
+            : t("Project.Execution.Test.Label")}
+        </Button>
+      )}
     </div>
   )
-}
-
-type DeviceOutputTestProps = {
-  controller: Controller
-  device: FirmwareDevice
-}
-
-/** Shows an editable value on an uploaded output device */
-const DeviceOutputTest = ({ controller, device }: DeviceOutputTestProps) => {
-  const output = findOutput(controller, device)
-  return output && <OutputTestForm controller={controller} output={output} />
 }
 
 export default DeviceOutputTest

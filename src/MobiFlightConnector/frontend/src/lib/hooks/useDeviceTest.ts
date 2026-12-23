@@ -25,7 +25,7 @@ const text = (value: string): ConnectorValue => ({
 })
 
 /** A value per device type that shows clearly on the hardware whether the device works */
-const deviceTestValues: Record<OutputDeviceType, ConnectorValue> = {
+export const deviceTestValues: Record<OutputDeviceType, ConnectorValue> = {
   Output: number(255),
   LedModule: text("1234567890"),
   LcdDisplay: text("1234567890"),

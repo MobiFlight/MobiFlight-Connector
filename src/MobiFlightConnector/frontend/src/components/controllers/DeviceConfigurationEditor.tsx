@@ -116,13 +116,6 @@ const DeviceConfigurationEditor = () => {
   // The controller only knows the uploaded devices, so a new or renamed one gets no events yet
   const inputStates = useInputEvents(serial, true, true)
 
-  // Only an uploaded device can be tested
-  const testUnavailableReason = runningJob
-    ? t("ControllerManagement.DeviceConfiguration.ReadOnly.FirmwareJob")
-    : hasChanges
-      ? t("ControllerManagement.DeviceConfiguration.Test.ApplyFirst")
-      : undefined
-
   const addDevice = (device: FirmwareDevice | undefined) => {
     if (!devices || !device) return
     setDraft([...devices, device])
@@ -350,7 +343,9 @@ const DeviceConfigurationEditor = () => {
                   controller={controller}
                   device={selectedDevice}
                   inputState={inputStates[selectedDevice.Name]}
-                  unavailableReason={testUnavailableReason}
+                  hasChanges={hasChanges}
+                  disabled={!!runningJob}
+                  onApply={applyChanges}
                 />
               </ErrorBoundary>
             )}

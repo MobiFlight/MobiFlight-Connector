@@ -248,7 +248,7 @@
         "Title": "Prueba",
         "Value": "Valor",
         "InputHint": "Pulsa o gira el dispositivo para ver aquí sus eventos.",
-        "ApplyFirst": "Aplica tus cambios para probar el dispositivo."
+        "ApplyAndTest": "Aplicar y probar"
       },
       "ReadOnly": {
         "FirmwareOutdated": "Actualiza el firmware para hacer cambios.",

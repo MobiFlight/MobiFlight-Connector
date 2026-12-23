@@ -248,7 +248,7 @@
         "Title": "Test",
         "Value": "Value",
         "InputHint": "Press or turn the device to see its events here.",
-        "ApplyFirst": "Apply your changes to test the device."
+        "ApplyAndTest": "Apply and test"
       },
       "ReadOnly": {
         "FirmwareOutdated": "Update the firmware to make changes.",

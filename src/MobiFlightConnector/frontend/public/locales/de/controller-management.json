@@ -248,7 +248,7 @@
         "Title": "Test",
         "Value": "Wert",
         "InputHint": "Drücke oder drehe das Gerät, um seine Ereignisse hier zu sehen.",
-        "ApplyFirst": "Wende deine Änderungen an, um das Gerät zu testen."
+        "ApplyAndTest": "Anwenden und testen"
       },
       "ReadOnly": {
         "FirmwareOutdated": "Aktualisiere die Firmware, um Änderungen vorzunehmen.",

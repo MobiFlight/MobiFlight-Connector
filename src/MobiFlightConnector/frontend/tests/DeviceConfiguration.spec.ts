@@ -1,6 +1,14 @@
 import { test, expect } from "./fixtures"
 import { CommandConfigContextMenu } from "../src/types/commands"
 
+const uploadJob = {
+  Serial: "SN-OVERHEAD",
+  Name: "Overhead Panel",
+  Step: "UploadDeviceConfiguration",
+  StepNumber: 1,
+  StepCount: 1,
+} as const
+
 test.describe("Device Configuration", () => {
   test("Controller Management - Device configuration lists the devices with their pins", async ({
     controllerManagementPage,
@@ -471,14 +479,6 @@ test.describe("Device Configuration", () => {
     const applyButton = page.getByRole("button", { name: "Apply changes" })
     const discardButton = page.getByRole("button", { name: "Discard changes" })
     const failure = page.getByText("Uploading the device configuration failed.")
-    const uploadJob = {
-      Serial: "SN-OVERHEAD",
-      Name: "Overhead Panel",
-      Step: "UploadDeviceConfiguration",
-      StepNumber: 1,
-      StepCount: 1,
-    } as const
-
     await test.step("Don't upload while a name has a problem", async () => {
       await name.fill("Battery: 1")
       await applyButton.click()
@@ -1171,6 +1171,7 @@ test.describe("Device Configuration input test", () => {
     controllerManagementPage,
     page,
   }) => {
+    const { mobiFlightPage } = controllerManagementPage
     await controllerManagementPage.gotoPage()
     await controllerManagementPage.initWithDeviceConfigurations()
     await page.getByRole("link", { name: "Overhead Panel" }).click()
@@ -1195,11 +1196,33 @@ test.describe("Device Configuration input test", () => {
       await expect(testPanel).not.toContainText("to see its events")
     })
 
-    await test.step("Ask to apply the changes first", async () => {
+    await test.step("Upload all changes to test a changed input", async () => {
+      await mobiFlightPage.trackCommand("CommandControllerAction")
       await page.getByLabel("Name", { exact: true }).fill("Battery")
-      await expect(testPanel).toContainText(
-        "Apply your changes to test the device.",
+      await testPanel.getByRole("button", { name: "Apply and test" }).click()
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(command?.payload).toMatchObject({
+        action: "uploadDeviceConfiguration",
+        serial: "SN-OVERHEAD",
+        devices: [{ Name: "Battery" }, {}, {}, {}, {}, {}],
+      })
+    })
+
+    await test.step("Wait while the upload runs", async () => {
+      await controllerManagementPage.initWithDeviceConfigurations(
+        undefined,
+        uploadJob,
       )
+      await expect(
+        testPanel.getByRole("button", { name: "Apply and test" }),
+      ).toBeDisabled()
+    })
+
+    await test.step("Wait for events after the upload", async () => {
+      await controllerManagementPage.finishDeviceConfigurationUpload()
+      await expect(
+        testPanel.getByRole("button", { name: "Apply and test" }),
+      ).toHaveCount(0)
     })
   })
 })
@@ -1273,14 +1296,100 @@ test.describe("Device Configuration output test", () => {
       expect(item.Device?.Name).toBe("Altimeter display")
     })
 
-    await test.step("Stop the test when the device changes, until the changes are applied", async () => {
+    await test.step("Stop the test when a setting changes", async () => {
       await testPanel.getByRole("button", { name: "Test" }).click()
-      await page.getByLabel("Name", { exact: true }).fill("Gear LED")
-      await expect(testPanel).toContainText(
-        "Apply your changes to test the device.",
-      )
-      await expect(testPanel.getByRole("button")).toHaveCount(0)
+      await expect(
+        testPanel.getByRole("button", { name: "Stop" }),
+      ).toBeVisible()
+      await page.getByLabel("Pin", { exact: true }).click()
+      await page.getByRole("option", { name: "23" }).click()
+      await expect(
+        testPanel.getByRole("button", { name: "Apply and test" }),
+      ).toBeVisible()
       expect((await lastTest()).action).toBe("testStop")
+    })
+  })
+
+  test("Device configuration uploads the changes before it tests an output", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDeviceConfigurations()
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+    await page.getByRole("link", { name: "Edit device configuration" }).click()
+    await mobiFlightPage.trackCommand("CommandControllerAction")
+    await mobiFlightPage.trackCommand("CommandConfigContextMenu")
+
+    const testPanel = page.getByRole("region", { name: "Test", exact: true })
+    const value = testPanel.getByLabel("Value")
+    const applyAndTestButton = testPanel.getByRole("button", {
+      name: "Apply and test",
+    })
+    const changePin = async (pin: string) => {
+      await page.getByLabel("Pin", { exact: true }).click()
+      await page.getByRole("option", { name: pin }).click()
+    }
+
+    await test.step("Upload all changes, without a test yet", async () => {
+      await page.getByRole("button", { name: "Gear down LED" }).click()
+      await changePin("23")
+      await value.fill("100")
+      await applyAndTestButton.click()
+      const commands = await mobiFlightPage.getTrackedCommands()
+      expect(commands).toHaveLength(1)
+      expect(commands?.[0].payload).toMatchObject({
+        action: "uploadDeviceConfiguration",
+        devices: [{}, {}, { Name: "Gear down LED", Pin: "23" }, {}, {}, {}],
+      })
+    })
+
+    await test.step("Keep the value while the upload runs", async () => {
+      await controllerManagementPage.initWithDeviceConfigurations(
+        undefined,
+        uploadJob,
+      )
+      await expect(applyAndTestButton).toBeDisabled()
+      await expect(value).toBeDisabled()
+      await expect(value).toHaveValue("100")
+    })
+
+    await test.step("Start no test when the upload fails", async () => {
+      await controllerManagementPage.initWithDeviceConfigurations(undefined, {
+        ...uploadJob,
+        Failed: true,
+      })
+      await expect(applyAndTestButton).toBeEnabled()
+      expect(await mobiFlightPage.getTrackedCommands()).toHaveLength(1)
+    })
+
+    await test.step("Test the output with the value once the upload succeeds", async () => {
+      await applyAndTestButton.click()
+      await controllerManagementPage.finishDeviceConfigurationUpload()
+      await expect(
+        testPanel.getByRole("button", { name: "Stop" }),
+      ).toBeVisible()
+      const commands = await mobiFlightPage.getTrackedCommands()
+      expect(commands).toHaveLength(3)
+      const { payload } = commands?.[2] as CommandConfigContextMenu
+      expect(payload.action).toBe("testStart")
+      expect(payload.item.TestValue?.Float64).toBe(100)
+      expect(payload.item.Device).toMatchObject({ Pin: "Gear down LED" })
+    })
+
+    await test.step("Start no test when the changes are applied without it", async () => {
+      await testPanel.getByRole("button", { name: "Stop" }).click()
+      await changePin("23")
+      await page.getByRole("button", { name: "Apply changes" }).click()
+      await controllerManagementPage.finishDeviceConfigurationUpload()
+      await expect(
+        testPanel.getByRole("button", { name: "Test", exact: true }),
+      ).toBeVisible()
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(command?.payload).toMatchObject({
+        action: "uploadDeviceConfiguration",
+      })
     })
   })
 
