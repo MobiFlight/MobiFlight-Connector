@@ -124,6 +124,14 @@ const DeviceConfigurationEditor = () => {
     setDraft(replaceDevice(devices, selectedIndex, updated))
   }
 
+  const moveDevice = (from: number, to: number) => {
+    if (!devices || from === to) return
+    const moved = [...devices]
+    moved.splice(to, 0, ...moved.splice(from, 1))
+    setDraft(moved)
+    showDevice(to)
+  }
+
   const removeSelectedDevice = () => {
     if (!devices || selectedIndex === undefined) return
     const remaining = devices.filter((_, index) => index !== selectedIndex)
@@ -260,6 +268,8 @@ const DeviceConfigurationEditor = () => {
                       filterText={filterText}
                       selectedIndex={selectedIndex}
                       onSelect={selectDevice}
+                      onMove={moveDevice}
+                      readOnly={!!readOnlyReason}
                     />
                   </div>
                 )}

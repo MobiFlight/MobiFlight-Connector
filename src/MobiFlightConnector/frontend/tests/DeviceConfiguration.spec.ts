@@ -574,6 +574,134 @@ test.describe("Device Configuration", () => {
     })
   })
 
+  test("Controller Management - Device configuration reorders the devices", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await mobiFlightPage.trackCommand("CommandControllerAction")
+    await controllerManagementPage.initWithDeviceConfigurations()
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+    await page.getByRole("link", { name: "Edit device configuration" }).click()
+    const rows = page
+      .getByRole("list", { name: "Devices" })
+      .getByRole("listitem")
+    const name = page.getByLabel("Name", { exact: true })
+    const discardButton = page.getByRole("button", { name: "Discard changes" })
+    const filter = page.getByRole("textbox", { name: "Filter by name or pin" })
+    const getRow = (deviceName: string) => rows.filter({ hasText: deviceName })
+
+    const drag = async (deviceName: string, targetName: string) => {
+      // hovering waits until the row doesn't move anymore
+      await getRow(targetName).hover()
+      const target = (await getRow(targetName).boundingBox())!
+      const x = target.x + target.width / 2
+      await getRow(deviceName).hover()
+      await page.mouse.down()
+      await page.mouse.move(x, target.y, { steps: 5 })
+      await page.mouse.move(x, target.y + target.height / 2, { steps: 5 })
+    }
+
+    await test.step("Drag a device to another position and select it", async () => {
+      await expect(name).toHaveValue("Battery master")
+      await drag("Heading knob", "Altimeter display")
+      await expect(rows.nth(3)).toContainText("Heading knob")
+      await page.mouse.up()
+      await expect(name).toHaveValue("Heading knob")
+      await expect(page).toHaveURL(/\/config\/3$/)
+      await expect(rows).toContainText([
+        "Battery master",
+        "Gear down LED",
+        "Altimeter display",
+        "Heading knob",
+        "Flaps gauge",
+        "Switches",
+      ])
+    })
+
+    await test.step("Upload the devices in the new order", async () => {
+      await page.getByRole("button", { name: "Apply changes" }).click()
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(command?.payload).toMatchObject({
+        devices: [
+          { Name: "Battery master" },
+          { Name: "Gear down LED" },
+          { Name: "Altimeter display" },
+          { Name: "Heading knob" },
+          { Name: "Flaps gauge" },
+          { Name: "Switches" },
+        ],
+      })
+    })
+
+    await test.step("Select a device with a click after a drag", async () => {
+      await getRow("Gear down LED").getByText("Gear down LED").click()
+      await expect(name).toHaveValue("Gear down LED")
+    })
+
+    await test.step("Restore the order with Discard", async () => {
+      await discardButton.click()
+      await expect(rows.nth(1)).toContainText("Heading knob")
+      await expect(rows.nth(3)).toContainText("Altimeter display")
+    })
+
+    await test.step("Keep the order when a drag is canceled", async () => {
+      await drag("Heading knob", "Altimeter display")
+      await expect(rows.nth(3)).toContainText("Heading knob")
+      await page.keyboard.press("Escape")
+      await page.mouse.up()
+      await expect(rows.nth(1)).toContainText("Heading knob")
+      await expect(discardButton).toHaveCount(0)
+      await expect(name).toHaveValue("Battery master")
+    })
+
+    await test.step("Move a device with the keyboard", async () => {
+      const row = getRow("Battery master").getByRole("button", {
+        name: "Battery master",
+      })
+      // Space does nothing until the drag before is completely finished
+      await expect(async () => {
+        await row.press("Space")
+        await expect(row).toHaveAttribute("aria-pressed", "true", {
+          timeout: 500,
+        })
+      }).toPass()
+      await page.keyboard.press("ArrowDown")
+      await expect(rows.nth(0)).not.toContainText("Battery master")
+      await page.keyboard.press("Space")
+      await expect(discardButton).toBeVisible()
+      await expect(name).toHaveValue("Battery master")
+      await discardButton.click()
+      await expect(rows.nth(0)).toContainText("Battery master")
+    })
+
+    await test.step("Don't move devices while the list is filtered", async () => {
+      await filter.fill("e")
+      await drag("Heading knob", "Altimeter display")
+      await page.mouse.up()
+      await filter.fill("")
+      await expect(rows.nth(1)).toContainText("Heading knob")
+      await expect(discardButton).toHaveCount(0)
+    })
+
+    await test.step("Don't move devices while the view is read-only", async () => {
+      await controllerManagementPage.initWithDeviceConfigurations(undefined, {
+        Serial: "SN-OVERHEAD",
+        Name: "Overhead Panel",
+        Step: "UploadDeviceConfiguration",
+        StepNumber: 1,
+        StepCount: 1,
+        Failed: false,
+      })
+      await expect(name).toBeDisabled()
+      await drag("Heading knob", "Altimeter display")
+      await page.mouse.up()
+      await expect(rows.nth(1)).toContainText("Heading knob")
+      await expect(discardButton).toHaveCount(0)
+    })
+  })
+
   test("Controller Management - Device configuration asks before leaving with changes", async ({
     controllerManagementPage,
     page,
