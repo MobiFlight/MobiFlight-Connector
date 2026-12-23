@@ -39,6 +39,7 @@ export type AppMessageKey =
   | "GoldSponsorsUpdate"
   | "ConfigListUndoState"
   | "ProfileMoveUndone"
+  | "ProfilesMerged"
   | "LcdDisplayPreview"
   | "InputEvent"
 
@@ -69,6 +70,7 @@ export type AppMessagePayload =
   | GoldSponsorsUpdate
   | ConfigListUndoState
   | ProfileMoveUndone
+  | ProfilesMerged
   | LcdDisplayPreview
   | InputEvent
 
@@ -202,6 +204,10 @@ export interface ConfigListUndoState {
 export interface ProfileMoveUndone {
   FromIndex: number
   ToIndex: number
+}
+
+export interface ProfilesMerged {
+  FirstIndex: number
 }
 
 export type ShutdownConfirmationRequested = Record<string, never>
