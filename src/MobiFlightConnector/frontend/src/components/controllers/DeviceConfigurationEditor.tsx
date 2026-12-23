@@ -1,3 +1,4 @@
+import ConfirmationDialog from "@/components/ConfirmationDialog"
 import AddDeviceDrawer from "@/components/controllers/AddDeviceDrawer"
 import DeviceConfigurationStatus from "@/components/controllers/DeviceConfigurationStatus"
 import DeviceForm from "@/components/controllers/DeviceForm"
@@ -46,6 +47,7 @@ const DeviceConfigurationEditor = () => {
   const configRoute = `${controllerRoute}/config`
   const [filterText, setFilterText] = useState("")
   const [isAddDeviceOpen, setIsAddDeviceOpen] = useState(false)
+  const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false)
 
   const job = controller?.FirmwareJob
   const runningJob = job && !job.Failed ? job : undefined
@@ -137,6 +139,17 @@ const DeviceConfigurationEditor = () => {
     setShowNameProblems(false)
   }
 
+  const leaveEditor = () => navigate(controllerRoute)
+
+  const handleBackClick = () => {
+    // changes that are being uploaded aren't lost
+    if (hasChanges && !runningJob) {
+      setIsLeaveConfirmOpen(true)
+      return
+    }
+    leaveEditor()
+  }
+
   const applyChanges = () => {
     if (!controller || !devices) return
     // stays on the selected device if its name has a problem, otherwise shows the first one that has
@@ -161,11 +174,7 @@ const DeviceConfigurationEditor = () => {
         >
           <CardHeader>
             <div className="flex flex-row flex-wrap items-start gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => navigate(controllerRoute)}
-              >
+              <Button variant="ghost" size="icon" onClick={handleBackClick}>
                 <IconChevronLeft />
                 <span className="sr-only">{t("Dialog.General.GoBack")}</span>
               </Button>
@@ -271,6 +280,12 @@ const DeviceConfigurationEditor = () => {
               </>
             )}
           </CardContent>
+          <ConfirmationDialog
+            open={isLeaveConfirmOpen}
+            onOpenChange={setIsLeaveConfirmOpen}
+            discardChanges={leaveEditor}
+            keepEditing={() => setIsLeaveConfirmOpen(false)}
+          />
           <ErrorBoundary FallbackComponent={ErrorFallback}>
             <AddDeviceDrawer
               open={isAddDeviceOpen}

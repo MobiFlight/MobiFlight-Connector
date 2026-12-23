@@ -574,6 +574,66 @@ test.describe("Device Configuration", () => {
     })
   })
 
+  test("Controller Management - Device configuration asks before leaving with changes", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDeviceConfigurations()
+    const editButton = page.getByRole("link", {
+      name: "Edit device configuration",
+    })
+    const name = page.getByLabel("Name", { exact: true })
+    const goBackButton = page.getByRole("button", { name: "Go back" })
+    const dialog = page.getByRole("dialog", { name: "Discard changes?" })
+    const editorUrl = /\/controllers\/SN-OVERHEAD\/config\/0$/
+    const detailsUrl = /\/controllers\/SN-OVERHEAD$/
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+
+    await test.step("Leave without asking when nothing changed", async () => {
+      await editButton.click()
+      await expect(name).toHaveValue("Battery master")
+      await goBackButton.click()
+      await expect(page).toHaveURL(detailsUrl)
+      await expect(dialog).toHaveCount(0)
+    })
+
+    await test.step("Keep editing with all changes", async () => {
+      await editButton.click()
+      await name.fill("Battery 1")
+      await goBackButton.click()
+      await dialog.getByRole("button", { name: "Keep editing" }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(page).toHaveURL(editorUrl)
+      await expect(name).toHaveValue("Battery 1")
+    })
+
+    await test.step("Discard the changes and leave", async () => {
+      await goBackButton.click()
+      await dialog.getByRole("button", { name: "Discard changes" }).click()
+      await expect(page).toHaveURL(detailsUrl)
+      await expect(dialog).toHaveCount(0)
+      await editButton.click()
+      await expect(name).toHaveValue("Battery master")
+    })
+
+    await test.step("Leave without asking while the changes are uploading", async () => {
+      await name.fill("Battery 1")
+      await controllerManagementPage.initWithDeviceConfigurations(undefined, {
+        Serial: "SN-OVERHEAD",
+        Name: "Overhead Panel",
+        Step: "UploadDeviceConfiguration",
+        StepNumber: 1,
+        StepCount: 1,
+        Failed: false,
+      })
+      await expect(name).toBeDisabled()
+      await goBackButton.click()
+      await expect(page).toHaveURL(detailsUrl)
+      await expect(dialog).toHaveCount(0)
+    })
+  })
+
   test("Controller Management - Device form removes the selected device", async ({
     controllerManagementPage,
     page,

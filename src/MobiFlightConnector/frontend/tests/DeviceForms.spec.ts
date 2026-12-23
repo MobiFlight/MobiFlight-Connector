@@ -419,6 +419,7 @@ test.describe("Device Forms", () => {
     })
 
     await test.step("Grey out the type on a board without I2C pins", async () => {
+      await page.getByRole("button", { name: "Discard changes" }).click()
       await page.getByRole("button", { name: "Go back" }).click()
       await page.getByRole("link", { name: "Radio Panel" }).click()
       await page
