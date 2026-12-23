@@ -18,6 +18,11 @@ const AVAILABLE_DEVICES = {
   AnalogInput: { name: "Analog Input", limit: "MaxAnalogInputs", pinCount: 1 },
   Servo: { name: "Servo", limit: "MaxServos", pinCount: 1 },
   ShiftRegister: { name: "ShiftRegister", limit: "MaxShifters", pinCount: 3 },
+  InputShiftRegister: {
+    name: "InputShifter",
+    limit: "MaxInputShifters",
+    pinCount: 3,
+  },
 } as const satisfies Partial<
   Record<
     FirmwareDevice["Type"],

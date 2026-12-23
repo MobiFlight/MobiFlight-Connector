@@ -153,7 +153,8 @@ const DeviceForm = ({
                 {...pinOptions}
               />
             )}
-            {device.Type === "ShiftRegister" && (
+            {(device.Type === "ShiftRegister" ||
+              device.Type === "InputShiftRegister") && (
               <ShiftRegisterPanel
                 device={device}
                 onChange={onChange}

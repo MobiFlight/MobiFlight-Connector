@@ -7,11 +7,14 @@ import { useTranslation } from "react-i18next"
 const MODULE_COUNTS = ["1", "2", "3", "4"]
 
 type ShiftRegisterPanelProps = PinOptions & {
-  device: Extract<FirmwareDevice, { Type: "ShiftRegister" }>
+  device: Extract<
+    FirmwareDevice,
+    { Type: "ShiftRegister" | "InputShiftRegister" }
+  >
   onChange: (device: FirmwareDevice) => void
 }
 
-/** The settings of a shift register */
+/** The settings of an output or input shift register */
 const ShiftRegisterPanel = ({
   device,
   onChange,

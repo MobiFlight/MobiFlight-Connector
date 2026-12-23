@@ -196,6 +196,8 @@ export const FirmwareDeviceDefaults = {
         return FirmwareDeviceDefaults.createServo(name, pins)
       case "ShiftRegister":
         return FirmwareDeviceDefaults.createShiftRegister(name, pins)
+      case "InputShiftRegister":
+        return FirmwareDeviceDefaults.createInputShiftRegister(name, pins)
       default:
         throw new Error(`Unsupported firmware device type: ${type}`)
     }
@@ -236,6 +238,17 @@ export const FirmwareDeviceDefaults = {
     [dataPin, clockPin, latchPin]: string[],
   ): FirmwareDevice => ({
     Type: "ShiftRegister",
+    Name: name,
+    LatchPin: latchPin,
+    ClockPin: clockPin,
+    DataPin: dataPin,
+    NumModules: "1",
+  }),
+  createInputShiftRegister: (
+    name: string,
+    [dataPin, clockPin, latchPin]: string[],
+  ): FirmwareDevice => ({
+    Type: "InputShiftRegister",
     Name: name,
     LatchPin: latchPin,
     ClockPin: clockPin,

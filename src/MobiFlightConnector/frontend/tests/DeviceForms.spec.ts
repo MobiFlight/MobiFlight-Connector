@@ -117,4 +117,40 @@ test.describe("Device Forms", () => {
       ])
     })
   })
+
+  test("Device form edits an input shift register", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { name, openAddDevice, applyChanges } = await openDeviceConfiguration(
+      controllerManagementPage,
+      "Radio Panel",
+    )
+    const registerCount = page.getByLabel("Number of 8-bit registers")
+
+    await test.step("Add an input shift register with the first free pins", async () => {
+      const drawer = await openAddDevice()
+      await drawer.getByRole("button", { name: /^Input Shift/ }).click()
+      await expect(name).toHaveValue("InputShifter")
+      await expect(page.getByLabel("Data pin")).toHaveText("2")
+      await expect(page.getByLabel("Clock pin")).toHaveText("3")
+      await expect(page.getByLabel("Latch pin")).toHaveText("4")
+    })
+
+    await test.step("Change the number of registers and upload it", async () => {
+      await registerCount.click()
+      await page.getByRole("option", { name: "2" }).click()
+      await expect(registerCount).toHaveText("2")
+      expect(await applyChanges()).toEqual([
+        {
+          Type: "InputShiftRegister",
+          Name: "InputShifter",
+          LatchPin: "4",
+          ClockPin: "3",
+          DataPin: "2",
+          NumModules: "2",
+        },
+      ])
+    })
+  })
 })

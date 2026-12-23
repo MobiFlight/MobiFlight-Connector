@@ -199,6 +199,7 @@ export class ControllerManagementPage {
           MaxAnalogInputs: 16,
           MaxServos: 1,
           MaxShifters: 4,
+          MaxInputShifters: 4,
         },
         DeviceConfiguration: {
           ModuleType: "MobiFlight Mega",
@@ -261,6 +262,7 @@ export class ControllerManagementPage {
           MaxAnalogInputs: 16,
           MaxServos: 1,
           MaxShifters: 4,
+          MaxInputShifters: 4,
         },
         DeviceConfiguration: {
           ModuleType: "MobiFlight Mega",
