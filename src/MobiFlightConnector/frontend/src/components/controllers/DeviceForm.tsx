@@ -28,6 +28,7 @@ import {
 } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
 import { IconTrash, IconX } from "@tabler/icons-react"
+import { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 type DeviceFormProps = {
@@ -45,6 +46,8 @@ type DeviceFormProps = {
   onChange: (device: FirmwareDevice) => void
   onRemove: () => void
   onClose: () => void
+  /** Stays visible below the settings */
+  children?: ReactNode
 }
 
 /** Edits the settings of a device: first the name, then the pins, then the other options */
@@ -58,6 +61,7 @@ const DeviceForm = ({
   onChange,
   onRemove,
   onClose,
+  children,
 }: DeviceFormProps) => {
   const { t } = useTranslation("controller-management")
   const { trigger } = useErrorFallbackTest()
@@ -215,6 +219,7 @@ const DeviceForm = ({
             )}
           </div>
         </ScrollArea>
+        {children}
       </CardContent>
     </Card>
   )

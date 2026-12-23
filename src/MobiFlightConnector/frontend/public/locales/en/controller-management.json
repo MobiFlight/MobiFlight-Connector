@@ -244,6 +244,12 @@
         },
         "AdditionalSettings": "Additional settings"
       },
+      "Test": {
+        "Title": "Test",
+        "Value": "Value",
+        "InputHint": "Press or turn the device to see its events here.",
+        "ApplyFirst": "Apply your changes to test the device."
+      },
       "ReadOnly": {
         "FirmwareOutdated": "Update the firmware to make changes.",
         "FirmwareJob": "Wait until the controller is ready."

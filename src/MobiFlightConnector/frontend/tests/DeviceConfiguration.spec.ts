@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures"
+import { CommandConfigContextMenu } from "../src/types/commands"
 
 test.describe("Device Configuration", () => {
   test("Controller Management - Device configuration lists the devices with their pins", async ({
@@ -574,6 +575,98 @@ test.describe("Device Configuration", () => {
     })
   })
 
+  test("Controller Management - Device configuration lights up used inputs", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDeviceConfigurations()
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+    await mobiFlightPage.trackCommand("CommandWatchController")
+    await page.getByRole("link", { name: "Edit device configuration" }).click()
+    const rows = page
+      .getByRole("list", { name: "Devices" })
+      .getByRole("listitem")
+    const button = rows.filter({ hasText: "Battery master" })
+    const encoder = rows.filter({ hasText: "Heading knob" })
+    const multiplexer = rows.filter({ hasText: "Switches" })
+
+    await test.step("Ask for the input events of the controller", async () => {
+      await expect(rows).toHaveCount(6)
+      const command = (await mobiFlightPage.getTrackedCommands())?.pop()
+      expect(command?.payload).toEqual({ serial: "SN-OVERHEAD" })
+    })
+
+    await test.step("Light up a pressed button with its event", async () => {
+      await controllerManagementPage.publishInputEvent(
+        "SN-OVERHEAD",
+        "Battery master",
+        "Button",
+        "PRESS",
+        0,
+      )
+      await expect(button).toHaveAttribute("data-active", "true")
+      await expect(button).toContainText("Press")
+      await expect(encoder).not.toHaveAttribute("data-active")
+    })
+
+    await test.step("Keep the last event after the highlight ends", async () => {
+      await expect(button).not.toHaveAttribute("data-active")
+      await expect(button).toContainText("Press")
+    })
+
+    await test.step("Show the event of a turned encoder", async () => {
+      await controllerManagementPage.publishInputEvent(
+        "SN-OVERHEAD",
+        "Heading knob",
+        "Encoder",
+        "LEFT_FAST",
+        1,
+      )
+      await expect(encoder).toContainText("Left fast")
+    })
+
+    await test.step("Show which input of a multiplexer was used last", async () => {
+      await controllerManagementPage.publishInputEvent(
+        "SN-OVERHEAD",
+        "Switches:12",
+        "Button",
+        "PRESS",
+        0,
+      )
+      await expect(multiplexer).toHaveAttribute("data-active", "true")
+      await expect(multiplexer).toContainText("12 · Press")
+      await controllerManagementPage.publishInputEvent(
+        "SN-OVERHEAD",
+        "Switches:3",
+        "Button",
+        "RELEASE",
+        1,
+      )
+      await expect(multiplexer).toContainText("3 · Release")
+    })
+
+    await test.step("Show the position of an analog input once it moves", async () => {
+      await page.getByRole("button", { name: "Add device" }).click()
+      await page
+        .getByRole("dialog", { name: "Add device" })
+        .getByRole("button", { name: /^Analog Input/ })
+        .click()
+      const position = page.getByRole("progressbar", { name: "Analog Input" })
+      await expect(rows).toHaveCount(7)
+      await expect(position).toHaveCount(0)
+      await controllerManagementPage.publishInputEvent(
+        "SN-OVERHEAD",
+        "Analog Input",
+        "AnalogInput",
+        null,
+        1023,
+      )
+      await expect(position).toHaveAttribute("aria-valuenow", "100")
+    })
+  })
+
   test("Controller Management - Device configuration reorders the devices", async ({
     controllerManagementPage,
     page,
@@ -1073,7 +1166,226 @@ test.describe("Device Configuration", () => {
   })
 })
 
+test.describe("Device Configuration input test", () => {
+  test("Device configuration shows the last event of an input in its form", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDeviceConfigurations()
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+    await page.getByRole("link", { name: "Edit device configuration" }).click()
+    const testPanel = page.getByRole("region", { name: "Test", exact: true })
+
+    await test.step("Explain how to test an input", async () => {
+      await expect(testPanel).toContainText(
+        "Press or turn the device to see its events here.",
+      )
+    })
+
+    await test.step("Show the event", async () => {
+      await controllerManagementPage.publishInputEvent(
+        "SN-OVERHEAD",
+        "Battery master",
+        "Button",
+        "PRESS",
+        0,
+      )
+      await expect(testPanel).toContainText("Press")
+      await expect(testPanel).not.toContainText("to see its events")
+    })
+
+    await test.step("Ask to apply the changes first", async () => {
+      await page.getByLabel("Name", { exact: true }).fill("Battery")
+      await expect(testPanel).toContainText(
+        "Apply your changes to test the device.",
+      )
+    })
+  })
+})
+
+test.describe("Device Configuration output test", () => {
+  test("Device configuration tests an output with an editable value", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithDeviceConfigurations()
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+    await mobiFlightPage.trackCommand("CommandConfigContextMenu")
+    await page.getByRole("link", { name: "Edit device configuration" }).click()
+
+    const testPanel = page.getByRole("region", { name: "Test", exact: true })
+    const value = testPanel.getByLabel("Value")
+    const lastTest = async () =>
+      (
+        (
+          await mobiFlightPage.getTrackedCommands()
+        )?.pop() as CommandConfigContextMenu
+      )?.payload
+
+    await test.step("Suggest a value and test the output with it", async () => {
+      await page.getByRole("button", { name: "Gear down LED" }).click()
+      await expect(value).toHaveValue("255")
+      await testPanel.getByRole("button", { name: "Test" }).click()
+      await expect(
+        testPanel.getByRole("button", { name: "Stop" }),
+      ).toBeVisible()
+      const { action, item } = await lastTest()
+      expect(action).toBe("testStart")
+      expect(item.TestValue?.Float64).toBe(255)
+      expect(item.Device).toMatchObject({ Pin: "Gear down LED", PwmMode: true })
+    })
+
+    await test.step("Show a new value at once", async () => {
+      await value.fill("100")
+      await value.blur()
+      await expect
+        .poll(async () => (await lastTest()).item.TestValue?.Float64)
+        .toBe(100)
+      expect((await lastTest()).action).toBe("testStart")
+    })
+
+    await test.step("Stop the test", async () => {
+      await testPanel.getByRole("button", { name: "Stop" }).click()
+      await expect(
+        testPanel.getByRole("button", { name: "Test" }),
+      ).toBeVisible()
+      expect((await lastTest()).action).toBe("testStop")
+    })
+
+    await test.step("Suggest a text for a display", async () => {
+      await page.getByRole("button", { name: "Altimeter display" }).click()
+      await expect(value).toHaveValue("1234567890")
+      await value.fill("QNH 1013")
+      await testPanel.getByRole("button", { name: "Test" }).click()
+      await expect
+        .poll(async () => (await lastTest()).item.TestValue?.String)
+        .toBe("QNH 1013")
+    })
+
+    await test.step("Stop the test when another device is selected", async () => {
+      await page.getByRole("button", { name: "Gear down LED" }).click()
+      await expect(value).toHaveValue("255")
+      const { action, item } = await lastTest()
+      expect(action).toBe("testStop")
+      expect(item.Device?.Name).toBe("Altimeter display")
+    })
+
+    await test.step("Stop the test when the device changes, until the changes are applied", async () => {
+      await testPanel.getByRole("button", { name: "Test" }).click()
+      await page.getByLabel("Name", { exact: true }).fill("Gear LED")
+      await expect(testPanel).toContainText(
+        "Apply your changes to test the device.",
+      )
+      await expect(testPanel.getByRole("button")).toHaveCount(0)
+      expect((await lastTest()).action).toBe("testStop")
+    })
+  })
+
+  test("Device configuration tests every output type with its suggested value", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { mobiFlightPage } = controllerManagementPage
+    await controllerManagementPage.gotoPage()
+    await controllerManagementPage.initWithOutputControllers(undefined, {
+      Current: "3.1.4",
+      Latest: "3.1.4",
+      UpdateAvailable: false,
+      CanResetBoard: true,
+    })
+    await page.getByRole("link", { name: "Overhead Panel" }).click()
+    await mobiFlightPage.trackCommand("CommandConfigContextMenu")
+    await page.getByRole("link", { name: "Edit device configuration" }).click()
+    const devices = page.getByRole("list", { name: "Devices" })
+    const testPanel = page.getByRole("region", { name: "Test", exact: true })
+
+    const outputs = [
+      {
+        name: "Beacon",
+        value: "255",
+        // its pin has no PWM
+        device: { Type: "Output", Pin: "Beacon", PwmMode: false },
+      },
+      {
+        name: "Altitude",
+        value: "1234567890",
+        // the first module
+        device: { Type: "LedModule", DisplayLedAddress: "Altitude:1" },
+      },
+      {
+        name: "Radio LCD",
+        value: "1234567890",
+        device: { Type: "LcdDisplay", Address: "Radio LCD" },
+      },
+      {
+        name: "Flaps",
+        value: "255",
+        device: { Type: "Servo", Address: "Flaps" },
+      },
+      {
+        name: "Gauge",
+        value: "500",
+        device: { Type: "Stepper", Address: "Gauge", OutputRev: 2040 },
+      },
+      {
+        name: "Warnings",
+        value: "1",
+        // all outputs at once
+        device: {
+          Type: "ShiftRegister",
+          Address: "Warnings",
+          Pin: "Output 0|Output 1|Output 2|Output 3|Output 4|Output 5|Output 6|Output 7",
+        },
+      },
+      {
+        name: "GNC255",
+        value: "1",
+        device: { Type: "CustomDevice", CustomName: "GNC255", MessageType: 1 },
+      },
+    ]
+
+    for (const { name, value, device } of outputs) {
+      await test.step(`Test the ${device.Type}`, async () => {
+        await devices.getByRole("button", { name }).click()
+        await expect(testPanel.getByLabel("Value")).toHaveValue(value)
+        await testPanel.getByRole("button", { name: "Test" }).click()
+        await expect(
+          testPanel.getByRole("button", { name: "Stop" }),
+        ).toBeVisible()
+        const command = (
+          await mobiFlightPage.getTrackedCommands()
+        )?.pop() as CommandConfigContextMenu
+        expect(command.payload.action).toBe("testStart")
+        expect(command.payload.item.TestValue?.Float64).toBe(Number(value))
+        expect(command.payload.item.Device).toMatchObject(device)
+      })
+    }
+  })
+})
+
 test.describe("Verify Error Boundary", () => {
+  test("Verify Error Boundary device test panel", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    await controllerManagementPage.gotoPageAndTriggerError(
+      "device-test-panel",
+      "/SN-OVERHEAD/config/0",
+    )
+    await controllerManagementPage.initWithDeviceConfigurations()
+
+    // the settings stay usable
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+      "Battery master",
+    )
+    const errorFallback = page.getByTestId("error-fallback")
+    await expect(errorFallback).toBeVisible()
+    await expect(errorFallback).toContainText("Ooops... something went wrong!")
+  })
+
   test("Verify Error Boundary device configuration editor", async ({
     controllerManagementPage,
     page,

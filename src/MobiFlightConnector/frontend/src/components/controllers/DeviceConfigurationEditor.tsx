@@ -3,6 +3,7 @@ import AddDeviceDrawer from "@/components/controllers/AddDeviceDrawer"
 import DeviceConfigurationStatus from "@/components/controllers/DeviceConfigurationStatus"
 import DeviceForm from "@/components/controllers/DeviceForm"
 import DeviceList from "@/components/controllers/DeviceList"
+import DeviceTestPanel from "@/components/controllers/DeviceTestPanel"
 import ErrorFallback from "@/components/ErrorFallback"
 import SplitViewLayout from "@/components/SplitViewLayout"
 import { Button } from "@/components/ui/button"
@@ -23,6 +24,7 @@ import {
 } from "@/lib/deviceConfiguration"
 import { useAppMessage } from "@/lib/hooks/appMessage"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
+import { useInputEvents } from "@/lib/hooks/useInputEvents"
 import { useControllerStore } from "@/stores/controllerStore"
 import { FirmwareDevice } from "@/types/controller"
 import { FirmwareJobFinished } from "@/types/messages"
@@ -109,6 +111,16 @@ const DeviceConfigurationEditor = () => {
     ? t("ControllerManagement.DeviceConfiguration.ReadOnly.FirmwareJob")
     : isOutdated
       ? t("ControllerManagement.DeviceConfiguration.ReadOnly.FirmwareOutdated")
+      : undefined
+
+  // The controller only knows the uploaded devices, so a new or renamed one gets no events yet
+  const inputStates = useInputEvents(serial, true, true)
+
+  // Only an uploaded device can be tested
+  const testUnavailableReason = runningJob
+    ? t("ControllerManagement.DeviceConfiguration.ReadOnly.FirmwareJob")
+    : hasChanges
+      ? t("ControllerManagement.DeviceConfiguration.Test.ApplyFirst")
       : undefined
 
   const addDevice = (device: FirmwareDevice | undefined) => {
@@ -263,7 +275,9 @@ const DeviceConfigurationEditor = () => {
                 ) : (
                   <div className="flex min-h-0 grow flex-row items-start">
                     <DeviceList
+                      serial={serial ?? ""}
                       devices={devices}
+                      inputStates={inputStates}
                       definitions={controller?.CustomDeviceDefinitions}
                       filterText={filterText}
                       selectedIndex={selectedIndex}
@@ -326,7 +340,21 @@ const DeviceConfigurationEditor = () => {
             onChange={updateSelectedDevice}
             onRemove={removeSelectedDevice}
             onClose={closeDevice}
-          />
+          >
+            {controller && (
+              <ErrorBoundary
+                key={selectedDevice.Name}
+                FallbackComponent={ErrorFallback}
+              >
+                <DeviceTestPanel
+                  controller={controller}
+                  device={selectedDevice}
+                  inputState={inputStates[selectedDevice.Name]}
+                  unavailableReason={testUnavailableReason}
+                />
+              </ErrorBoundary>
+            )}
+          </DeviceForm>
         )}
       </SplitViewLayout.Right>
     </SplitViewLayout>

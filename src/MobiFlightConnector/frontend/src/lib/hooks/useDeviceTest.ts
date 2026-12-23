@@ -63,7 +63,10 @@ export const createDeviceTestItem = (
           ...defaultConfig,
           MessageType: capabilities.MessageTypes?.[0]?.Id ?? 0,
         }
-      : defaultConfig
+      : type === "Output"
+        ? // otherwise every value above 0 is full brightness
+          { ...defaultConfig, PwmMode: !!capabilities.Pwm }
+        : defaultConfig
 
   return {
     GUID: `device-test:${controller.Serial}:${device.Name}`,

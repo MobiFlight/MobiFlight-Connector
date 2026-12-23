@@ -1,3 +1,4 @@
+import DeviceInputEvent from "@/components/controllers/DeviceInputEvent"
 import DragHandle from "@/components/DragHandle"
 import DeviceIcon from "@/components/icons/DeviceIcon"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -7,6 +8,7 @@ import {
   getI2CAddress,
 } from "@/lib/controller"
 import { CustomPointerSensor } from "@/lib/dnd-kit/CustomPointerSensor"
+import { DeviceInputState } from "@/lib/hooks/useInputEvents"
 import { cn } from "@/lib/utils"
 import { CustomDeviceDefinition, FirmwareDevice } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
@@ -43,6 +45,8 @@ const matchesFilter = (
 }
 
 type SortableDeviceListItemProps = {
+  /** The serial of the controller */
+  serial: string
   /** Stays the same when the device moves */
   id: string
   device: FirmwareDevice
@@ -50,17 +54,21 @@ type SortableDeviceListItemProps = {
   selectedIndex: number | undefined
   onSelect: (index: number) => void
   getConnection: (device: FirmwareDevice) => string
+  /** The last event of an input device; undefined before the first one */
+  inputState?: DeviceInputState
   container: React.RefObject<HTMLElement | null>
   isSortingDisabled: boolean
 }
 
 const SortableDeviceListItem = ({
+  serial,
   id,
   device,
   index,
   selectedIndex,
   onSelect,
   getConnection,
+  inputState,
   container,
   isSortingDisabled,
 }: SortableDeviceListItemProps) => {
@@ -80,12 +88,19 @@ const SortableDeviceListItem = ({
       ref={ref}
       aria-current={index === selectedIndex ? "true" : undefined}
       className="group/row bg-background"
+      data-active={inputState?.active || undefined}
     >
       <button
         ref={handleRef}
         type="button"
         aria-current={index === selectedIndex ? "true" : undefined}
-        className="focus-visible:bg-muted hover:bg-muted/40 aria-current:bg-primary/10 flex w-full cursor-pointer flex-row items-center gap-3 px-3 py-2 pl-0 text-left outline-hidden"
+        className={cn(
+          "flex w-full cursor-pointer flex-row items-center gap-3 px-3 py-2 pl-0 text-left outline-hidden",
+          // appears at once, fades out quickly
+          inputState?.active
+            ? "dark:bg-cfginput/30 bg-teal-500/10"
+            : "focus-visible:bg-muted hover:bg-muted/40 aria-current:bg-primary/10 transition duration-500 ease-out motion-reduce:transition-none",
+        )}
         onClick={() => onSelect(index)}
       >
         <span className={cn(isSortingDisabled && "invisible")}>
@@ -103,6 +118,13 @@ const SortableDeviceListItem = ({
             })}
           </span>
         </span>
+        {inputState && (
+          <DeviceInputEvent
+            serial={serial}
+            device={device}
+            inputState={inputState}
+          />
+        )}
         <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
           {getConnection(device)}
         </span>
@@ -112,7 +134,11 @@ const SortableDeviceListItem = ({
 }
 
 type DeviceListProps = {
+  /** The serial of the controller */
+  serial: string
   devices: FirmwareDevice[]
+  /** The last event per device name */
+  inputStates: Record<string, DeviceInputState>
   /** The custom devices the firmware supports */
   definitions?: CustomDeviceDefinition[]
   filterText: string
@@ -124,7 +150,9 @@ type DeviceListProps = {
 
 /** The devices of the device configuration that match the filter */
 const DeviceList = ({
+  serial,
   devices,
+  inputStates,
   definitions,
   filterText,
   selectedIndex,
@@ -174,11 +202,13 @@ const DeviceList = ({
             <SortableDeviceListItem
               key={getId(device, index)}
               id={getId(device, index)}
+              serial={serial}
               device={device}
               index={index}
               selectedIndex={selectedIndex}
               onSelect={onSelect}
               getConnection={getConnection}
+              inputState={inputStates[device.Name]}
               container={container}
               // the positions in a filtered list aren't the real ones
               isSortingDisabled={readOnly || filterText.trim() !== ""}

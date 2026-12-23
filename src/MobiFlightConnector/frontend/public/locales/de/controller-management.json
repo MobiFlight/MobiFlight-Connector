@@ -244,6 +244,12 @@
         },
         "AdditionalSettings": "Zusätzliche Einstellungen"
       },
+      "Test": {
+        "Title": "Test",
+        "Value": "Wert",
+        "InputHint": "Drücke oder drehe das Gerät, um seine Ereignisse hier zu sehen.",
+        "ApplyFirst": "Wende deine Änderungen an, um das Gerät zu testen."
+      },
       "ReadOnly": {
         "FirmwareOutdated": "Aktualisiere die Firmware, um Änderungen vorzunehmen.",
         "FirmwareJob": "Warte, bis der Controller bereit ist."

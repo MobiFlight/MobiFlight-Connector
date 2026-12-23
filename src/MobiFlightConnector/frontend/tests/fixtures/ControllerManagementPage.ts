@@ -179,6 +179,18 @@ export class ControllerManagementPage {
         FirmwareJob: firmwareJob,
         Devices: [
           { Name: "Battery master", Label: "Battery master", Type: "Button" },
+          {
+            Name: "Gear down LED",
+            Label: "Gear down LED",
+            Type: "Output",
+            Capabilities: { Pwm: true },
+          },
+          {
+            Name: "Altimeter display",
+            Label: "Altimeter display",
+            Type: "LcdDisplay",
+            Capabilities: { Rows: 2, Columns: 16 },
+          },
         ],
         // 2, 3 and 8 are used, the LCD display uses 20 and 21
         Pins: [
@@ -318,21 +330,24 @@ export class ControllerManagementPage {
 
   /**
    * Publishes a MobiFlight controller with one device of every output type and a HID controller with an output.
-   * The MobiFlight controller has outdated firmware and, if given, a firmware job.
+   * The MobiFlight controller has outdated firmware by default and, if given, a firmware job.
    */
-  async initWithOutputControllers(firmwareJob?: FirmwareJob) {
+  async initWithOutputControllers(
+    firmwareJob?: FirmwareJob,
+    firmware: ControllerFirmware = {
+      Current: "2.5.1",
+      Latest: "3.1.4",
+      UpdateAvailable: true,
+      CanResetBoard: true,
+    },
+  ) {
     const controllers: Partial<Controller>[] = [
       {
         Name: "Overhead Panel",
         Serial: "SN-OVERHEAD",
         ConnectionStatus: "Detected",
         Enabled: true,
-        Firmware: {
-          Current: "2.5.1",
-          Latest: "3.1.4",
-          UpdateAvailable: true,
-          CanResetBoard: true,
-        },
+        Firmware: firmware,
         FirmwareJob: firmwareJob,
         VendorId: "2341",
         ProductId: "0042",
@@ -385,6 +400,59 @@ export class ControllerManagementPage {
             },
           },
         ],
+        DeviceConfiguration: {
+          ModuleType: "MobiFlight Mega",
+          ModuleName: "Overhead Panel",
+          Items: [
+            { Type: "Output", Name: "Beacon", Pin: "8" },
+            {
+              Type: "LedModule",
+              Name: "Altitude",
+              DinPin: "9",
+              ClsPin: "10",
+              ClkPin: "11",
+              Brightness: 15,
+              NumModules: "1",
+              ModelType: "0",
+            },
+            {
+              Type: "LcdDisplay",
+              Name: "Radio LCD",
+              Address: 39,
+              Cols: 16,
+              Lines: 2,
+            },
+            { Type: "Servo", Name: "Flaps", DataPin: "12" },
+            {
+              Type: "Stepper",
+              Name: "Gauge",
+              Pin1: "22",
+              Pin2: "23",
+              Pin3: "24",
+              Pin4: "25",
+              BtnPin: "0",
+              Mode: 0,
+              Backlash: 0,
+              Deactivate: false,
+              Profile: 0,
+            },
+            {
+              Type: "ShiftRegister",
+              Name: "Warnings",
+              LatchPin: "26",
+              ClockPin: "27",
+              DataPin: "28",
+              NumModules: "1",
+            },
+            {
+              Type: "CustomDevice",
+              Name: "GNC255",
+              CustomType: "MOBIFLIGHT_GNC255",
+              ConfiguredPins: ["29", "30", "31"],
+              Config: "",
+            },
+          ],
+        },
       },
       {
         Name: "Throttle",

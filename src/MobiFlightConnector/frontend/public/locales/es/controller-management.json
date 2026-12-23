@@ -244,6 +244,12 @@
         },
         "AdditionalSettings": "Ajustes adicionales"
       },
+      "Test": {
+        "Title": "Prueba",
+        "Value": "Valor",
+        "InputHint": "Pulsa o gira el dispositivo para ver aquí sus eventos.",
+        "ApplyFirst": "Aplica tus cambios para probar el dispositivo."
+      },
       "ReadOnly": {
         "FirmwareOutdated": "Actualiza el firmware para hacer cambios.",
         "FirmwareJob": "Espera hasta que el controlador esté listo."
