@@ -1,6 +1,6 @@
 import ConfirmationDialog from "@/components/ConfirmationDialog"
 import AddDeviceDrawer from "@/components/controllers/AddDeviceDrawer"
-import BoardTypeDialog from "@/components/controllers/BoardTypeDialog"
+import DeviceConfigurationFileActions from "@/components/controllers/DeviceConfigurationFileActions"
 import DeviceConfigurationStatus from "@/components/controllers/DeviceConfigurationStatus"
 import DeviceForm from "@/components/controllers/DeviceForm"
 import DeviceList from "@/components/controllers/DeviceList"
@@ -16,11 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import {
-  openDeviceConfiguration,
-  saveDeviceConfiguration,
-  uploadDeviceConfiguration,
-} from "@/lib/controller"
+import { uploadDeviceConfiguration } from "@/lib/controller"
 import {
   createCustomDevice,
   createDevice,
@@ -31,17 +27,9 @@ import { useAppMessage } from "@/lib/hooks/appMessage"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
 import { useInputEvents } from "@/lib/hooks/useInputEvents"
 import { useControllerStore } from "@/stores/controllerStore"
-import { DeviceConfiguration, FirmwareDevice } from "@/types/controller"
-import {
-  DeviceConfigurationOpened,
-  FirmwareJobFinished,
-} from "@/types/messages"
-import {
-  IconChevronLeft,
-  IconFileExport,
-  IconFileImport,
-  IconPlus,
-} from "@tabler/icons-react"
+import { FirmwareDevice } from "@/types/controller"
+import { FirmwareJobFinished } from "@/types/messages"
+import { IconChevronLeft, IconPlus } from "@tabler/icons-react"
 import { isEqual } from "lodash-es"
 import { useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
@@ -62,8 +50,7 @@ const DeviceConfigurationEditor = () => {
   const configRoute = `${controllerRoute}/config`
   const [filterText, setFilterText] = useState("")
   const [isAddDeviceOpen, setIsAddDeviceOpen] = useState(false)
-  // What the user wants to do although there are changes that aren't uploaded yet
-  const [actionToConfirm, setActionToConfirm] = useState<"leave" | "openFile">()
+  const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false)
 
   const job = controller?.FirmwareJob
   const runningJob = job && !job.Failed ? job : undefined
@@ -171,43 +158,18 @@ const DeviceConfigurationEditor = () => {
   const handleBackClick = () => {
     // changes that are being uploaded aren't lost
     if (hasChanges && !runningJob) {
-      setActionToConfirm("leave")
+      setIsLeaveConfirmOpen(true)
       return
     }
     leaveEditor()
   }
 
-  const openFile = () => {
-    if (controller) openDeviceConfiguration(controller.Serial)
-  }
-
-  const handleOpenFileClick = () => {
-    if (hasChanges) setActionToConfirm("openFile")
-    else openFile()
-  }
-
-  const showOpenedFile = (file: DeviceConfiguration) => {
-    setDraft(file.Items)
+  const showOpenedDevices = (openedDevices: FirmwareDevice[]) => {
+    setDraft(openedDevices)
     setShowNameProblems(false)
     setFilterText("")
     showDevice(0)
   }
-
-  // The file that is made for another board type, until the user decides whether to open it
-  const [otherBoardFile, setOtherBoardFile] = useState<DeviceConfiguration>()
-  const [isBoardTypeDialogOpen, setIsBoardTypeDialogOpen] = useState(false)
-
-  useAppMessage("DeviceConfigurationOpened", (message) => {
-    const { Serial, DeviceConfiguration: file } =
-      message.payload as DeviceConfigurationOpened
-    if (Serial !== serial) return
-    if (file.ModuleType === deviceConfiguration?.ModuleType) {
-      showOpenedFile(file)
-      return
-    }
-    setOtherBoardFile(file)
-    setIsBoardTypeDialogOpen(true)
-  })
 
   const applyChanges = () => {
     if (!controller || !devices) return
@@ -247,34 +209,14 @@ const DeviceConfigurationEditor = () => {
                 <div className="ml-auto flex flex-row items-center gap-2 self-center">
                   <DeviceConfigurationStatus controller={controller} />
                   {devices && (
-                    <>
-                      <span title={readOnlyReason}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={!!readOnlyReason}
-                          onClick={handleOpenFileClick}
-                        >
-                          <IconFileImport />
-                          {t(
-                            "ControllerManagement.DeviceConfiguration.OpenFile",
-                          )}
-                        </Button>
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={!!runningJob}
-                        onClick={() =>
-                          saveDeviceConfiguration(controller.Serial, devices)
-                        }
-                      >
-                        <IconFileExport />
-                        {t(
-                          "ControllerManagement.DeviceConfiguration.SaveToFile",
-                        )}
-                      </Button>
-                    </>
+                    <DeviceConfigurationFileActions
+                      controller={controller}
+                      devices={devices}
+                      hasChanges={hasChanges}
+                      isJobRunning={!!runningJob}
+                      readOnlyReason={readOnlyReason}
+                      onOpen={showOpenedDevices}
+                    />
                   )}
                 </div>
               )}
@@ -374,22 +316,10 @@ const DeviceConfigurationEditor = () => {
             )}
           </CardContent>
           <ConfirmationDialog
-            open={!!actionToConfirm}
-            onOpenChange={() => setActionToConfirm(undefined)}
-            discardChanges={() => {
-              setActionToConfirm(undefined)
-              // the changes stay until the user has chosen a file
-              if (actionToConfirm === "openFile") openFile()
-              else leaveEditor()
-            }}
-            keepEditing={() => setActionToConfirm(undefined)}
-          />
-          <BoardTypeDialog
-            open={isBoardTypeDialogOpen}
-            onOpenChange={setIsBoardTypeDialogOpen}
-            fileBoardType={otherBoardFile?.ModuleType}
-            boardType={deviceConfiguration?.ModuleType}
-            onConfirm={() => otherBoardFile && showOpenedFile(otherBoardFile)}
+            open={isLeaveConfirmOpen}
+            onOpenChange={setIsLeaveConfirmOpen}
+            discardChanges={leaveEditor}
+            keepEditing={() => setIsLeaveConfirmOpen(false)}
           />
           <ErrorBoundary FallbackComponent={ErrorFallback}>
             <AddDeviceDrawer
