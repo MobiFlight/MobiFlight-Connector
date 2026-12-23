@@ -25,6 +25,7 @@ const AVAILABLE_DEVICES = {
   },
   LedModule: { name: "LedModule", limit: "MaxLedSegments", pinCount: 3 },
   Stepper: { name: "Stepper", limit: "MaxSteppers", pinCount: 4 },
+  LcdDisplay: { name: "LcdDisplay", limit: "MaxLcdI2C", pinCount: 0 },
 } as const satisfies Partial<
   Record<
     FirmwareDevice["Type"],
@@ -62,14 +63,34 @@ export const getFreePins = (
   )
 }
 
+/** Several I2C devices can share the I2C pins, but no other device can use them */
+const getI2CProblem = (
+  pins: BoardPin[],
+  devices: FirmwareDevice[],
+): "NoI2CPins" | "I2CPinsUsed" | undefined => {
+  const i2cPins = pins.filter((pin) => pin.isI2C)
+  if (i2cPins.length === 0) return "NoI2CPins"
+  const usedPins = new Set(devices.flatMap(getDevicePins))
+  if (i2cPins.some((pin) => usedPins.has(`${pin.Pin}`))) return "I2CPinsUsed"
+  return undefined
+}
+
+export type AddDeviceProblem =
+  | "LimitReached"
+  | "NotEnoughPins"
+  | "NoI2CPins"
+  | "I2CPinsUsed"
+
 /** Why no more device of this type can be added; undefined if it can */
 export const getAddDeviceProblem = (
   type: AvailableDeviceType,
   controller: Controller | undefined,
   devices: FirmwareDevice[],
-): "LimitReached" | "NotEnoughPins" | undefined => {
+): AddDeviceProblem | undefined => {
   const count = devices.filter((device) => device.Type === type).length
   if (count >= getDeviceLimit(type, controller)) return "LimitReached"
+  if (type === "LcdDisplay")
+    return getI2CProblem(controller?.Pins ?? [], devices)
   const supportedPins = getSupportedPins(type, controller?.Pins ?? [])
   const freePins = getFreePins(supportedPins, devices)
   if (freePins.length < AVAILABLE_DEVICES[type].pinCount) return "NotEnoughPins"

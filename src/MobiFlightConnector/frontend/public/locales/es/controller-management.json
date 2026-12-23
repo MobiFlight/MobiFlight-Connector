@@ -167,7 +167,9 @@
           "Servo": "Agujas que se mueven en un rango fijo",
           "Stepper": "Instrumentos con giros exactos o completos",
           "ShiftRegister": "Muchos LED con 3 pines"
-        }
+        },
+        "NoI2CPins": "Esta placa no tiene pines I2C",
+        "I2CPinsUsed": "Otros dispositivos usan los pines I2C"
       },
       "Form": {
         "Name": "Nombre",
@@ -225,7 +227,10 @@
           "2": "Controlador"
         },
         "Backlash": "Holgura",
-        "Deactivate": "Apagar el stepper cuando alcance su posición"
+        "Deactivate": "Apagar el stepper cuando alcance su posición",
+        "Address": "Dirección",
+        "Columns": "Columnas",
+        "Lines": "Líneas"
       },
       "ReadOnly": {
         "FirmwareOutdated": "Actualiza el firmware para hacer cambios.",

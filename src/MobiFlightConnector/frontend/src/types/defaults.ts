@@ -202,6 +202,8 @@ export const FirmwareDeviceDefaults = {
         return FirmwareDeviceDefaults.createLedModule(name, pins)
       case "Stepper":
         return FirmwareDeviceDefaults.createStepper(name, pins)
+      case "LcdDisplay":
+        return FirmwareDeviceDefaults.createLcdDisplay(name)
       default:
         throw new Error(`Unsupported firmware device type: ${type}`)
     }
@@ -287,5 +289,12 @@ export const FirmwareDeviceDefaults = {
     Backlash: 0,
     Deactivate: false,
     Profile: 0,
+  }),
+  createLcdDisplay: (name: string): FirmwareDevice => ({
+    Type: "LcdDisplay",
+    Name: name,
+    Address: 0x27,
+    Cols: 16,
+    Lines: 2,
   }),
 }

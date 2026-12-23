@@ -167,7 +167,9 @@
           "Servo": "Pointers that move within a fixed range",
           "Stepper": "Gauges that need exact or full turns",
           "ShiftRegister": "Many LEDs on 3 pins"
-        }
+        },
+        "NoI2CPins": "This board has no I2C pins",
+        "I2CPinsUsed": "Other devices use the I2C pins"
       },
       "Form": {
         "Name": "Name",
@@ -225,7 +227,10 @@
           "2": "Driver"
         },
         "Backlash": "Backlash",
-        "Deactivate": "Turn off the stepper when it reaches its position"
+        "Deactivate": "Turn off the stepper when it reaches its position",
+        "Address": "Address",
+        "Columns": "Columns",
+        "Lines": "Lines"
       },
       "ReadOnly": {
         "FirmwareOutdated": "Update the firmware to make changes.",

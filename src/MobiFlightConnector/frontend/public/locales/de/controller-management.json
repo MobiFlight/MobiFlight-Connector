@@ -167,7 +167,9 @@
           "Servo": "Zeiger mit festem Bewegungsbereich",
           "Stepper": "Instrumente mit genauen oder ganzen Umdrehungen",
           "ShiftRegister": "Viele LEDs an 3 Pins"
-        }
+        },
+        "NoI2CPins": "Dieses Board hat keine I2C-Pins",
+        "I2CPinsUsed": "Andere Geräte verwenden die I2C-Pins"
       },
       "Form": {
         "Name": "Name",
@@ -225,7 +227,10 @@
           "2": "Treiber"
         },
         "Backlash": "Spiel",
-        "Deactivate": "Stepper ausschalten, wenn er seine Position erreicht"
+        "Deactivate": "Stepper ausschalten, wenn er seine Position erreicht",
+        "Address": "Adresse",
+        "Columns": "Spalten",
+        "Lines": "Zeilen"
       },
       "ReadOnly": {
         "FirmwareOutdated": "Aktualisiere die Firmware, um Änderungen vorzunehmen.",

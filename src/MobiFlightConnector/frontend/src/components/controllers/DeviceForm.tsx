@@ -1,5 +1,6 @@
 import AnalogInputPanel from "@/components/controllers/devices/AnalogInputPanel"
 import EncoderPanel from "@/components/controllers/devices/EncoderPanel"
+import LcdDisplayPanel from "@/components/controllers/devices/LcdDisplayPanel"
 import LedModulePanel from "@/components/controllers/devices/LedModulePanel"
 import ShiftRegisterPanel from "@/components/controllers/devices/ShiftRegisterPanel"
 import StepperPanel from "@/components/controllers/devices/StepperPanel"
@@ -175,6 +176,13 @@ const DeviceForm = ({
                 device={device}
                 onChange={onChange}
                 {...pinOptions}
+              />
+            )}
+            {device.Type === "LcdDisplay" && (
+              <LcdDisplayPanel
+                device={device}
+                onChange={onChange}
+                disabled={pinOptions.disabled}
               />
             )}
           </div>

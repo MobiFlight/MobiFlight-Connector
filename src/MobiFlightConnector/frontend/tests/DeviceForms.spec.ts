@@ -339,4 +339,78 @@ test.describe("Device Forms", () => {
       await expect(pin4).toHaveText("A1")
     })
   })
+
+  test("Device form edits an LCD display", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { name, openAddDevice, applyChanges } = await openDeviceConfiguration(
+      controllerManagementPage,
+      "Overhead Panel",
+    )
+    const address = page.getByLabel("Address")
+    const columns = page.getByLabel("Columns")
+    const lines = page.getByLabel("Lines")
+
+    await test.step("Add a second LCD display on the same I2C pins", async () => {
+      const drawer = await openAddDevice()
+      await drawer.getByRole("button", { name: /^LCD Display/ }).click()
+      await expect(name).toHaveValue("LcdDisplay")
+      await expect(address).toHaveText("0x27")
+      await expect(columns).toHaveValue("16")
+      await expect(lines).toHaveValue("2")
+    })
+
+    await test.step("Change the address and the size", async () => {
+      await address.click()
+      await expect(page.getByRole("option")).toHaveCount(16)
+      await page.getByRole("option", { name: "0x3F" }).click()
+      await expect(address).toHaveText("0x3F")
+      await columns.fill("20")
+      await lines.fill("4")
+      expect((await applyChanges()).slice(6)).toEqual([
+        {
+          Type: "LcdDisplay",
+          Name: "LcdDisplay",
+          Address: 63,
+          Cols: 20,
+          Lines: 4,
+        },
+      ])
+    })
+
+    await test.step("Grey out the type when another device uses an I2C pin", async () => {
+      const removeButton = page.getByRole("button", { name: "Remove" })
+      await removeButton.click()
+      await expect(name).toHaveValue("Switches")
+      await page.getByRole("button", { name: "Altimeter display" }).click()
+      await expect(name).toHaveValue("Altimeter display")
+      await removeButton.click()
+      await expect(name).toHaveValue("Flaps gauge")
+      let drawer = await openAddDevice()
+      await drawer.getByRole("button", { name: /^Button/ }).click()
+      await expect(page.getByLabel("Pin", { exact: true })).toHaveText("20")
+      drawer = await openAddDevice()
+      await expect(
+        drawer.getByRole("button", {
+          name: "LCD Display Other devices use the I2C pins",
+        }),
+      ).toBeDisabled()
+      await page.keyboard.press("Escape")
+    })
+
+    await test.step("Grey out the type on a board without I2C pins", async () => {
+      await page.getByRole("button", { name: "Go back" }).click()
+      await page.getByRole("link", { name: "Radio Panel" }).click()
+      await page
+        .getByRole("link", { name: "Edit device configuration" })
+        .click()
+      const drawer = await openAddDevice()
+      await expect(
+        drawer.getByRole("button", {
+          name: "LCD Display This board has no I2C pins",
+        }),
+      ).toBeDisabled()
+    })
+  })
 })
