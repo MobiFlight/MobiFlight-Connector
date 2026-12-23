@@ -89,5 +89,49 @@ namespace MobiFlightUnitTests.MobiFlight.Joysticks
         }
 
         #endregion
+
+        #region IsHandledAsHidController
+
+        [TestMethod()]
+        [DataRow(0xA616, 0x5750, DisplayName = "RMP Cube")]
+        [DataRow(0xA516, 0xC987, DisplayName = "EFIS Cube")]
+        [DataRow(0xA316, 0xC787, DisplayName = "FCU Cube")]
+        [DataRow(0xA716, 0xCB87, DisplayName = "OVHD Cube")]
+        [DataRow(0x06A3, 0x0D67, DisplayName = "Logitech Switch Panel")]
+        [DataRow(0x06A3, 0x0D05, DisplayName = "Logitech Radio Panel")]
+        [DataRow(0x06A3, 0x0D06, DisplayName = "Logitech Multi Panel")]
+        [DataRow(0x346E, 0x1305, DisplayName = "MOZA MA3F MFCD Display")]
+        [DataRow(0x346E, 0x1306, DisplayName = "MOZA MB7F MFCD Display")]
+        // Issue 3721: DirectInput reports this one as "MOZA MA3F Control Module"
+        [DataRow(0x346E, 0x1304, DisplayName = "MOZA MGX1000 Instrument Panel")]
+        public void IsHandledAsHidController_ReturnsTrue_WhenDefinitionIsHidController(int vendorId, int productId)
+        {
+            // Arrange
+            var manager = CreateManager();
+
+            // Act
+            var result = manager.IsHandledAsHidController(vendorId, productId);
+
+            // Assert
+            Assert.IsTrue(result);
+        }
+
+        [TestMethod()]
+        [DataRow(0x346E, 0xFFFF, DisplayName = "MOZA device without definition")]
+        [DataRow(0x231D, 0x0200, DisplayName = "VKB Gladiator, definition for a DirectInput controller")]
+        [DataRow(0, 0, DisplayName = "Device without ids")]
+        public void IsHandledAsHidController_ReturnsFalse_WhenDeviceIsNotAHidController(int vendorId, int productId)
+        {
+            // Arrange
+            var manager = CreateManager();
+
+            // Act
+            var result = manager.IsHandledAsHidController(vendorId, productId);
+
+            // Assert
+            Assert.IsFalse(result);
+        }
+
+        #endregion
     }
 }

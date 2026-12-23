@@ -92,6 +92,15 @@ namespace MobiFlight
         }
 
         /// <summary>
+        /// Checks if a device is connected by <see cref="ConnectHidControllers"/> and must be skipped as a DirectInput controller.
+        /// </summary>
+        internal bool IsHandledAsHidController(int vendorId, int productId)
+        {
+            // Issue 3721: The DirectInput name can differ from the definition's name, so look up the definition by id.
+            return HidControllerFactory.CanCreate(GetDefinitionByProductId(vendorId, productId)?.InstanceName);
+        }
+
+        /// <summary>
         /// Loads all joystick definitions from disk.
         /// </summary>
         public void LoadDefinitions()
@@ -241,15 +250,15 @@ namespace MobiFlight
                             return;
                         }
 
-                        // Check if this device should be handled later as an HID controller
-                        if (HidControllerFactory.CanCreate(d.InstanceName))
-                        {
-                            return;
-                        }
-
                         var diJoystick = new SharpDX.DirectInput.Joystick(di, d.InstanceGuid);
                         var productId = diJoystick.Properties.ProductId;
                         var vendorId = diJoystick.Properties.VendorId;
+
+                        // Check if this device should be handled later as an HID controller
+                        if (IsHandledAsHidController(vendorId, productId))
+                        {
+                            return;
+                        }
 
                         // Get the product name (handles special cases like VKB)
                         string productName = ControllerFactory.GetProductName(d, diJoystick, vendorId);
