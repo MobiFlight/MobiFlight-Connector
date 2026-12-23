@@ -1,7 +1,6 @@
-import ComboBox from "@/components/ComboBox"
 import PinField, { PinOptions } from "@/components/controllers/PinField"
+import SelectField from "@/components/controllers/SelectField"
 import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
 import { FirmwareDevice } from "@/types/controller"
 import { IconArrowsExchange } from "@tabler/icons-react"
 import { useTranslation } from "react-i18next"
@@ -54,31 +53,19 @@ const EncoderPanel = ({
         <IconArrowsExchange />
         {t("ControllerManagement.DeviceConfiguration.Form.SwapDirection")}
       </Button>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="device-encoder-type">
-          {t("ControllerManagement.DeviceConfiguration.Form.EncoderType")}
-        </Label>
-        <ComboBox
-          id="device-encoder-type"
-          variant="nofilter"
-          widthClass="w-72"
-          items={ENCODER_TYPES}
-          selected={device.EncoderType}
-          getValue={(type) => type}
-          getLabel={(type) =>
-            t(
-              `ControllerManagement.DeviceConfiguration.Form.EncoderTypes.${type}`,
-            )
-          }
-          isSelected={(type, selected) => type === selected}
-          // selecting the current type again would clear it
-          setSelected={(EncoderType) =>
-            EncoderType && onChange({ ...device, EncoderType })
-          }
-          disabled={pinOptions.disabled}
-          align="start"
-        />
-      </div>
+      <SelectField
+        id="device-encoder-type"
+        label={t("ControllerManagement.DeviceConfiguration.Form.EncoderType")}
+        options={ENCODER_TYPES.map((type) => ({
+          value: type,
+          label: t(
+            `ControllerManagement.DeviceConfiguration.Form.EncoderTypes.${type}`,
+          ),
+        }))}
+        value={device.EncoderType}
+        onChange={(EncoderType) => onChange({ ...device, EncoderType })}
+        disabled={pinOptions.disabled}
+      />
     </>
   )
 }
