@@ -26,6 +26,11 @@ const AVAILABLE_DEVICES = {
   LedModule: { name: "LedModule", limit: "MaxLedSegments", pinCount: 3 },
   Stepper: { name: "Stepper", limit: "MaxSteppers", pinCount: 4 },
   LcdDisplay: { name: "LcdDisplay", limit: "MaxLcdI2C", pinCount: 0 },
+  InputMultiplexer: {
+    name: "Multiplexer",
+    limit: "MaxInputMultiplexer",
+    pinCount: 5,
+  },
 } as const satisfies Partial<
   Record<
     FirmwareDevice["Type"],
@@ -63,6 +68,20 @@ export const getFreePins = (
   )
 }
 
+/** The select pins that all multiplexers of the controller share; empty without a multiplexer */
+const getSharedSelectPins = (devices: FirmwareDevice[]) =>
+  devices.find((device) => device.Type === "InputMultiplexer")?.Selector
+    .PinSx ?? []
+
+/** How many free pins a new device needs */
+const getRequiredPinCount = (
+  type: AvailableDeviceType,
+  devices: FirmwareDevice[],
+) =>
+  type === "InputMultiplexer"
+    ? AVAILABLE_DEVICES[type].pinCount - getSharedSelectPins(devices).length
+    : AVAILABLE_DEVICES[type].pinCount
+
 /** Several I2C devices can share the I2C pins, but no other device can use them */
 const getI2CProblem = (
   pins: BoardPin[],
@@ -93,7 +112,8 @@ export const getAddDeviceProblem = (
     return getI2CProblem(controller?.Pins ?? [], devices)
   const supportedPins = getSupportedPins(type, controller?.Pins ?? [])
   const freePins = getFreePins(supportedPins, devices)
-  if (freePins.length < AVAILABLE_DEVICES[type].pinCount) return "NotEnoughPins"
+  if (freePins.length < getRequiredPinCount(type, devices))
+    return "NotEnoughPins"
   return undefined
 }
 
@@ -113,17 +133,35 @@ export const createDevice = (
   controller: Controller | undefined,
   devices: FirmwareDevice[],
 ): FirmwareDevice | undefined => {
-  const { name, pinCount } = AVAILABLE_DEVICES[type]
+  const { name } = AVAILABLE_DEVICES[type]
+  const pinCount = getRequiredPinCount(type, devices)
   const supportedPins = getSupportedPins(type, controller?.Pins ?? [])
   const freePins = getFreePins(supportedPins, devices)
   if (freePins.length < pinCount) return undefined
   const pins = freePins.slice(0, pinCount).map((pin) => `${pin.Pin}`)
+  if (type === "InputMultiplexer") pins.unshift(...getSharedSelectPins(devices))
   return FirmwareDeviceDefaults.createByType(
     type,
     getFreeName(name, devices),
     pins,
   )
 }
+
+/** The devices with one of them changed; new select pins apply to all multiplexers */
+export const replaceDevice = (
+  devices: FirmwareDevice[],
+  changedIndex: number,
+  changed: FirmwareDevice,
+): FirmwareDevice[] =>
+  devices.map((device, index) => {
+    if (index === changedIndex) return changed
+    if (
+      device.Type === "InputMultiplexer" &&
+      changed.Type === "InputMultiplexer"
+    )
+      return { ...device, Selector: changed.Selector }
+    return device
+  })
 
 /** Same rules as MobiFlightModule.IsValidDeviceName: the firmware uses these characters as separators */
 export const MAX_DEVICE_NAME_LENGTH = 24

@@ -18,6 +18,7 @@ import {
   AvailableDeviceType,
   createDevice,
   getNameProblem,
+  replaceDevice,
 } from "@/lib/deviceConfiguration"
 import { useAppMessage } from "@/lib/hooks/appMessage"
 import { useErrorFallbackTest } from "@/lib/hooks/useErrorFallbackTest"
@@ -118,12 +119,10 @@ const DeviceConfigurationEditor = () => {
     setFilterText("")
   }
 
-  const updateSelectedDevice = (updated: FirmwareDevice) =>
-    setDraft(
-      devices?.map((device, index) =>
-        index === selectedIndex ? updated : device,
-      ),
-    )
+  const updateSelectedDevice = (updated: FirmwareDevice) => {
+    if (!devices || selectedIndex === undefined) return
+    setDraft(replaceDevice(devices, selectedIndex, updated))
+  }
 
   const removeSelectedDevice = () => {
     if (!devices || selectedIndex === undefined) return

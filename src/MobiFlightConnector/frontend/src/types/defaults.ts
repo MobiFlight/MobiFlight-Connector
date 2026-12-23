@@ -204,6 +204,8 @@ export const FirmwareDeviceDefaults = {
         return FirmwareDeviceDefaults.createStepper(name, pins)
       case "LcdDisplay":
         return FirmwareDeviceDefaults.createLcdDisplay(name)
+      case "InputMultiplexer":
+        return FirmwareDeviceDefaults.createInputMultiplexer(name, pins)
       default:
         throw new Error(`Unsupported firmware device type: ${type}`)
     }
@@ -296,5 +298,13 @@ export const FirmwareDeviceDefaults = {
     Address: 0x27,
     Cols: 16,
     Lines: 2,
+  }),
+  /** The first 4 pins are the select pins, the last one is the data pin */
+  createInputMultiplexer: (name: string, pins: string[]): FirmwareDevice => ({
+    Type: "InputMultiplexer",
+    Name: name,
+    DataPin: pins[4],
+    NumBytes: "2",
+    Selector: { PinSx: pins.slice(0, 4) },
   }),
 }

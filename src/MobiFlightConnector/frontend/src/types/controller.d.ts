@@ -64,6 +64,7 @@ export type ModuleLimits = {
   MaxLedSegments: number
   MaxSteppers: number
   MaxLcdI2C: number
+  MaxInputMultiplexer: number
 }
 
 /** The device configuration of a MobiFlight controller; pins are pin numbers as text, e.g. "22" */

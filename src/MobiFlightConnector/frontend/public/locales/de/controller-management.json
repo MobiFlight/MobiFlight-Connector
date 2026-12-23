@@ -230,7 +230,14 @@
         "Deactivate": "Stepper ausschalten, wenn er seine Position erreicht",
         "Address": "Adresse",
         "Columns": "Spalten",
-        "Lines": "Zeilen"
+        "Lines": "Zeilen",
+        "PinSelect": "Select-Pin S{{number}}",
+        "PinSelectHint": "Alle Multiplexer des Controllers teilen sich die Select-Pins.",
+        "MultiplexerType": "Multiplexer-Typ",
+        "MultiplexerTypes": {
+          "1": "8 Bit (74x4051)",
+          "2": "16 Bit (74x4067)"
+        }
       },
       "ReadOnly": {
         "FirmwareOutdated": "Aktualisiere die Firmware, um Änderungen vorzunehmen.",

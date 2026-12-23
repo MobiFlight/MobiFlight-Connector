@@ -230,7 +230,14 @@
         "Deactivate": "Turn off the stepper when it reaches its position",
         "Address": "Address",
         "Columns": "Columns",
-        "Lines": "Lines"
+        "Lines": "Lines",
+        "PinSelect": "Select pin S{{number}}",
+        "PinSelectHint": "All multiplexers of the controller share the select pins.",
+        "MultiplexerType": "Multiplexer type",
+        "MultiplexerTypes": {
+          "1": "8-bit (74x4051)",
+          "2": "16-bit (74x4067)"
+        }
       },
       "ReadOnly": {
         "FirmwareOutdated": "Update the firmware to make changes.",

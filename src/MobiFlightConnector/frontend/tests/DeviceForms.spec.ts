@@ -419,4 +419,83 @@ test.describe("Device Forms", () => {
       ).toBeDisabled()
     })
   })
+
+  test("Device form edits an input multiplexer", async ({
+    controllerManagementPage,
+    page,
+  }) => {
+    const { name, openAddDevice, applyChanges } = await openDeviceConfiguration(
+      controllerManagementPage,
+      "Overhead Panel",
+    )
+    const dataPin = page.getByLabel("Data pin")
+    const selectPin0 = page.getByLabel("Select pin S0")
+    const multiplexerType = page.getByLabel("Multiplexer type")
+    const removeButton = page.getByRole("button", { name: "Remove" })
+
+    await test.step("Add a second multiplexer with the select pins of the first one", async () => {
+      const drawer = await openAddDevice()
+      await drawer.getByRole("button", { name: /^Input Multiplexer/ }).click()
+      await expect(name).toHaveValue("Multiplexer")
+      await expect(dataPin).toHaveText("23")
+      await expect(multiplexerType).toHaveText("16-bit (74x4067)")
+    })
+
+    await test.step("Change a select pin for all multiplexers", async () => {
+      await selectPin0.click()
+      await page.getByRole("option", { name: "A0" }).click()
+      await expect(selectPin0).toHaveText("A0")
+      await multiplexerType.click()
+      await page.getByRole("option", { name: "8-bit" }).click()
+      await expect(multiplexerType).toHaveText("8-bit (74x4051)")
+      expect((await applyChanges()).slice(5)).toEqual([
+        {
+          Type: "InputMultiplexer",
+          Name: "Switches",
+          DataPin: "44",
+          NumBytes: "2",
+          Selector: { PinSx: ["54", "46", "47", "48"] },
+        },
+        {
+          Type: "InputMultiplexer",
+          Name: "Multiplexer",
+          DataPin: "23",
+          NumBytes: "1",
+          Selector: { PinSx: ["54", "46", "47", "48"] },
+        },
+      ])
+    })
+
+    await test.step("Keep the select pins in use until the last multiplexer is removed", async () => {
+      await removeButton.click()
+      await expect(name).toHaveValue("Switches")
+      await expect(selectPin0).toHaveText("A0")
+      await removeButton.click()
+      await expect(name).toHaveValue("Flaps gauge")
+      const drawer = await openAddDevice()
+      // the first multiplexer needs 5 pins, and only 3 are free
+      await expect(
+        drawer.getByRole("button", {
+          name: "Input Multiplexer There are not enough free pins left",
+        }),
+      ).toBeDisabled()
+      await page.keyboard.press("Escape")
+    })
+
+    await test.step("Add the first multiplexer with the first free pins", async () => {
+      // removing the button and the stepper frees 3 more pins
+      await removeButton.click()
+      await expect(name).toHaveValue("Altimeter display")
+      await page.getByRole("button", { name: "Battery master" }).click()
+      await expect(name).toHaveValue("Battery master")
+      await removeButton.click()
+      await expect(name).toHaveValue("Heading knob")
+      const drawer = await openAddDevice()
+      await drawer.getByRole("button", { name: /^Input Multiplexer/ }).click()
+      await expect(name).toHaveValue("Multiplexer")
+      await expect(selectPin0).toHaveText("2")
+      await expect(page.getByLabel("Select pin S3")).toHaveText("23")
+      await expect(dataPin).toHaveText("A0")
+    })
+  })
 })

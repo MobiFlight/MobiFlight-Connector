@@ -1,5 +1,6 @@
 import AnalogInputPanel from "@/components/controllers/devices/AnalogInputPanel"
 import EncoderPanel from "@/components/controllers/devices/EncoderPanel"
+import InputMultiplexerPanel from "@/components/controllers/devices/InputMultiplexerPanel"
 import LcdDisplayPanel from "@/components/controllers/devices/LcdDisplayPanel"
 import LedModulePanel from "@/components/controllers/devices/LedModulePanel"
 import ShiftRegisterPanel from "@/components/controllers/devices/ShiftRegisterPanel"
@@ -173,6 +174,13 @@ const DeviceForm = ({
             )}
             {device.Type === "Stepper" && (
               <StepperPanel
+                device={device}
+                onChange={onChange}
+                {...pinOptions}
+              />
+            )}
+            {device.Type === "InputMultiplexer" && (
+              <InputMultiplexerPanel
                 device={device}
                 onChange={onChange}
                 {...pinOptions}
