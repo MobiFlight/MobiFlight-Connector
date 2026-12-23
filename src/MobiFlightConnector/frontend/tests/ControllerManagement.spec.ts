@@ -1673,7 +1673,7 @@ test.describe("Controller Management", () => {
         page.getByRole("heading", { name: "Arduino Mega 2560" }),
       ).toBeVisible()
       await controllerManagementPage.finishFirmwareInstall()
-      await expect(page).toHaveURL(/\/controllers\/SN-NEW\/edit$/)
+      await expect(page).toHaveURL(/\/controllers\/SN-NEW\/config\/0$/)
       await expect(
         page.getByRole("heading", { name: "Edit device configuration" }),
       ).toBeVisible()

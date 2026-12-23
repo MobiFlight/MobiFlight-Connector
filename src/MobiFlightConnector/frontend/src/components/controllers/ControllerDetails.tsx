@@ -212,7 +212,8 @@ const ControllerDetails = () => {
   const failedJob = job?.Failed ? job : undefined
   const succeededStep = succeededFirmwareJobs[controller.Serial]
   const installRoute = `/controllers/${encodeURIComponent(controller.Serial)}/install`
-  const editRoute = `/controllers/${encodeURIComponent(controller.Serial)}/edit`
+  // opens with the first device selected
+  const editRoute = `/controllers/${encodeURIComponent(controller.Serial)}/config/0`
   const metaInfo: { label: string; value: ReactNode }[] = [
     {
       label: t("ControllerManagement.Details.Type"),

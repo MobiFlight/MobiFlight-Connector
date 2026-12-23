@@ -676,7 +676,7 @@ export class ControllerManagementPage {
     )
   }
 
-  /** Opens a route of the controller management, e.g. "/SN-1/edit", and lets the component with the testid throw */
+  /** Opens a route of the controller management, e.g. "/SN-1/config", and lets the component with the testid throw */
   async gotoPageAndTriggerError(testid: string, path = "") {
     await this.mobiFlightPage.page.goto(
       `${this.getPageUrl()}${path}?triggerError=true&testid=${testid}`,

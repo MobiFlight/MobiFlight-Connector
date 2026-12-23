@@ -37,10 +37,12 @@ const DeviceConfigurationEditor = () => {
   const { trigger } = useErrorFallbackTest()
   trigger("device-configuration-editor")
   const navigate = useNavigate()
-  const { serial } = useParams()
+  const { serial, device: deviceParam } = useParams()
   const controller = useControllerStore((state) =>
     state.allControllers.find((c) => c.Serial === serial),
   )
+  const controllerRoute = `/controllers/${encodeURIComponent(serial ?? "")}`
+  const configRoute = `${controllerRoute}/config`
   const [filterText, setFilterText] = useState("")
   const [isAddDeviceOpen, setIsAddDeviceOpen] = useState(false)
 
@@ -82,8 +84,20 @@ const DeviceConfigurationEditor = () => {
       setDraft(undefined)
   })
 
-  // by position, because the name can change
-  const [selectedIndex, setSelectedIndex] = useState<number | undefined>(0)
+  // The route has the position of the selected device, because the name can change.
+  // It can be too high for a moment, because the route changes a little later than the devices
+  const selectedIndex =
+    devices && deviceParam !== undefined
+      ? Math.min(Number(deviceParam), devices.length - 1)
+      : undefined
+  // Going back opens the previous device
+  const selectDevice = (index: number) =>
+    navigate(`${configRoute}/${index}`, { replace: index === selectedIndex })
+  // Going back skips a device that the user didn't select
+  const showDevice = (index: number) =>
+    navigate(`${configRoute}/${index}`, { replace: true })
+  const closeDevice = () => navigate(configRoute)
+
   const selectedDevice =
     selectedIndex === undefined ? undefined : devices?.[selectedIndex]
   const [showNameProblems, setShowNameProblems] = useState(false)
@@ -99,7 +113,7 @@ const DeviceConfigurationEditor = () => {
     const device = createDevice(type, controller, devices)
     if (!device) return
     setDraft([...devices, device])
-    setSelectedIndex(devices.length)
+    selectDevice(devices.length)
     // otherwise the filter could hide the new device
     setFilterText("")
   }
@@ -116,13 +130,13 @@ const DeviceConfigurationEditor = () => {
     const remaining = devices.filter((_, index) => index !== selectedIndex)
     setDraft(remaining)
     // selects the next device, or the one before if it was the last
-    setSelectedIndex(Math.max(0, Math.min(selectedIndex, remaining.length - 1)))
+    showDevice(Math.max(0, Math.min(selectedIndex, remaining.length - 1)))
   }
 
   const discardChanges = () => {
     setDraft(undefined)
     // a closed form stays closed
-    if (selectedIndex !== undefined) setSelectedIndex(0)
+    if (selectedIndex !== undefined) showDevice(0)
     setShowNameProblems(false)
   }
 
@@ -133,7 +147,7 @@ const DeviceConfigurationEditor = () => {
       (device) => device && getNameProblem(device, devices),
     )
     setShowNameProblems(!!invalidDevice)
-    if (invalidDevice) setSelectedIndex(devices.indexOf(invalidDevice))
+    if (invalidDevice) showDevice(devices.indexOf(invalidDevice))
     else uploadDeviceConfiguration(controller.Serial, devices)
   }
 
@@ -153,7 +167,7 @@ const DeviceConfigurationEditor = () => {
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => navigate(`/controllers/${serial}`)}
+                onClick={() => navigate(controllerRoute)}
               >
                 <IconChevronLeft />
                 <span className="sr-only">{t("Dialog.General.GoBack")}</span>
@@ -238,7 +252,7 @@ const DeviceConfigurationEditor = () => {
                       devices={devices}
                       filterText={filterText}
                       selectedIndex={selectedIndex}
-                      onSelect={setSelectedIndex}
+                      onSelect={selectDevice}
                     />
                   </div>
                 )}
@@ -280,7 +294,7 @@ const DeviceConfigurationEditor = () => {
             showNameProblem={showNameProblems}
             onChange={updateSelectedDevice}
             onRemove={removeSelectedDevice}
-            onClose={() => setSelectedIndex(undefined)}
+            onClose={closeDevice}
           />
         )}
       </SplitViewLayout.Right>

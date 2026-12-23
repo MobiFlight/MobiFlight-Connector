@@ -58,7 +58,7 @@ const ControllerManagementDialog = () => {
       message.payload as FirmwareJobFinished
     if (Serial !== selectedSerial || Step === "UpdateFirmware") return
     const route = `/controllers/${encodeURIComponent(ControllerSerial)}`
-    navigate(Step === "InstallFirmware" ? `${route}/edit` : route, {
+    navigate(Step === "InstallFirmware" ? `${route}/config/0` : route, {
       replace: true,
       state: { succeededStep: Step },
     })

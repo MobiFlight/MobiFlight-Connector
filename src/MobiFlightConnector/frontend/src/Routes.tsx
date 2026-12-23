@@ -55,7 +55,7 @@ export function AppRoutes() {
             </Route>
           </Route>
           <Route
-            path=":serial/edit"
+            path=":serial/config/:device?"
             element={
               <ErrorBoundary FallbackComponent={ErrorFallback}>
                 <DeviceConfigurationEditor />

@@ -24,7 +24,7 @@ test.describe("Device Configuration", () => {
 
       await page.getByRole("link", { name: "Overhead Panel" }).click()
       await editButton.click()
-      await expect(page).toHaveURL(/\/controllers\/SN-OVERHEAD\/edit$/)
+      await expect(page).toHaveURL(/\/controllers\/SN-OVERHEAD\/config\/0$/)
       await expect(
         page.getByRole("heading", { name: "Edit device configuration" }),
       ).toBeVisible()
@@ -71,7 +71,7 @@ test.describe("Device Configuration", () => {
     await test.step("Show a hint for a controller without devices", async () => {
       await page.getByRole("link", { name: "Radio Panel" }).click()
       await editButton.click()
-      await expect(page).toHaveURL(/\/controllers\/SN-RADIO\/edit$/)
+      await expect(page).toHaveURL(/\/controllers\/SN-RADIO\/config\/0$/)
       await expect(
         page.getByRole("heading", { name: "No devices yet" }),
       ).toBeVisible()
@@ -104,6 +104,22 @@ test.describe("Device Configuration", () => {
       await devices.getByRole("button", { name: "Gear down LED" }).click()
       await expect(name).toHaveValue("Gear down LED")
       await expect(pin).toHaveText("8")
+      await expect(page).toHaveURL(/\/controllers\/SN-OVERHEAD\/config\/2$/)
+    })
+
+    await test.step("Go back to the previous device and forward again", async () => {
+      await page.goBack()
+      await expect(name).toHaveValue("Battery master")
+      await page.goForward()
+      await expect(name).toHaveValue("Gear down LED")
+    })
+
+    await test.step("Go back only once when the same device is selected again", async () => {
+      await devices.getByRole("button", { name: "Gear down LED" }).click()
+      await page.goBack()
+      await expect(name).toHaveValue("Battery master")
+      await page.goForward()
+      await expect(name).toHaveValue("Gear down LED")
     })
 
     await test.step("Show all pins, with the used ones disabled", async () => {
@@ -142,6 +158,7 @@ test.describe("Device Configuration", () => {
 
     await test.step("Change the name of a device", async () => {
       await devices.getByRole("button", { name: "Battery master" }).click()
+      await expect(name).toHaveValue("Battery master")
       await name.fill("Battery 1")
       await expect(rows.first()).toHaveText(/^Battery 1.*22$/)
       await expect(applyButton).toBeVisible()
@@ -170,8 +187,13 @@ test.describe("Device Configuration", () => {
     await test.step("Close the form and open it again", async () => {
       await page.getByRole("button", { name: "Close" }).click()
       await expect(name).toHaveCount(0)
+      await expect(page).toHaveURL(/\/controllers\/SN-OVERHEAD\/config$/)
       await expect(rows).toHaveCount(6)
       await expect(devices.locator("[aria-current]")).toHaveCount(0)
+      await page.goBack()
+      await expect(name).toHaveValue("Battery master")
+      await page.goForward()
+      await expect(name).toHaveCount(0)
       await devices.getByRole("button", { name: "Heading knob" }).click()
       await expect(name).toHaveValue("Heading knob")
     })
@@ -186,6 +208,7 @@ test.describe("Device Configuration", () => {
 
     await test.step("Offer nothing to apply when a change is undone by hand", async () => {
       await devices.getByRole("button", { name: "Battery master" }).click()
+      await expect(name).toHaveValue("Battery master")
       await name.fill("Battery 1")
       await expect(applyButton).toBeVisible()
       await name.fill("Battery master")
@@ -380,6 +403,7 @@ test.describe("Device Configuration", () => {
 
     await test.step("Show the problem of another device", async () => {
       await devices.getByRole("button", { name: "Heading knob" }).click()
+      await expect(name).toHaveValue("Heading knob")
       await applyButton.click()
       await expect(name).toHaveValue("Battery: 1")
       await expect(name).toHaveAttribute("aria-invalid", "true")
@@ -409,6 +433,7 @@ test.describe("Device Configuration", () => {
     await test.step("Stay on the device that got a used name", async () => {
       await name.fill("Battery master")
       await devices.getByRole("button", { name: "Heading knob" }).click()
+      await expect(name).toHaveValue("Heading knob")
       await name.fill("Battery master")
       await applyButton.click()
       await expect(devices.getByRole("listitem").nth(1)).toHaveAttribute(
@@ -422,6 +447,7 @@ test.describe("Device Configuration", () => {
 
     await test.step("Show no problem after Discard", async () => {
       await page.getByRole("button", { name: "Discard changes" }).click()
+      await expect(name).toHaveValue("Battery master")
       await name.fill("")
       await expect(name).toHaveAttribute("aria-invalid", "false")
     })
@@ -602,6 +628,16 @@ test.describe("Device Configuration", () => {
       await page.getByRole("button", { name: "Discard changes" }).click()
       await expect(rows).toHaveCount(6)
       await expect(name).toHaveValue("Battery master")
+    })
+
+    await test.step("Go back to the device that was selected before the removed one", async () => {
+      await page.getByRole("button", { name: "Switches" }).click()
+      await expect(name).toHaveValue("Switches")
+      await removeButton.click()
+      await expect(name).toHaveValue("Flaps gauge")
+      await page.goBack()
+      await expect(name).toHaveValue("Battery master")
+      await expect(rows).toHaveCount(5)
     })
   })
 
@@ -856,7 +892,7 @@ test.describe("Verify Error Boundary", () => {
   }) => {
     await controllerManagementPage.gotoPageAndTriggerError(
       "device-configuration-editor",
-      "/SN-GLARE/edit",
+      "/SN-GLARE/config",
     )
 
     await expect(page.getByTestId("device-configuration-editor")).toHaveCount(0)
@@ -871,7 +907,7 @@ test.describe("Verify Error Boundary", () => {
   }) => {
     await controllerManagementPage.gotoPageAndTriggerError(
       "add-device-drawer",
-      "/SN-GLARE/edit",
+      "/SN-GLARE/config",
     )
 
     // the device configuration stays usable
@@ -887,7 +923,7 @@ test.describe("Verify Error Boundary", () => {
   }) => {
     await controllerManagementPage.gotoPageAndTriggerError(
       "device-form",
-      "/SN-OVERHEAD/edit",
+      "/SN-OVERHEAD/config/0",
     )
     await controllerManagementPage.initWithDeviceConfigurations()
 
@@ -896,5 +932,12 @@ test.describe("Verify Error Boundary", () => {
     const errorFallback = page.getByTestId("error-fallback")
     await expect(errorFallback).toBeVisible()
     await expect(errorFallback).toContainText("Ooops... something went wrong!")
+
+    // another device shows its form again
+    await page.getByRole("button", { name: "Heading knob" }).click()
+    await expect(errorFallback).toHaveCount(0)
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+      "Heading knob",
+    )
   })
 })
