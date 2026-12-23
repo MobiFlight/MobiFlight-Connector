@@ -140,6 +140,7 @@ Instructions for building high-quality ReactJS applications with modern patterns
 - Chips (`Badge`): use `variant="secondary"` like the existing chips, unless a different color or style has a definitive semantic.
 - Placement: save and confirm buttons sit in the footer, bottom right; Add sits in the toolbar above the list. All rules: `docs/controller-management/placement-rules.md`.
 - No pop-ups for validation or results: field errors go under the field, results go to the footer.
+- Check text inputs when the user leaves the field, not while typing. Keep the text the user typed and show the problem; never put an older value back.
 
 ### Code Style
 - No semicolons (Prettier config)

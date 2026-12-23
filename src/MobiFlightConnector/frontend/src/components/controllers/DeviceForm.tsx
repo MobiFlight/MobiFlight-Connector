@@ -8,9 +8,9 @@ import ShiftRegisterPanel from "@/components/controllers/devices/ShiftRegisterPa
 import StepperPanel from "@/components/controllers/devices/StepperPanel"
 import PinField from "@/components/controllers/PinField"
 import DeviceIcon from "@/components/icons/DeviceIcon"
+import Input from "@/components/Input"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
@@ -41,8 +41,6 @@ type DeviceFormProps = {
   definitions?: CustomDeviceDefinition[]
   /** Why the settings can't be changed; undefined if they can */
   readOnlyReason?: string
-  /** Whether a problem with the name is shown, after the user tried to apply the changes */
-  showNameProblem: boolean
   onChange: (device: FirmwareDevice) => void
   onRemove: () => void
   onClose: () => void
@@ -57,7 +55,6 @@ const DeviceForm = ({
   pins,
   definitions,
   readOnlyReason,
-  showNameProblem,
   onChange,
   onRemove,
   onClose,
@@ -67,9 +64,7 @@ const DeviceForm = ({
   const { trigger } = useErrorFallbackTest()
   trigger("device-form")
 
-  const nameProblem = showNameProblem
-    ? getNameProblem(device, devices)
-    : undefined
+  const nameProblem = getNameProblem(device, devices)
   const pinOptions = {
     pins: getSupportedPins(device.Type, pins),
     freePins: getFreePins(pins, devices, definitions),
@@ -127,7 +122,7 @@ const DeviceForm = ({
                 aria-invalid={!!nameProblem}
                 aria-describedby={nameProblem ? "device-name-error" : undefined}
                 disabled={!!readOnlyReason}
-                onChange={(e) => onChange({ ...device, Name: e.target.value })}
+                onChange={(Name) => onChange({ ...device, Name })}
               />
               {nameProblem && (
                 <p id="device-name-error" className="text-sm text-red-500">

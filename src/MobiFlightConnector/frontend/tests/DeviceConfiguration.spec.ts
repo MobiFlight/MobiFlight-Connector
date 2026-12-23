@@ -1,3 +1,4 @@
+import { Page } from "@playwright/test"
 import { test, expect } from "./fixtures"
 import { CommandConfigContextMenu } from "../src/types/commands"
 
@@ -8,6 +9,16 @@ const uploadJob = {
   StepNumber: 1,
   StepCount: 1,
 } as const
+
+/** Types a new name and leaves the field, because the change only counts then */
+const changeName = async (page: Page, newName: string) => {
+  const name = page.getByLabel("Name", { exact: true })
+  await name.fill(newName)
+  await name.blur()
+  await expect(
+    page.getByRole("region", { name: newName, exact: true }),
+  ).toBeVisible()
+}
 
 test.describe("Device Configuration", () => {
   test("Controller Management - Device configuration lists the devices with their pins", async ({
@@ -168,13 +179,13 @@ test.describe("Device Configuration", () => {
     await test.step("Change the name of a device", async () => {
       await devices.getByRole("button", { name: "Battery master" }).click()
       await expect(name).toHaveValue("Battery master")
-      await name.fill("Battery 1")
+      await changeName(page, "Battery 1")
       await expect(rows.first()).toHaveText(/^Battery 1.*22$/)
       await expect(applyButton).toBeVisible()
     })
 
     await test.step("Change the name back", async () => {
-      await name.fill("Battery master")
+      await changeName(page, "Battery master")
       await expect(rows.first()).toHaveText(/^Battery master.*22$/)
       await expect(applyButton).toBeVisible()
     })
@@ -208,7 +219,7 @@ test.describe("Device Configuration", () => {
     })
 
     await test.step("Keep the form closed when the changes are discarded", async () => {
-      await name.fill("Heading")
+      await changeName(page, "Heading")
       await page.getByRole("button", { name: "Close" }).click()
       await page.getByRole("button", { name: "Discard changes" }).click()
       await expect(applyButton).toHaveCount(0)
@@ -218,9 +229,9 @@ test.describe("Device Configuration", () => {
     await test.step("Offer nothing to apply when a change is undone by hand", async () => {
       await devices.getByRole("button", { name: "Battery master" }).click()
       await expect(name).toHaveValue("Battery master")
-      await name.fill("Battery 1")
+      await changeName(page, "Battery 1")
       await expect(applyButton).toBeVisible()
-      await name.fill("Battery master")
+      await changeName(page, "Battery master")
       await expect(applyButton).toHaveCount(0)
     })
   })
@@ -405,9 +416,20 @@ test.describe("Device Configuration", () => {
     const name = page.getByLabel("Name", { exact: true })
     const applyButton = page.getByRole("button", { name: "Apply changes" })
 
-    await test.step("Show no problem before the user applies the changes", async () => {
+    await test.step("Show a problem when the user leaves the field", async () => {
       await name.fill("Battery: 1")
       await expect(name).toHaveAttribute("aria-invalid", "false")
+      await name.blur()
+      await expect(name).toHaveAccessibleDescription(
+        "These characters are not allowed: : . ; , # / |",
+      )
+    })
+
+    await test.step("Show the problem again after closing the device", async () => {
+      await page.getByRole("button", { name: "Close", exact: true }).click()
+      await expect(name).toBeHidden()
+      await devices.getByRole("button", { name: "Battery: 1" }).click()
+      await expect(name).toHaveAttribute("aria-invalid", "true")
     })
 
     await test.step("Show the problem of another device", async () => {
@@ -421,29 +443,33 @@ test.describe("Device Configuration", () => {
       )
     })
 
-    await test.step("Update the problem while the user types", async () => {
+    await test.step("Update the problem when the user leaves the field", async () => {
       await name.fill("")
+      await name.blur()
       await expect(name).toHaveAccessibleDescription("Please enter a name.")
       await name.fill("1234567890123456789012345")
+      await name.blur()
       await expect(name).toHaveAccessibleDescription(
         "The name can have up to 24 characters.",
       )
       await name.fill("123456789012345678901234")
+      await name.blur()
       await expect(name).toHaveAttribute("aria-invalid", "false")
     })
 
     for (const character of [":", ".", ";", ",", "#", "/", "|"]) {
       await test.step(`Don't allow ${character} in a name`, async () => {
         await name.fill(`A${character}B`)
+        await name.blur()
         await expect(name).toHaveAttribute("aria-invalid", "true")
       })
     }
 
     await test.step("Stay on the device that got a used name", async () => {
-      await name.fill("Battery master")
+      await changeName(page, "Battery master")
       await devices.getByRole("button", { name: "Heading knob" }).click()
       await expect(name).toHaveValue("Heading knob")
-      await name.fill("Battery master")
+      await changeName(page, "Battery master")
       await applyButton.click()
       await expect(devices.getByRole("listitem").nth(1)).toHaveAttribute(
         "aria-current",
@@ -457,7 +483,6 @@ test.describe("Device Configuration", () => {
     await test.step("Show no problem after Discard", async () => {
       await page.getByRole("button", { name: "Discard changes" }).click()
       await expect(name).toHaveValue("Battery master")
-      await name.fill("")
       await expect(name).toHaveAttribute("aria-invalid", "false")
     })
   })
@@ -480,14 +505,14 @@ test.describe("Device Configuration", () => {
     const discardButton = page.getByRole("button", { name: "Discard changes" })
     const failure = page.getByText("Uploading the device configuration failed.")
     await test.step("Don't upload while a name has a problem", async () => {
-      await name.fill("Battery: 1")
+      await changeName(page, "Battery: 1")
       await applyButton.click()
       await expect(name).toHaveAttribute("aria-invalid", "true")
       expect(await mobiFlightPage.getTrackedCommands()).toHaveLength(0)
     })
 
     await test.step("Upload all devices", async () => {
-      await name.fill("Battery 1")
+      await changeName(page, "Battery 1")
       await applyButton.click()
       const command = (await mobiFlightPage.getTrackedCommands())?.pop()
       expect(command?.payload).toMatchObject({
@@ -533,7 +558,7 @@ test.describe("Device Configuration", () => {
     })
 
     await test.step("Upload the current changes on the next try", async () => {
-      await name.fill("Battery 2")
+      await changeName(page, "Battery 2")
       await applyButton.click()
       const command = (await mobiFlightPage.getTrackedCommands())?.pop()
       expect(command?.payload).toMatchObject({
@@ -821,7 +846,7 @@ test.describe("Device Configuration", () => {
 
     await test.step("Keep editing with all changes", async () => {
       await editButton.click()
-      await name.fill("Battery 1")
+      await changeName(page, "Battery 1")
       await goBackButton.click()
       await dialog.getByRole("button", { name: "Keep editing" }).click()
       await expect(dialog).toHaveCount(0)
@@ -839,7 +864,7 @@ test.describe("Device Configuration", () => {
     })
 
     await test.step("Leave without asking while the changes are uploading", async () => {
-      await name.fill("Battery 1")
+      await changeName(page, "Battery 1")
       await controllerManagementPage.initWithDeviceConfigurations(undefined, {
         Serial: "SN-OVERHEAD",
         Name: "Overhead Panel",
@@ -1356,7 +1381,7 @@ test.describe("Device Configuration files", () => {
     const applyButton = page.getByRole("button", { name: "Apply changes" })
 
     await test.step("Save all devices, with the changes that aren't applied yet", async () => {
-      await page.getByLabel("Name", { exact: true }).fill("Battery 1")
+      await changeName(page, "Battery 1")
       await saveButton.click()
       const command = (await mobiFlightPage.getTrackedCommands())?.pop()
       expect(command?.payload).toMatchObject({
@@ -1439,7 +1464,7 @@ test.describe("Device Configuration input test", () => {
 
     await test.step("Upload all changes to test a changed input", async () => {
       await mobiFlightPage.trackCommand("CommandControllerAction")
-      await page.getByLabel("Name", { exact: true }).fill("Battery")
+      await changeName(page, "Battery")
       await testPanel.getByRole("button", { name: "Apply and test" }).click()
       const command = (await mobiFlightPage.getTrackedCommands())?.pop()
       expect(command?.payload).toMatchObject({

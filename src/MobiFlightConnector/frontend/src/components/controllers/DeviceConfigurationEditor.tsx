@@ -106,7 +106,6 @@ const DeviceConfigurationEditor = () => {
 
   const selectedDevice =
     selectedIndex === undefined ? undefined : devices?.[selectedIndex]
-  const [showNameProblems, setShowNameProblems] = useState(false)
 
   const readOnlyReason = runningJob
     ? t("ControllerManagement.DeviceConfiguration.ReadOnly.FirmwareJob")
@@ -150,7 +149,6 @@ const DeviceConfigurationEditor = () => {
     setDraft(undefined)
     // a closed form stays closed
     if (selectedIndex !== undefined) showDevice(0)
-    setShowNameProblems(false)
   }
 
   const leaveEditor = () => navigate(controllerRoute)
@@ -166,7 +164,6 @@ const DeviceConfigurationEditor = () => {
 
   const showOpenedDevices = (openedDevices: FirmwareDevice[]) => {
     setDraft(openedDevices)
-    setShowNameProblems(false)
     setFilterText("")
     showDevice(0)
   }
@@ -177,7 +174,6 @@ const DeviceConfigurationEditor = () => {
     const invalidDevice = [selectedDevice, ...devices].find(
       (device) => device && getNameProblem(device, devices),
     )
-    setShowNameProblems(!!invalidDevice)
     if (invalidDevice) showDevice(devices.indexOf(invalidDevice))
     else uploadDeviceConfiguration(controller.Serial, devices)
   }
@@ -347,7 +343,6 @@ const DeviceConfigurationEditor = () => {
             pins={controller?.Pins ?? []}
             definitions={controller?.CustomDeviceDefinitions}
             readOnlyReason={readOnlyReason}
-            showNameProblem={showNameProblems}
             onChange={updateSelectedDevice}
             onRemove={removeSelectedDevice}
             onClose={closeDevice}
