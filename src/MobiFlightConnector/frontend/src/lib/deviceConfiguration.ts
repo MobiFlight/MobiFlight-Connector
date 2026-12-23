@@ -16,6 +16,7 @@ const AVAILABLE_DEVICES = {
   Output: { name: "Output", limit: "MaxOutputs", pinCount: 1 },
   Encoder: { name: "Encoder", limit: "MaxEncoders", pinCount: 2 },
   AnalogInput: { name: "Analog Input", limit: "MaxAnalogInputs", pinCount: 1 },
+  Servo: { name: "Servo", limit: "MaxServos", pinCount: 1 },
 } as const satisfies Partial<
   Record<
     FirmwareDevice["Type"],

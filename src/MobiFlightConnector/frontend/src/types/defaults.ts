@@ -192,6 +192,8 @@ export const FirmwareDeviceDefaults = {
         return FirmwareDeviceDefaults.createEncoder(name, pins)
       case "AnalogInput":
         return FirmwareDeviceDefaults.createAnalogInput(name, pins)
+      case "Servo":
+        return FirmwareDeviceDefaults.createServo(name, pins)
       default:
         throw new Error(`Unsupported firmware device type: ${type}`)
     }
@@ -221,5 +223,10 @@ export const FirmwareDeviceDefaults = {
     Name: name,
     Pin: pin,
     Sensitivity: "5",
+  }),
+  createServo: (name: string, [pin]: string[]): FirmwareDevice => ({
+    Type: "Servo",
+    Name: name,
+    DataPin: pin,
   }),
 }

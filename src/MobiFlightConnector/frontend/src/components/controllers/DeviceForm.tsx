@@ -129,6 +129,15 @@ const DeviceForm = ({
                 {...pinOptions}
               />
             )}
+            {device.Type === "Servo" && (
+              <PinField
+                id="device-pin"
+                label={t("ControllerManagement.DeviceConfiguration.Form.Pin")}
+                value={device.DataPin}
+                onChange={(DataPin) => onChange({ ...device, DataPin })}
+                {...pinOptions}
+              />
+            )}
             {device.Type === "Encoder" && (
               <EncoderPanel
                 device={device}

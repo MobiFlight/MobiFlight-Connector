@@ -58,6 +58,7 @@ export type ModuleLimits = {
   MaxOutputs: number
   MaxEncoders: number
   MaxAnalogInputs: number
+  MaxServos: number
 }
 
 /** The device configuration of a MobiFlight controller; pins are pin numbers as text, e.g. "22" */
