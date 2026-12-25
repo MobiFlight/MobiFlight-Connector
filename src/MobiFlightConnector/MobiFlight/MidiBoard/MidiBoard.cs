@@ -211,7 +211,8 @@ namespace MobiFlight
             // BUTTON
             if (inputEventArgs.Device.Type == DeviceType.Button)
             {
-                if (isNoteOff)
+                // MIDI 1.0 NoteOn with velocity 0 is semantically NoteOff (e.g. Mackie Control release)
+                if (isNoteOff || velocity == 0)
                     inputEventArgs.Value = (int)MobiFlightButton.InputEvent.RELEASE;
                 else
                     inputEventArgs.Value = (int)MobiFlightButton.InputEvent.PRESS;
