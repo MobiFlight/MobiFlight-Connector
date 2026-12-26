@@ -521,15 +521,23 @@ namespace MobiFlight.Tests
                 Device = new OutputConfig.Output { Pin = "LED Ring Encoder 1", PwmMode = true },
                 TestValue = new ConnectorValue { type = FSUIPCOffsetType.String, String = "NaN" }
             };
+            var cfgHuge = new OutputConfigItem
+            {
+                Controller = new Controller { Name = "MIDI Controller", Serial = "MI-123" },
+                Device = new OutputConfig.Output { Pin = "LED Ring Encoder 1", PwmMode = true },
+                TestValue = new ConnectorValue { type = FSUIPCOffsetType.String, String = "1e12" }
+            };
 
             // Act
             executor.Execute(cfgRoundDown, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
             executor.Execute(cfgRoundUp, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
             executor.Execute(cfgInvalid, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
+            executor.Execute(cfgHuge, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
 
             // Assert
             midiBoard.Verify(m => m.SetOutputDeviceValue("LED Ring Encoder 1", 22), Times.Once());
             midiBoard.Verify(m => m.SetOutputDeviceValue("LED Ring Encoder 1", 23), Times.Once());
+            midiBoard.Verify(m => m.SetOutputDeviceValue("LED Ring Encoder 1", byte.MaxValue), Times.Once());
             midiBoard.Verify(m => m.SetOutputDeviceValue(It.IsAny<string>(), 1), Times.Never());
         }
 

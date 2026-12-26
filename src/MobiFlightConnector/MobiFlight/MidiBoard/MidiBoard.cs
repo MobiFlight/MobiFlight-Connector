@@ -429,7 +429,7 @@ namespace MobiFlight
                 byte clamped = Math.Min(value, MaxMidiDataValue);
                 var dev = Outputs[name];
                 dev.IsActive = true;
-                if (!dev.RawValueMode || dev.State != clamped)
+                if (!dev.RawValueMode || dev.State != clamped || dev.LastSentMidiValue != clamped)
                 {
                     dev.RawValueMode = true;
                     dev.State = clamped;
@@ -458,10 +458,12 @@ namespace MobiFlight
                             MidiOutput.Send(new MidiMessageCC(dev.Id, outputValue, adaptedChannel));
                         else if (dev.MessageType == MidiMessageType.Note)
                             MidiOutput.Send(new MidiMessageNoteOn(dev.Id, outputValue, adaptedChannel));
+                        dev.LastSentMidiValue = outputValue;
                     }
                     catch (Exception ex)
                     {
                         // Midiboard disconnected
+                        dev.LastSentMidiValue = null;
                         IsDisconnected = true;
                         OnDisconnected?.Invoke(this, null);
                     }
@@ -474,9 +476,10 @@ namespace MobiFlight
             foreach (var kvp in Outputs)
             {
                 kvp.Value.State = 0;
+                kvp.Value.RawValueMode = false;
                 if (kvp.Value.IsActive)
                     UpdateOutputDeviceState(kvp.Key);
-                kvp.Value.RawValueMode = false;
+                kvp.Value.LastSentMidiValue = null;
                 kvp.Value.IsActive = false;                
             }
         }

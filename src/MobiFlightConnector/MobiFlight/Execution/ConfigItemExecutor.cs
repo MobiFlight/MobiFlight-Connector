@@ -456,8 +456,8 @@ namespace MobiFlight.Execution
                         return value.ToString();
                     }
 
-                    int intState = (int)Math.Round(parsed, MidpointRounding.AwayFromZero);
-                    byte rawValue = (byte)Math.Max(Math.Min((int)byte.MaxValue, intState), 0);
+                    double clamped = Math.Max(0.0, Math.Min((double)byte.MaxValue, Math.Round(parsed, MidpointRounding.AwayFromZero)));
+                    byte rawValue = (byte)clamped;
                     foreach (var pin in pins)
                     {
                         midiBoard.SetOutputDeviceValue(pin, rawValue);
