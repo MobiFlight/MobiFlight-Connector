@@ -16,7 +16,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   canBeDisabled,
@@ -244,27 +246,46 @@ const ControllerDetails = () => {
           {
             label: "Protocol Variant",
             value: (
-              <select
-                aria-label="Protocol Variant"
-                className="border-input bg-background rounded-md border px-2 py-1 text-sm"
-                value={controller.DefinitionId ?? ""}
-                onChange={(e) => {
-                  messageExchange.publish({
-                    key: "CommandUpdateControllerSettings",
-                    payload: {
-                      Serial: controller.Serial,
-                      Enabled: controller.Enabled ?? true,
-                      DefinitionId: e.target.value,
-                    },
-                  })
-                }}
-              >
-                {controller.DefinitionVariants.map((variant) => (
-                  <option key={variant.DefinitionId} value={variant.DefinitionId}>
-                    {variant.DisplayName}
-                  </option>
-                ))}
-              </select>
+              <div className="flex min-w-0 flex-col gap-2 py-1">
+                <RadioGroup
+                  aria-label="Protocol Variant"
+                  value={controller.DefinitionId ?? ""}
+                  onValueChange={(newVariant) => {
+                    messageExchange.publish({
+                      key: "CommandUpdateControllerSettings",
+                      payload: {
+                        Serial: controller.Serial,
+                        Enabled: controller.Enabled ?? true,
+                        DefinitionId: newVariant,
+                      },
+                    })
+                  }}
+                >
+                  {controller.DefinitionVariants.map((variant) => {
+                    const id = `variant-${controller.Serial}-${variant.DefinitionId || "default"}`
+                    return (
+                      <div
+                        key={variant.DefinitionId}
+                        className="flex items-center gap-2"
+                      >
+                        <RadioGroupItem
+                          value={variant.DefinitionId}
+                          id={id}
+                        />
+                        <Label
+                          htmlFor={id}
+                          className="cursor-pointer font-normal leading-snug"
+                        >
+                          {variant.DisplayName}
+                        </Label>
+                      </div>
+                    )
+                  })}
+                </RadioGroup>
+                <p className="text-muted-foreground text-xs leading-snug">
+                  Match this selection to the physical controller mode. Restarts MIDI board on change.
+                </p>
+              </div>
             ),
           },
         ]
@@ -477,13 +498,13 @@ const ControllerDetails = () => {
                 controller={controller}
                 className="h-64 w-64 shrink-0 rounded-lg p-2 [&_img]:object-contain"
               />
-              <dl className="grid auto-rows-[minmax(2.25rem,auto)] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-6 text-sm">
+              <dl className="grid min-w-0 flex-1 auto-rows-[minmax(2.25rem,auto)] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-6 text-sm">
                 {metaInfo.map(({ label, value }) => (
                   <Fragment key={label}>
                     <dt className="text-muted-foreground self-start leading-9">
                       {label}
                     </dt>
-                    <dd className="break-all">{value}</dd>
+                    <dd className="min-w-0 break-words">{value}</dd>
                   </Fragment>
                 ))}
               </dl>
