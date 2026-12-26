@@ -553,13 +553,20 @@ namespace MobiFlight.Tests
                 foreach (var cultureName in new[] { "fr-FR", "de-DE", "en-US" })
                 {
                     System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(cultureName);
-                    var cfg = new OutputConfigItem
+                    var cfgStr = new OutputConfigItem
                     {
                         Controller = new Controller { Name = "MIDI Controller", Serial = "MI-123" },
                         Device = new OutputConfig.Output { Pin = "LED Ring Encoder 1", PwmMode = true },
                         TestValue = new ConnectorValue { type = FSUIPCOffsetType.String, String = "38.6" }
                     };
-                    executor.Execute(cfg, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
+                    var cfgFloat = new OutputConfigItem
+                    {
+                        Controller = new Controller { Name = "MIDI Controller", Serial = "MI-123" },
+                        Device = new OutputConfig.Output { Pin = "LED Ring Encoder 1", PwmMode = true },
+                        TestValue = new ConnectorValue { type = FSUIPCOffsetType.Float, Float64 = 38.6 }
+                    };
+                    executor.Execute(cfgStr, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
+                    executor.Execute(cfgFloat, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
                 }
 
                 var cfgInf = new OutputConfigItem
@@ -570,7 +577,7 @@ namespace MobiFlight.Tests
                 };
                 executor.Execute(cfgInf, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
 
-                midiBoard.Verify(m => m.SetOutputDeviceValue("LED Ring Encoder 1", 39), Times.Exactly(3));
+                midiBoard.Verify(m => m.SetOutputDeviceValue("LED Ring Encoder 1", 39), Times.Exactly(6));
             }
             finally
             {

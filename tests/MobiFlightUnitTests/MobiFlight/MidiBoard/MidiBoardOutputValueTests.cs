@@ -97,5 +97,30 @@ namespace MobiFlight.Tests
             Assert.IsNull(outputs["LED Ring Encoder 1"].LastSentMidiValue);
             Assert.IsTrue((bool)typeof(MidiBoard).GetField("IsDisconnected", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(board)!);
         }
+
+        [TestMethod]
+        public void SetOutputDeviceValue_SkipsRedundantSendWhenLastSentMidiValueMatches()
+        {
+            var board = CreateBoardWithRingOutput(out var outputs);
+            var uninitOut = (M.MidiOutputDevice)RuntimeHelpers.GetUninitializedObject(typeof(M.MidiOutputDevice));
+            SetField(board, "MidiOutput", uninitOut);
+            SetField(board, "IsDisconnected", false);
+            SetField(board, "ActiveLayer", (string)null);
+
+            outputs["LED Ring Encoder 1"].IsActive = true;
+            outputs["LED Ring Encoder 1"].RawValueMode = true;
+            outputs["LED Ring Encoder 1"].State = 38;
+            outputs["LED Ring Encoder 1"].LastSentMidiValue = 38;
+
+            // Matching cached value must NOT call UpdateOutputDeviceState / MidiOutput.Send
+            board.SetOutputDeviceValue("LED Ring Encoder 1", 38);
+            Assert.IsFalse((bool)typeof(MidiBoard).GetField("IsDisconnected", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(board)!);
+            Assert.AreEqual((byte)38, outputs["LED Ring Encoder 1"].LastSentMidiValue);
+
+            // Changed value MUST call UpdateOutputDeviceState -> MidiOutput.Send
+            board.SetOutputDeviceValue("LED Ring Encoder 1", 39);
+            Assert.IsTrue((bool)typeof(MidiBoard).GetField("IsDisconnected", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(board)!);
+            Assert.IsNull(outputs["LED Ring Encoder 1"].LastSentMidiValue);
+        }
     }
 }

@@ -450,7 +450,8 @@ namespace MobiFlight.Execution
                 // instead of binary ValueOff/ValueOn (e.g., LED rings or level indicators).
                 if (outputDevice.PwmMode)
                 {
-                    if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed)
+                    if ((!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed)
+                            && !double.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out parsed))
                         || double.IsNaN(parsed) || double.IsInfinity(parsed))
                     {
                         return value.ToString();
