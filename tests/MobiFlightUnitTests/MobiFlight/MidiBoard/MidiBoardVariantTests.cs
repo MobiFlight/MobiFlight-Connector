@@ -1,7 +1,9 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MobiFlight.Base;
 using MobiFlight.Controllers;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Runtime.CompilerServices;
 
 namespace MobiFlight.Tests
@@ -65,6 +67,48 @@ namespace MobiFlight.Tests
             Assert.AreSame(mcDef, mgr2.ResolveDefinition("X-TOUCH MINI", serial1));
             Assert.AreSame(stdDef, mgr2.ResolveDefinition("X-TOUCH MINI", serial2));
             Assert.AreEqual(2, mgr2.GetVariantsForInstance("X-TOUCH MINI").Count);
+        }
+
+        [TestMethod]
+        public void JsonBackedObject_LoadsCoexistingStandardAndMcDefinitionsFromDisk()
+        {
+            string tmpDir = Path.Combine(Path.GetTempPath(), "mf_variant_test_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tmpDir);
+            try
+            {
+                string stdPath = Path.Combine(tmpDir, "xtouch.midiboard.json");
+                string mcPath = Path.Combine(tmpDir, "xtouch.mc.midiboard.json");
+                string schemaPath = Path.GetFullPath(Path.Combine("MidiBoards", "mfmidiboard.schema.json"));
+
+                File.WriteAllText(stdPath, @"{
+  ""InstanceName"": ""X-TOUCH MINI"",
+  ""EncoderNeutralPosition"": 64,
+  ""InitialLayer"": ""A"",
+  ""Inputs"": [{ ""Label"": ""Button %"", ""LabelIds"": [""1""], ""InputType"": ""Button"", ""MessageType"": ""Note"", ""MessageChannel"": 11, ""MessageIds"": [8] }]
+}");
+                File.WriteAllText(mcPath, @"{
+  ""InstanceName"": ""X-TOUCH MINI"",
+  ""DefinitionId"": ""behringer.xtouch-mini.mackie"",
+  ""DisplayName"": ""Behringer X-Touch Mini (Mackie Control)"",
+  ""EncoderNeutralPosition"": 0,
+  ""Inputs"": [{ ""Label"": ""Button %"", ""LabelIds"": [""1""], ""InputType"": ""Button"", ""MessageType"": ""Note"", ""MessageChannel"": 1, ""MessageIds"": [89] }]
+}");
+
+                bool hadError = false;
+                var loaded = JsonBackedObject.LoadDefinitions<MidiBoardDefinition>(
+                    new[] { stdPath, mcPath },
+                    schemaPath,
+                    onSuccess: (_, _) => { },
+                    onError: () => hadError = true);
+
+                Assert.IsFalse(hadError);
+                Assert.AreEqual(2, loaded.Count);
+            }
+            finally
+            {
+                if (Directory.Exists(tmpDir))
+                    Directory.Delete(tmpDir, true);
+            }
         }
     }
 }

@@ -125,6 +125,14 @@ namespace MobiFlight
                     variants = new List<MidiBoardDefinition>();
                     VariantDefinitions[definition.InstanceName] = variants;
                 }
+
+                bool duplicateVariant = variants.Exists(v =>
+                    string.Equals(v.DefinitionId ?? string.Empty, definition.DefinitionId ?? string.Empty, StringComparison.OrdinalIgnoreCase));
+                if (duplicateVariant)
+                {
+                    Log.Instance.log($"[{definition.InstanceName}]: Duplicate DefinitionId '{definition.DefinitionId ?? "<default>"}' ignored.", LogSeverity.Warn);
+                    continue;
+                }
                 variants.Add(definition);
 
                 // Preserve historical/default definition (unnamed or Standard) as primary fallback.
