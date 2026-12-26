@@ -300,8 +300,8 @@ const ControllerDetails = () => {
               <Badge variant="secondary" className="w-fit font-normal">
                 {controller.DefinitionVariants.find(
                   (v) => v.DefinitionId === (controller.DefinitionId ?? ""),
-                )?.DisplayName ??
-                  controller.DefinitionId ??
+                )?.DisplayName ||
+                  controller.DefinitionId ||
                   "Standard (Default)"}
               </Badge>
             ),

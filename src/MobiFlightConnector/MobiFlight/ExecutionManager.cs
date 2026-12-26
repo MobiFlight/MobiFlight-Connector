@@ -1773,7 +1773,7 @@ namespace MobiFlight
             OnConfigHasChanged?.Invoke(sender, null);
         }
 
-        public bool IsStarted()
+        public virtual bool IsStarted()
         {
             return timer.Enabled;
         }
@@ -1805,7 +1805,7 @@ namespace MobiFlight
             Log.Instance.log("Stopped test timer.", LogSeverity.Debug);
         }
 
-        public bool TestModeIsStarted()
+        public virtual bool TestModeIsStarted()
         {
             return testModeTimer.Enabled;
         }

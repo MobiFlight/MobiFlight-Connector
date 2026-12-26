@@ -78,7 +78,7 @@ namespace MobiFlight.Tests
             {
                 string stdPath = Path.Combine(tmpDir, "xtouch.midiboard.json");
                 string mcPath = Path.Combine(tmpDir, "xtouch.mc.midiboard.json");
-                string schemaPath = Path.GetFullPath(Path.Combine("MidiBoards", "mfmidiboard.schema.json"));
+                string schemaPath = Path.Combine(AppContext.BaseDirectory, "MidiBoards", "mfmidiboard.schema.json");
 
                 File.WriteAllText(stdPath, @"{
   ""InstanceName"": ""X-TOUCH MINI"",
