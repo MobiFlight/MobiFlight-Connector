@@ -542,6 +542,43 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public void Execute_MidiBoardOutput_ParsesInvariantDecimalAcrossCultures()
+        {
+            var originalCulture = System.Globalization.CultureInfo.CurrentCulture;
+            var midiBoard = new Mock<MidiBoard>(null, null, "MIDI Controller", new MidiBoardDefinition() { InstanceName = "MIDI Controller" });
+            mockMidiBoardManager.Setup(m => m.GetMidiBoardBySerial("MI-123")).Returns(midiBoard.Object);
+
+            try
+            {
+                foreach (var cultureName in new[] { "fr-FR", "de-DE", "en-US" })
+                {
+                    System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(cultureName);
+                    var cfg = new OutputConfigItem
+                    {
+                        Controller = new Controller { Name = "MIDI Controller", Serial = "MI-123" },
+                        Device = new OutputConfig.Output { Pin = "LED Ring Encoder 1", PwmMode = true },
+                        TestValue = new ConnectorValue { type = FSUIPCOffsetType.String, String = "38.6" }
+                    };
+                    executor.Execute(cfg, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
+                }
+
+                var cfgInf = new OutputConfigItem
+                {
+                    Controller = new Controller { Name = "MIDI Controller", Serial = "MI-123" },
+                    Device = new OutputConfig.Output { Pin = "LED Ring Encoder 1", PwmMode = true },
+                    TestValue = new ConnectorValue { type = FSUIPCOffsetType.String, String = "Infinity" }
+                };
+                executor.Execute(cfgInf, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
+
+                midiBoard.Verify(m => m.SetOutputDeviceValue("LED Ring Encoder 1", 39), Times.Exactly(3));
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = originalCulture;
+            }
+        }
+
+        [TestMethod]
         public void Execute_ShouldSendValueToLcdDisplay_WhenDeviceTypeIsDeprecated()
         {
             // Arrange
