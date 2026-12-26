@@ -103,12 +103,40 @@ namespace MobiFlight.Tests
 
                 Assert.IsFalse(hadError);
                 Assert.AreEqual(2, loaded.Count);
+                Assert.AreEqual("behringer.xtouch-mini.mackie", loaded[1].DefinitionId ?? loaded[0].DefinitionId);
             }
             finally
             {
                 if (Directory.Exists(tmpDir))
                     Directory.Delete(tmpDir, true);
             }
+        }
+
+        [TestMethod]
+        public void ResolveDefinition_FallsBackToStandardWhenSavedVariantIsMissing()
+        {
+            string persisted = "{}";
+            var store = new ControllerSettingsStore(() => persisted, s => persisted = s);
+            var mgr = CreateManagerWithStore(store);
+
+            var std = new MidiBoardDefinition { InstanceName = "X-TOUCH MINI", EncoderNeutralPosition = 64 };
+            var mc = new MidiBoardDefinition
+            {
+                InstanceName = "X-TOUCH MINI",
+                DefinitionId = "behringer.xtouch-mini.mackie",
+                DisplayName = "Mackie Control (MC)",
+                EncoderNeutralPosition = 0
+            };
+            RegisterVariant(mgr, mc);
+            RegisterVariant(mgr, std);
+
+            store.RegisterDetectedController("MI-1", "X-TOUCH MINI", ControllerType.Midi, new string[0]);
+            Assert.IsTrue(store.SetDefinitionId("MI-1", "behringer.deleted.variant"));
+            Assert.IsFalse(store.SetDefinitionId("MI-UNKNOWN", "behringer.xtouch-mini.mackie"));
+
+            var resolved = mgr.ResolveDefinition("X-TOUCH MINI", "MI-1");
+
+            Assert.AreSame(std, resolved);
         }
     }
 }
