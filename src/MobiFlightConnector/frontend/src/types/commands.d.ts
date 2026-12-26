@@ -275,6 +275,7 @@ export interface CommandUpdateControllerSettings extends CommandMessageBase {
   payload: {
     Serial: string
     Enabled: boolean
+    DefinitionId?: string
   }
 }
 

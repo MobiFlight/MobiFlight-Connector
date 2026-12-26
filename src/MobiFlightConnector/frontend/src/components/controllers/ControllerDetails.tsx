@@ -239,6 +239,36 @@ const ControllerDetails = () => {
           },
         ]
       : []),
+    ...(controller.DefinitionVariants && controller.DefinitionVariants.length > 1
+      ? [
+          {
+            label: "Protocol Variant",
+            value: (
+              <select
+                aria-label="Protocol Variant"
+                className="border-input bg-background rounded-md border px-2 py-1 text-sm"
+                value={controller.DefinitionId ?? ""}
+                onChange={(e) => {
+                  messageExchange.publish({
+                    key: "CommandUpdateControllerSettings",
+                    payload: {
+                      Serial: controller.Serial,
+                      Enabled: controller.Enabled ?? true,
+                      DefinitionId: e.target.value,
+                    },
+                  })
+                }}
+              >
+                {controller.DefinitionVariants.map((variant) => (
+                  <option key={variant.DefinitionId} value={variant.DefinitionId}>
+                    {variant.DisplayName}
+                  </option>
+                ))}
+              </select>
+            ),
+          },
+        ]
+      : []),
     ...(controller.Firmware
       ? [
           {

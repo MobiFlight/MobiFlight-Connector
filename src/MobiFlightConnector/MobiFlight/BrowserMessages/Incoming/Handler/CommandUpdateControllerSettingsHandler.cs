@@ -33,8 +33,14 @@ namespace MobiFlight.BrowserMessages.Incoming.Handler
                 return;
             }
 
+            if (message.DefinitionId != null)
+            {
+                execManager.ControllerSettings.SetDefinitionId(message.Serial, message.DefinitionId);
+            }
+
             Properties.Settings.Default.Save();
-            Log.Instance.log($"Controller {message.Serial} {(message.Enabled ? "enabled" : "disabled")}.", LogSeverity.Info);
+            Log.Instance.log($"Controller {message.Serial} {(message.Enabled ? "enabled" : "disabled")}" +
+                (message.DefinitionId != null ? $" (variant: '{message.DefinitionId}')" : "") + ".", LogSeverity.Info);
 
             try
             {

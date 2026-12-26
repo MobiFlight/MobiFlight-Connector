@@ -6,6 +6,12 @@ using System.Linq;
 
 namespace MobiFlight.Base
 {
+    public class ControllerVariantOption
+    {
+        public string DefinitionId { get; set; }
+        public string DisplayName { get; set; }
+    }
+
     /// <summary>
     /// Represents a generic controller device
     /// </summary>
@@ -54,6 +60,20 @@ namespace MobiFlight.Base
         [JsonIgnoreWhenPersistedToFile]
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string Port { get; set; }
+
+        /// <summary>
+        /// Active protocol/variant DefinitionId for MIDI boards. Only set for the controller list, never persisted.
+        /// </summary>
+        [JsonIgnoreWhenPersistedToFile]
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string DefinitionId { get; set; }
+
+        /// <summary>
+        /// Available protocol/variant options when multiple definitions share the same InstanceName.
+        /// </summary>
+        [JsonIgnoreWhenPersistedToFile]
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public List<ControllerVariantOption> DefinitionVariants { get; set; }
 
         /// <summary>
         /// The firmware of a MobiFlight controller. Only set for the controller list, never persisted.

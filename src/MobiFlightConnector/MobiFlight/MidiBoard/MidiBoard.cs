@@ -55,6 +55,9 @@ namespace MobiFlight
             get { return SerialPrefix + this.serial; }
         }
 
+        public string DefinitionId => Definition?.DefinitionId;
+        public string InstanceName => Definition?.InstanceName ?? this.name;
+
         public bool HasMidiOutput
         {
             get { return this.MidiOutput != null; }

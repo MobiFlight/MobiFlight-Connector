@@ -7,5 +7,6 @@ namespace MobiFlight.BrowserMessages.Incoming
     {
         public string Serial { get; set; }
         public bool Enabled { get; set; }
+        public string DefinitionId { get; set; }
     }
 }

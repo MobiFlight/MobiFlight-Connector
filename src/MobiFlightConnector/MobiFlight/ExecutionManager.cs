@@ -387,10 +387,23 @@ namespace MobiFlight
 
             midiBoardManager.GetMidiBoards().ToList().ForEach(controller =>
             {
+                var variants = midiBoardManager.GetVariantsForInstance(controller.InstanceName);
+                var variantOptions = variants.Count > 1
+                    ? variants.Select(v => new ControllerVariantOption
+                    {
+                        DefinitionId = v.DefinitionId ?? string.Empty,
+                        DisplayName = string.IsNullOrWhiteSpace(v.DisplayName)
+                            ? (string.IsNullOrWhiteSpace(v.DefinitionId) ? "Standard (Default)" : v.DefinitionId)
+                            : v.DisplayName
+                    }).ToList()
+                    : null;
+
                 connectedControllers.Add(new Controller()
                 {
                     Name = controller.Name,
                     Serial = controller.Serial,
+                    DefinitionId = controller.DefinitionId ?? string.Empty,
+                    DefinitionVariants = variantOptions,
                     Devices = controller.GetAvailableDevices()
                                         .Union(controller.GetAvailableOutputDevices())
                                         .ToList<DeviceReference>()
