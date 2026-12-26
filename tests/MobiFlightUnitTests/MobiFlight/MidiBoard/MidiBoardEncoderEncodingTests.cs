@@ -61,30 +61,66 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
-        public void TwosComplement_DecodesSignedDeltas()
+        public void TwosComplement_DecodesAll128Values()
         {
             var board = CreateEncoderBoard(MidiEncoderEncoding.TwosComplement, fastThreshold: 3);
 
-            Assert.IsFalse(TryDecode(board, 0, out _));
-            Assert.IsTrue(TryDecode(board, 1, out int ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.RIGHT, ev);
-            Assert.IsTrue(TryDecode(board, 2, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.RIGHT, ev);
-            Assert.IsTrue(TryDecode(board, 3, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.RIGHT_FAST, ev);
-            Assert.IsTrue(TryDecode(board, 127, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT, ev);
-            Assert.IsTrue(TryDecode(board, 126, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT, ev);
-            Assert.IsTrue(TryDecode(board, 125, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT_FAST, ev);
-            Assert.IsTrue(TryDecode(board, 0x40, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT_FAST, ev);
+            for (int v = 0; v < 128; v++)
+            {
+                bool emitted = TryDecode(board, (byte)v, out int actual);
+                int delta = v <= 63 ? v : v - 128;
+                if (delta == 0)
+                {
+                    Assert.IsFalse(emitted, $"Neutral TwosComplement value {v} must not emit");
+                    continue;
+                }
+                Assert.IsTrue(emitted);
+                int expected = delta > 0
+                    ? (delta >= 3 ? (int)MobiFlightEncoder.InputEvent.RIGHT_FAST : (int)MobiFlightEncoder.InputEvent.RIGHT)
+                    : (-delta >= 3 ? (int)MobiFlightEncoder.InputEvent.LEFT_FAST : (int)MobiFlightEncoder.InputEvent.LEFT);
+                Assert.AreEqual(expected, actual, $"TwosComplement mismatch at {v}");
+            }
         }
 
         [TestMethod]
-        public void Legacy_PreservesHistoricalNeutral64Behavior()
+        public void Legacy_PreservesHistoricalNeutral64ForAll128Values()
         {
             var board = CreateEncoderBoard(MidiEncoderEncoding.Legacy, neutral: 64, fastThreshold: 3);
 
-            Assert.IsFalse(TryDecode(board, 64, out _));
-            Assert.IsTrue(TryDecode(board, 65, out int ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.RIGHT, ev);
-            Assert.IsTrue(TryDecode(board, 67, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.RIGHT_FAST, ev);
-            Assert.IsTrue(TryDecode(board, 63, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT, ev);
-            Assert.IsTrue(TryDecode(board, 61, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT_FAST, ev);
+            for (int v = 0; v < 128; v++)
+            {
+                bool emitted = TryDecode(board, (byte)v, out int actual);
+                if (v == 64)
+                {
+                    Assert.IsFalse(emitted, "Neutral Legacy 64 must not emit");
+                    continue;
+                }
+                Assert.IsTrue(emitted);
+                int expected = v > 64
+                    ? (v >= 67 ? (int)MobiFlightEncoder.InputEvent.RIGHT_FAST : (int)MobiFlightEncoder.InputEvent.RIGHT)
+                    : (v <= 61 ? (int)MobiFlightEncoder.InputEvent.LEFT_FAST : (int)MobiFlightEncoder.InputEvent.LEFT);
+                Assert.AreEqual(expected, actual, $"Legacy mismatch at {v}");
+            }
+        }
+
+        [TestMethod]
+        public void InvalidOrNonPositiveFastThreshold_FallsBackToDefault3()
+        {
+            foreach (int bad in new[] { 0, -1, -50 })
+            {
+                var def = new MidiBoardDefinition
+                {
+                    InstanceName = "Test",
+                    EncoderNeutralPosition = 0,
+                    EncoderEncoding = MidiEncoderEncoding.MackieSignMagnitude,
+                    EncoderFastThreshold = bad,
+                    Inputs = new List<MidiInputDefinition>(),
+                    Outputs = new List<MidiOutputDefinition>()
+                };
+                var board = new MidiBoard(null, null, "Test", def);
+                int threshold = (int)typeof(MidiBoard).GetField("EncoderFastThreshold", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(board)!;
+                Assert.AreEqual(3, threshold);
+            }
         }
     }
 }
