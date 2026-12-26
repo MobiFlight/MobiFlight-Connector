@@ -72,6 +72,7 @@ namespace MobiFlight.Tests
             Assert.IsTrue(TryDecode(board, 127, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT, ev);
             Assert.IsTrue(TryDecode(board, 126, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT, ev);
             Assert.IsTrue(TryDecode(board, 125, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT_FAST, ev);
+            Assert.IsTrue(TryDecode(board, 0x40, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT_FAST, ev);
         }
 
         [TestMethod]
