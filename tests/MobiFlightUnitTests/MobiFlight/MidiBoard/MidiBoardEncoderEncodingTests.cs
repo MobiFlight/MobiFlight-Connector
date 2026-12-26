@@ -122,5 +122,41 @@ namespace MobiFlight.Tests
                 Assert.AreEqual(3, threshold);
             }
         }
+
+        [TestMethod]
+        public void JsonSchemaLoading_DeserializesEncoderEncodingAndFastThreshold()
+        {
+            string tmpDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mf_enc_test_" + System.Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(tmpDir);
+            try
+            {
+                string jsonPath = System.IO.Path.Combine(tmpDir, "enc.midiboard.json");
+                string schemaPath = System.IO.Path.Combine(System.AppContext.BaseDirectory, "MidiBoards", "mfmidiboard.schema.json");
+                System.IO.File.WriteAllText(jsonPath, @"{
+  ""InstanceName"": ""X-TOUCH MINI"",
+  ""EncoderNeutralPosition"": 0,
+  ""EncoderEncoding"": ""MackieSignMagnitude"",
+  ""EncoderFastThreshold"": 4,
+  ""Inputs"": [{ ""Label"": ""Encoder %"", ""LabelIds"": [""1""], ""InputType"": ""EndlessKnob"", ""MessageType"": ""CC"", ""MessageChannel"": 1, ""MessageIds"": [16] }]
+}");
+
+                bool hadError = false;
+                var loaded = MobiFlight.JsonBackedObject.LoadDefinitions<MidiBoardDefinition>(
+                    new[] { jsonPath },
+                    schemaPath,
+                    onSuccess: (_, _) => { },
+                    onError: () => hadError = true);
+
+                Assert.IsFalse(hadError);
+                Assert.AreEqual(1, loaded.Count);
+                Assert.AreEqual(MidiEncoderEncoding.MackieSignMagnitude, loaded[0].EncoderEncoding);
+                Assert.AreEqual(4, loaded[0].EncoderFastThreshold);
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(tmpDir))
+                    System.IO.Directory.Delete(tmpDir, true);
+            }
+        }
     }
 }
