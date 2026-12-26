@@ -40,6 +40,8 @@ namespace MobiFlight
         private int EncoderNeutral = 0;
         private int EncoderRightFast;
         private int EncoderLeftFast;
+        private MidiEncoderEncoding EncoderEncoding = MidiEncoderEncoding.Legacy;
+        private int EncoderFastThreshold = 3;
 
         public static bool IsMidiBoardSerial(string serial)
         {
@@ -71,11 +73,14 @@ namespace MobiFlight
             if (def != null)
             {
                 EncoderNeutral = def.EncoderNeutralPosition;
+                EncoderEncoding = def.EncoderEncoding;
+                if (def.EncoderFastThreshold.HasValue && def.EncoderFastThreshold.Value >= 1)
+                    EncoderFastThreshold = def.EncoderFastThreshold.Value;
                 if (!string.IsNullOrEmpty(def.InitialLayer))
                     ActiveLayer = def.InitialLayer;
             }
-            EncoderRightFast = EncoderNeutral + 3;
-            EncoderLeftFast = EncoderNeutral - 3;
+            EncoderRightFast = EncoderNeutral + EncoderFastThreshold;
+            EncoderLeftFast = EncoderNeutral - EncoderFastThreshold;
         }
 
         private void SendInputEvent(InputEventArgs inputEventArgs)
@@ -240,7 +245,21 @@ namespace MobiFlight
         }
 
         private int EncoderValueToInputEvent(byte value)
-        {        
+        {
+            if (EncoderEncoding == MidiEncoderEncoding.MackieSignMagnitude)
+            {
+                int magnitude = value & 0x3F;
+                if (magnitude == 0) return 0;
+                int delta = (value & 0x40) != 0 ? -magnitude : magnitude;
+                return ClassifySignedDelta(delta);
+            }
+
+            if (EncoderEncoding == MidiEncoderEncoding.TwosComplement)
+            {
+                int delta = (value <= 63) ? value : (value - 128);
+                return ClassifySignedDelta(delta);
+            }
+
             int inputEventValue = 0;
             // Handle 0 overflow and convert to signed int. 0 - 1 is 127 for the midi bytes.
             int newValue = (Math.Abs((EncoderNeutral - value)) <= 63) ? value : (value - 128);
@@ -261,6 +280,19 @@ namespace MobiFlight
                 inputEventValue = (int)MobiFlightEncoder.InputEvent.LEFT;
             }
             return inputEventValue;
+        }
+
+        private int ClassifySignedDelta(int delta)
+        {
+            if (delta >= EncoderFastThreshold)
+                return (int)MobiFlightEncoder.InputEvent.RIGHT_FAST;
+            if (delta > 0)
+                return (int)MobiFlightEncoder.InputEvent.RIGHT;
+            if (delta <= -EncoderFastThreshold)
+                return (int)MobiFlightEncoder.InputEvent.LEFT_FAST;
+            if (delta < 0)
+                return (int)MobiFlightEncoder.InputEvent.LEFT;
+            return 0;
         }
 
         private void ProcessCCMidiMessage(byte channel, byte id, byte value)

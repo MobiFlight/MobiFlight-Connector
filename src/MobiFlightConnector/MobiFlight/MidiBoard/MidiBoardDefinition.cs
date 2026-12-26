@@ -1,8 +1,16 @@
 ﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
 using System.Collections.Generic;
 
 namespace MobiFlight
 {
+    public enum MidiEncoderEncoding
+    {
+        Legacy,
+        MackieSignMagnitude,
+        TwosComplement
+    }
+
     public class MidiBoardDefinition : IMigrateable
     {
         /// <summary>
@@ -20,6 +28,19 @@ namespace MobiFlight
         /// Set the encoder neutral position. For example 0 or 64 Optional.
         /// </summary>
         public int EncoderNeutralPosition = 0;
+
+        /// <summary>
+        /// Relative encoder value encoding. Defaults to Legacy for full backwards compatibility.
+        /// </summary>
+        [JsonConverter(typeof(StringEnumConverter))]
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public MidiEncoderEncoding EncoderEncoding = MidiEncoderEncoding.Legacy;
+
+        /// <summary>
+        /// Minimum tick magnitude required to trigger a fast encoder event. Defaults to 3.
+        /// </summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public int? EncoderFastThreshold;
 
         /// <summary>
         /// When layer property is used, initial active layer on startup. Optional.
