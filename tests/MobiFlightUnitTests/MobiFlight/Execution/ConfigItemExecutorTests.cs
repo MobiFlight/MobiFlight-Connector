@@ -460,6 +460,80 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        public void Execute_ShouldForwardRawValue_WhenMidiBoardOutputUsesPwmMode()
+        {
+            // Arrange
+            var midiBoard = new Mock<MidiBoard>(null, null, "MIDI Controller", new MidiBoardDefinition() { InstanceName = "MIDI Controller" });
+            mockMidiBoardManager.Setup(m => m.GetMidiBoardBySerial("MI-123")).Returns(midiBoard.Object);
+
+            var cfgPwm = new OutputConfigItem
+            {
+                Controller = new Controller { Name = "MIDI Controller", Serial = "MI-123" },
+                Device = new OutputConfig.Output { Pin = "LED Ring Encoder 1", PwmMode = true },
+                TestValue = new ConnectorValue { type = FSUIPCOffsetType.Float, Float64 = 38 }
+            };
+            var cfgNeg = new OutputConfigItem
+            {
+                Controller = new Controller { Name = "MIDI Controller", Serial = "MI-123" },
+                Device = new OutputConfig.Output { Pin = "LED Ring Encoder 1", PwmMode = true },
+                TestValue = new ConnectorValue { type = FSUIPCOffsetType.Float, Float64 = -5 }
+            };
+            var cfgBinary = new OutputConfigItem
+            {
+                Controller = new Controller { Name = "MIDI Controller", Serial = "MI-123" },
+                Device = new OutputConfig.Output { Pin = "LED Button 1", PwmMode = false },
+                TestValue = new ConnectorValue { type = FSUIPCOffsetType.Float, Float64 = 38 }
+            };
+
+            // Act
+            executor.Execute(cfgPwm, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
+            executor.Execute(cfgNeg, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
+            executor.Execute(cfgBinary, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
+
+            // Assert
+            midiBoard.Verify(m => m.SetOutputDeviceValue("LED Ring Encoder 1", 38), Times.Once());
+            midiBoard.Verify(m => m.SetOutputDeviceValue("LED Ring Encoder 1", 0), Times.Once());
+            midiBoard.Verify(m => m.SetOutputDeviceState("LED Button 1", 1), Times.Once());
+        }
+
+        [TestMethod]
+        public void Execute_ShouldRoundFloatAndIgnoreInvalid_WhenMidiBoardOutputUsesPwmMode()
+        {
+            // Arrange
+            var midiBoard = new Mock<MidiBoard>(null, null, "MIDI Controller", new MidiBoardDefinition() { InstanceName = "MIDI Controller" });
+            mockMidiBoardManager.Setup(m => m.GetMidiBoardBySerial("MI-123")).Returns(midiBoard.Object);
+
+            var cfgRoundDown = new OutputConfigItem
+            {
+                Controller = new Controller { Name = "MIDI Controller", Serial = "MI-123" },
+                Device = new OutputConfig.Output { Pin = "LED Ring Encoder 1", PwmMode = true },
+                TestValue = new ConnectorValue { type = FSUIPCOffsetType.String, String = "22.4" }
+            };
+            var cfgRoundUp = new OutputConfigItem
+            {
+                Controller = new Controller { Name = "MIDI Controller", Serial = "MI-123" },
+                Device = new OutputConfig.Output { Pin = "LED Ring Encoder 1", PwmMode = true },
+                TestValue = new ConnectorValue { type = FSUIPCOffsetType.String, String = "22.6" }
+            };
+            var cfgInvalid = new OutputConfigItem
+            {
+                Controller = new Controller { Name = "MIDI Controller", Serial = "MI-123" },
+                Device = new OutputConfig.Output { Pin = "LED Ring Encoder 1", PwmMode = true },
+                TestValue = new ConnectorValue { type = FSUIPCOffsetType.String, String = "NaN" }
+            };
+
+            // Act
+            executor.Execute(cfgRoundDown, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
+            executor.Execute(cfgRoundUp, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
+            executor.Execute(cfgInvalid, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
+
+            // Assert
+            midiBoard.Verify(m => m.SetOutputDeviceValue("LED Ring Encoder 1", 22), Times.Once());
+            midiBoard.Verify(m => m.SetOutputDeviceValue("LED Ring Encoder 1", 23), Times.Once());
+            midiBoard.Verify(m => m.SetOutputDeviceValue(It.IsAny<string>(), 1), Times.Never());
+        }
+
+        [TestMethod]
         public void Execute_ShouldSendValueToLcdDisplay_WhenDeviceTypeIsDeprecated()
         {
             // Arrange

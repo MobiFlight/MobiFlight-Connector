@@ -19,6 +19,7 @@ namespace MobiFlight
 
     public class MidiBoard
     {
+        private const byte MaxMidiDataValue = 127;
         public static string SerialPrefix = "MI-";
         public event ButtonEventHandler OnButtonPressed;        
         public event EventHandler OnDisconnected;
@@ -412,9 +413,26 @@ namespace MobiFlight
             if (Outputs.ContainsKey(name))
             {
                 Outputs[name].IsActive= true;
-                if (Outputs[name].State != state)
+                if (Outputs[name].State != state || Outputs[name].RawValueMode)
                 {
+                    Outputs[name].RawValueMode = false;
                     Outputs[name].State = state;
+                    UpdateOutputDeviceState(name);
+                }
+            }
+        }
+
+        public virtual void SetOutputDeviceValue(string name, byte value)
+        {
+            if (Outputs.ContainsKey(name))
+            {
+                byte clamped = Math.Min(value, MaxMidiDataValue);
+                var dev = Outputs[name];
+                dev.IsActive = true;
+                if (!dev.RawValueMode || dev.State != clamped)
+                {
+                    dev.RawValueMode = true;
+                    dev.State = clamped;
                     UpdateOutputDeviceState(name);
                 }
             }
@@ -429,7 +447,9 @@ namespace MobiFlight
                 // Only update if part of active layer
                 if (ActiveLayer == dev.Layer)
                 {
-                    byte outputValue = dev.State == 0 ? dev.ValueOff : dev.ValueOn;
+                    byte outputValue = dev.RawValueMode
+                        ? dev.State
+                        : (dev.State == 0 ? dev.ValueOff : dev.ValueOn);
                     Log.Instance.log($"Updating Output: {name} with State: {dev.State} and Value: {outputValue}.", LogSeverity.Debug);
                     byte adaptedChannel = (byte)(dev.Channel - 1);
                     try
@@ -456,6 +476,7 @@ namespace MobiFlight
                 kvp.Value.State = 0;
                 if (kvp.Value.IsActive)
                     UpdateOutputDeviceState(kvp.Key);
+                kvp.Value.RawValueMode = false;
                 kvp.Value.IsActive = false;                
             }
         }

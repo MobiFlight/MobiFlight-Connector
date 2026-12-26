@@ -437,16 +437,40 @@ namespace MobiFlight.Execution
                     // throw new MidiBoardNotConnectedException(i18n._tr($"{midiBoardName} not connected"));
                 }
 
-                byte state = 0;
-                if (value != "0") state = 1;
+                if (!(cfg.Device is Output outputDevice))
+                {
+                    return value.ToString();
+                }
 
                 // Midi Controller now also support multiple output pins,
                 // separated by a pipe character (|).
-                var pins = DeviceReference.SplitNames((cfg.Device as Output).Pin);
-                
-                foreach (var pin in pins)
+                var pins = DeviceReference.SplitNames(outputDevice.Pin);
+
+                // PwmMode opts a MIDI output into forwarding the numeric value (clamped to MIDI 7-bit by MidiBoard)
+                // instead of binary ValueOff/ValueOn (e.g., LED rings or level indicators).
+                if (outputDevice.PwmMode)
                 {
-                    midiBoard.SetOutputDeviceState(pin, state);
+                    if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed)
+                        || double.IsNaN(parsed) || double.IsInfinity(parsed))
+                    {
+                        return value.ToString();
+                    }
+
+                    int intState = (int)Math.Round(parsed, MidpointRounding.AwayFromZero);
+                    byte rawValue = (byte)Math.Max(Math.Min((int)byte.MaxValue, intState), 0);
+                    foreach (var pin in pins)
+                    {
+                        midiBoard.SetOutputDeviceValue(pin, rawValue);
+                    }
+                }
+                else
+                {
+                    byte state = 0;
+                    if (value != "0") state = 1;
+                    foreach (var pin in pins)
+                    {
+                        midiBoard.SetOutputDeviceState(pin, state);
+                    }
                 }
             }
             else if (SerialNumber.IsArcazeSerial(serial))
