@@ -25,10 +25,13 @@ namespace MobiFlight.Tests
             return board;
         }
 
-        private static int Decode(MidiBoard board, byte value)
+        private static bool TryDecode(MidiBoard board, byte value, out int ev)
         {
-            var method = typeof(MidiBoard).GetMethod("EncoderValueToInputEvent", BindingFlags.NonPublic | BindingFlags.Instance)!;
-            return (int)method.Invoke(board, new object[] { value })!;
+            var method = typeof(MidiBoard).GetMethod("TryDecodeEncoderValue", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            object[] args = new object[] { value, 0 };
+            bool res = (bool)method.Invoke(board, args)!;
+            ev = (int)args[1];
+            return res;
         }
 
         [TestMethod]
@@ -38,17 +41,20 @@ namespace MobiFlight.Tests
 
             for (int v = 0; v < 128; v++)
             {
-                int actual = Decode(board, (byte)v);
+                bool emitted = TryDecode(board, (byte)v, out int actual);
                 int mag = v & 0x3F;
                 bool isLeft = (v & 0x40) != 0;
 
-                int expected;
                 if (mag == 0)
-                    expected = 0;
-                else if (isLeft)
-                    expected = mag >= 3 ? (int)MobiFlightEncoder.InputEvent.LEFT_FAST : (int)MobiFlightEncoder.InputEvent.LEFT;
-                else
-                    expected = mag >= 3 ? (int)MobiFlightEncoder.InputEvent.RIGHT_FAST : (int)MobiFlightEncoder.InputEvent.RIGHT;
+                {
+                    Assert.IsFalse(emitted, $"Neutral MIDI value 0x{v:X2} must not emit any event");
+                    continue;
+                }
+
+                Assert.IsTrue(emitted, $"Non-neutral MIDI value 0x{v:X2} must emit an event");
+                int expected = isLeft
+                    ? (mag >= 3 ? (int)MobiFlightEncoder.InputEvent.LEFT_FAST : (int)MobiFlightEncoder.InputEvent.LEFT)
+                    : (mag >= 3 ? (int)MobiFlightEncoder.InputEvent.RIGHT_FAST : (int)MobiFlightEncoder.InputEvent.RIGHT);
 
                 Assert.AreEqual(expected, actual, $"Mismatch for MIDI value 0x{v:X2}");
             }
@@ -59,13 +65,13 @@ namespace MobiFlight.Tests
         {
             var board = CreateEncoderBoard(MidiEncoderEncoding.TwosComplement, fastThreshold: 3);
 
-            Assert.AreEqual(0, Decode(board, 0));
-            Assert.AreEqual((int)MobiFlightEncoder.InputEvent.RIGHT, Decode(board, 1));
-            Assert.AreEqual((int)MobiFlightEncoder.InputEvent.RIGHT, Decode(board, 2));
-            Assert.AreEqual((int)MobiFlightEncoder.InputEvent.RIGHT_FAST, Decode(board, 3));
-            Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT, Decode(board, 127));
-            Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT, Decode(board, 126));
-            Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT_FAST, Decode(board, 125));
+            Assert.IsFalse(TryDecode(board, 0, out _));
+            Assert.IsTrue(TryDecode(board, 1, out int ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.RIGHT, ev);
+            Assert.IsTrue(TryDecode(board, 2, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.RIGHT, ev);
+            Assert.IsTrue(TryDecode(board, 3, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.RIGHT_FAST, ev);
+            Assert.IsTrue(TryDecode(board, 127, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT, ev);
+            Assert.IsTrue(TryDecode(board, 126, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT, ev);
+            Assert.IsTrue(TryDecode(board, 125, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT_FAST, ev);
         }
 
         [TestMethod]
@@ -73,11 +79,11 @@ namespace MobiFlight.Tests
         {
             var board = CreateEncoderBoard(MidiEncoderEncoding.Legacy, neutral: 64, fastThreshold: 3);
 
-            Assert.AreEqual(0, Decode(board, 64));
-            Assert.AreEqual((int)MobiFlightEncoder.InputEvent.RIGHT, Decode(board, 65));
-            Assert.AreEqual((int)MobiFlightEncoder.InputEvent.RIGHT_FAST, Decode(board, 67));
-            Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT, Decode(board, 63));
-            Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT_FAST, Decode(board, 61));
+            Assert.IsFalse(TryDecode(board, 64, out _));
+            Assert.IsTrue(TryDecode(board, 65, out int ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.RIGHT, ev);
+            Assert.IsTrue(TryDecode(board, 67, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.RIGHT_FAST, ev);
+            Assert.IsTrue(TryDecode(board, 63, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT, ev);
+            Assert.IsTrue(TryDecode(board, 61, out ev)); Assert.AreEqual((int)MobiFlightEncoder.InputEvent.LEFT_FAST, ev);
         }
     }
 }
