@@ -8,6 +8,7 @@ import FirmwareActionIcon from "@/components/icons/FirmwareActionIcon"
 import TwoStateIcon from "@/components/icons/TwoStateIcon"
 import ControllerIcon from "@/components/project/ControllerIcon"
 import { Alert } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -246,11 +247,11 @@ const ControllerDetails = () => {
     ...(controller.DefinitionVariants && controller.DefinitionVariants.length > 1
       ? [
           {
-            label: "Protocol Variant",
+            label: t("ControllerManagement.Details.ProtocolVariant"),
             value: (
               <div className="flex min-w-0 flex-col gap-2 py-1">
                 <RadioGroup
-                  aria-label="Protocol Variant"
+                  aria-label={t("ControllerManagement.Details.ProtocolVariant")}
                   disabled={isRunning || controller.Enabled === false}
                   value={controller.DefinitionId ?? ""}
                   onValueChange={(newVariant) => {
@@ -287,10 +288,22 @@ const ControllerDetails = () => {
                 </RadioGroup>
                 <p className="text-muted-foreground text-xs leading-snug">
                   {isRunning
-                    ? "Stop MobiFlight before changing protocol variant."
-                    : "Match this selection to your controller's physical mode."}
+                    ? t("ControllerManagement.Details.ProtocolVariantRunningHint")
+                    : t("ControllerManagement.Details.ProtocolVariantHint")}
                 </p>
               </div>
+            ),
+          },
+          {
+            label: t("ControllerManagement.Details.ActiveDefinition"),
+            value: (
+              <Badge variant="secondary" className="w-fit font-normal">
+                {controller.DefinitionVariants.find(
+                  (v) => v.DefinitionId === (controller.DefinitionId ?? ""),
+                )?.DisplayName ??
+                  controller.DefinitionId ??
+                  "Standard (Default)"}
+              </Badge>
             ),
           },
         ]
