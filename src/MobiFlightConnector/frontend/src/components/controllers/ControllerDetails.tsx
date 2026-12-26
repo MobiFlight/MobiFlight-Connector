@@ -39,6 +39,7 @@ import { useSucceededFirmwareJobs } from "@/lib/hooks/useSucceededFirmwareJobs"
 import messageExchange from "@/lib/messageExchange"
 import { cn } from "@/lib/utils"
 import { useControllerStore } from "@/stores/controllerStore"
+import { useExecutionStateStore } from "@/stores/executionStateStore"
 import { CommandRemoveController } from "@/types/commands"
 import { DeviceReference, OutputDeviceType } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
@@ -209,6 +210,7 @@ const ControllerDetails = () => {
   const analogInputMaxValue = getAnalogInputMaxValue(controller.Serial)
 
   const controllerType = getControllerType(controller.Serial)
+  const isRunning = useExecutionStateStore((state) => state.isRunning)
   const { FirmwareJob: job } = controller
   const runningJob = job && !job.Failed ? job : undefined
   const failedJob = job?.Failed ? job : undefined
@@ -249,6 +251,7 @@ const ControllerDetails = () => {
               <div className="flex min-w-0 flex-col gap-2 py-1">
                 <RadioGroup
                   aria-label="Protocol Variant"
+                  disabled={isRunning || controller.Enabled === false}
                   value={controller.DefinitionId ?? ""}
                   onValueChange={(newVariant) => {
                     messageExchange.publish({
@@ -283,7 +286,9 @@ const ControllerDetails = () => {
                   })}
                 </RadioGroup>
                 <p className="text-muted-foreground text-xs leading-snug">
-                  Match this selection to the physical controller mode. Restarts MIDI board on change.
+                  {isRunning
+                    ? "Stop MobiFlight before changing protocol variant."
+                    : "Match this selection to your controller's physical mode."}
                 </p>
               </div>
             ),

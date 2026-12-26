@@ -35,6 +35,11 @@ namespace MobiFlight.BrowserMessages.Incoming.Handler
 
             if (message.DefinitionId != null)
             {
+                if (execManager.IsStarted() || execManager.TestModeIsStarted())
+                {
+                    Log.Instance.log($"Stopped execution before changing protocol variant on {message.Serial}.", LogSeverity.Info);
+                    execManager.Stop();
+                }
                 execManager.ControllerSettings.SetDefinitionId(message.Serial, message.DefinitionId);
             }
 
