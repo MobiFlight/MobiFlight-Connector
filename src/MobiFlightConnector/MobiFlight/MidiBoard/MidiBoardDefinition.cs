@@ -11,6 +11,18 @@ namespace MobiFlight
         public string InstanceName;
 
         /// <summary>
+        /// Optional unique identifier for protocol variants sharing the same InstanceName.
+        /// </summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string DefinitionId;
+
+        /// <summary>
+        /// Optional human-friendly variant display name (e.g. "Behringer X-Touch Mini (Mackie Control)").
+        /// </summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string DisplayName;
+
+        /// <summary>
         /// Name of the midi output port, if different from input name. Optional.
         /// </summary>
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]

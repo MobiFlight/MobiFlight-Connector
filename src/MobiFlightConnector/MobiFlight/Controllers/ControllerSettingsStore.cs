@@ -96,6 +96,33 @@ namespace MobiFlight.Controllers
         }
 
         /// <summary>
+        /// Gets the persisted definition variant ID for a controller serial, or null when using default.
+        /// </summary>
+        public string GetDefinitionId(string serial)
+        {
+            lock (gate)
+            {
+                if (string.IsNullOrEmpty(serial) || !GetEntries().TryGetValue(serial, out var entry)) return null;
+                return entry.DefinitionId;
+            }
+        }
+
+        /// <summary>
+        /// Persists the selected definition variant ID for a controller serial.
+        /// </summary>
+        public bool SetDefinitionId(string serial, string definitionId)
+        {
+            lock (gate)
+            {
+                if (string.IsNullOrEmpty(serial) || !GetEntries().TryGetValue(serial, out var entry)) return false;
+
+                entry.DefinitionId = string.IsNullOrWhiteSpace(definitionId) ? null : definitionId;
+                Write();
+                return true;
+            }
+        }
+
+        /// <summary>
         /// Removes a controller, e.g. one the user forgets.
         /// </summary>
         public void Remove(string serial)
