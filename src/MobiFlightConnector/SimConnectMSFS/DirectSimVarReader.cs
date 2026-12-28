@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 
@@ -9,7 +8,7 @@ namespace MobiFlight.SimConnectMSFS
     /// <summary>
     /// Keeps the variables that SimConnect reads without the WASM module.
     /// </summary>
-    internal class DirectSimVarReader(Action<DirectSimVar> request, TimeProvider timeProvider)
+    internal class DirectSimVarReader(Action<DirectSimVar> request, Action<DirectSimVar> cancel, TimeProvider timeProvider)
     {
         /// Far above the ids of the float (4+) and string (10001+) SimVars
         public const uint FIRST_ID = 20000;
@@ -63,15 +62,34 @@ namespace MobiFlight.SimConnectMSFS
         }
 
         /// <summary>
-        /// Forgets all variables and returns them, so that the caller can cancel the requests.
+        /// Cancels all requests and forgets the variables.
         /// </summary>
-        public List<DirectSimVar> Clear()
+        public void CancelAll()
         {
-            var cleared = simVarsById.Values.ToList();
+            var requested = simVarsById.Values.ToList();
+            Clear();
+
+            foreach (var simVar in requested)
+            {
+                try
+                {
+                    cancel(simVar);
+                }
+                catch (Exception e)
+                {
+                    // The other requests must still be cancelled.
+                    Log.Instance.log($"Unable to cancel the direct read of {simVar.Name}: {e.Message}", LogSeverity.Error);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Forgets all variables without a cancel, for a closed connection.
+        /// </summary>
+        public void Clear()
+        {
             simVarsByCode.Clear();
             simVarsById.Clear();
-
-            return cleared;
         }
 
         private static void LogFallbackOnce(DirectSimVar simVar)
@@ -99,10 +117,11 @@ namespace MobiFlight.SimConnectMSFS
                 {
                     request(simVar);
                 }
-                catch
+                catch (Exception e)
                 {
+                    Log.Instance.log($"Unable to read {simVar.Name} ({simVar.Unit}) directly, the WASM module reads it: {e.Message}", LogSeverity.Error);
                     simVarsById.TryRemove(simVar.Id, out _);
-                    throw;
+                    simVar = null;
                 }
             }
 

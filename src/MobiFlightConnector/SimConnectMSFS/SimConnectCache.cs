@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+using System.Threading;
 
 namespace MobiFlight.SimConnectMSFS
 {
@@ -73,9 +74,13 @@ namespace MobiFlight.SimConnectMSFS
         private String ResponseStatus = "NEW";
         private readonly DirectSimVarReader directSimVarReader;
 
+        // The thread of the window handle: it receives the SimConnect messages and runs the config timer.
+        private SynchronizationContext uiContext;
+        private int uiThreadId;
+
         public SimConnectCache()
         {
-            directSimVarReader = new DirectSimVarReader(RequestDirectSimVar, TimeProvider.System);
+            directSimVarReader = new DirectSimVarReader(RequestDirectSimVar, CancelDirectSimVar, TimeProvider.System);
 
             WasmInitClientData = new WasmModuleClientData()
             {
@@ -109,6 +114,8 @@ namespace MobiFlight.SimConnectMSFS
         public void SetHandle(IntPtr handle)
         {
             _handle = handle;
+            uiContext = SynchronizationContext.Current;
+            uiThreadId = Environment.CurrentManagedThreadId;
         }
 
         public void ReceiveSimConnectMessage()
@@ -451,6 +458,7 @@ namespace MobiFlight.SimConnectMSFS
         public bool Disconnect()
         {
             ClearSimVars();
+            directSimVarReader.Clear();
             MaxClientDataDefinition = 0;
 
             if (m_oSimConnect != null)
@@ -577,15 +585,26 @@ namespace MobiFlight.SimConnectMSFS
             m_oSimConnect?.RequestDataOnSimObject((SIMCONNECT_REQUEST_ID)simVar.Id, definitionId, SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD.VISUAL_FRAME, SIMCONNECT_DATA_REQUEST_FLAG.CHANGED, 0, 0, 0);
         }
 
+        private void CancelDirectSimVar(DirectSimVar simVar)
+        {
+            var definitionId = (SIMCONNECT_DEFINE_ID)simVar.Id;
+
+            m_oSimConnect?.RequestDataOnSimObject((SIMCONNECT_REQUEST_ID)simVar.Id, definitionId, SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD.NEVER, SIMCONNECT_DATA_REQUEST_FLAG.DEFAULT, 0, 0, 0);
+            m_oSimConnect?.ClearDataDefinition(definitionId);
+        }
+
+        // A connected or removed board calls Stop on a worker thread. The post waits for the current
+        // config execution, so a variable that it requests is cancelled too.
         private void CancelDirectSimVars()
         {
-            foreach (var simVar in directSimVarReader.Clear())
+            var isOnUiThread = uiContext is null || Environment.CurrentManagedThreadId == uiThreadId;
+            if (isOnUiThread)
             {
-                var definitionId = (SIMCONNECT_DEFINE_ID)simVar.Id;
-
-                m_oSimConnect?.RequestDataOnSimObject((SIMCONNECT_REQUEST_ID)simVar.Id, definitionId, SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD.NEVER, SIMCONNECT_DATA_REQUEST_FLAG.DEFAULT, 0, 0, 0);
-                m_oSimConnect?.ClearDataDefinition(definitionId);
+                directSimVarReader.CancelAll();
+                return;
             }
+
+            uiContext.Post(_ => directSimVarReader.CancelAll(), null);
         }
 
         public void SetSimVar(String SimVarCode)
@@ -668,7 +687,6 @@ namespace MobiFlight.SimConnectMSFS
         {            
             SimVars.Clear();
             StringSimVars.Clear();
-            directSimVarReader.Clear();
             Log.Instance.log("SimVars Cleared.", LogSeverity.Debug);
         }
 
