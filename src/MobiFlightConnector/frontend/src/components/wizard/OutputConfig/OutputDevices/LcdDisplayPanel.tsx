@@ -1,5 +1,9 @@
 import DeviceIcon from "@/components/icons/DeviceIcon"
-import { LcdDisplayConfig, OutputConfigItem } from "@/types/config"
+import {
+  ConfigReference,
+  LcdDisplayConfig,
+  OutputConfigItem,
+} from "@/types/config"
 import { DeviceReference, Controller } from "@/types/controller"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
@@ -22,6 +26,8 @@ export interface LcdDisplayPanelProps {
   controller?: Partial<Controller>
   devices?: DeviceReference[]
   onChange?: (config: LcdDisplayConfig) => void
+  onConfigRefsChange?: (configRefs: ConfigReference[]) => void
+  onOpenReferences?: () => void
 }
 
 const LcdDisplayPanel = ({
@@ -31,6 +37,8 @@ const LcdDisplayPanel = ({
   controller,
   devices = [],
   onChange,
+  onConfigRefsChange,
+  onOpenReferences,
 }: LcdDisplayPanelProps) => {
   const { t } = useTranslation("wizard")
   const [view, setView] = useState<LcdEditorView>("template")
@@ -73,6 +81,8 @@ const LcdDisplayPanel = ({
             view={view}
             onViewChange={setView}
             onChange={(config) => onChange?.(config)}
+            onConfigRefsChange={onConfigRefsChange}
+            onOpenReferences={onOpenReferences}
           />
         )}
       </WizardSection>

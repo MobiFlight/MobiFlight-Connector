@@ -240,11 +240,14 @@ const ConfigWizard = ({
     view: string,
     size: "small" | "large" = "large",
   ) => {
+    // switching views inside an open drawer replaces the entry, because closing
+    // the drawer and the dialog each go back exactly one history entry
+    const isSwitchingView = drawerOpen && detailView !== null
     drawerClosingRef.current = false
     onDrawerOpen?.(view)
     setDrawerOpen(true)
     setDrawerSize(size)
-    navigate(`?detail=${view}`)
+    navigate(`?detail=${view}`, { replace: isSwitchingView })
   }
 
   const closeDetailView = (open: boolean) => {
@@ -569,6 +572,9 @@ const ConfigWizard = ({
                   onConfigChange={(config) => {
                     onConfigChange(config)
                   }}
+                  onOpenReferences={() =>
+                    navigateToDetailView("configReference")
+                  }
                 />
               )}
             </div>

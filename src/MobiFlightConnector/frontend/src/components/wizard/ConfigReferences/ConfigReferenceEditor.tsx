@@ -1,9 +1,12 @@
 import ComboBox from "@/components/ComboBox"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Switch } from "@/components/ui/switch"
 import DrawerBreadcrumb from "@/components/wizard/common/DrawerTitle"
+import { PlaceholderChipInput } from "@/components/wizard/common/PlaceholderChip"
+import { getReferenceColorIndex } from "@/components/wizard/common/placeholderColors"
 import SectionHeadline from "@/components/wizard/common/SectionHeadline"
 import { configReferenceVariants } from "@/components/wizard/variants"
 import { ConfigItemType, ConfigReference, IConfigItem } from "@/types/config"
@@ -42,9 +45,18 @@ const SUGGESTED_PLACEHOLDERS = [
   "M",
 ]
 
+// shared column widths, so the header lines up with the rows
+const COLUMNS = {
+  active: "w-11 shrink-0",
+  placeholder: "w-21 shrink-0",
+  testValue: "w-30 shrink-0",
+  action: "size-6 shrink-0",
+}
+
 type ConfigReferenceItemRowProps = {
   configReference: ConfigReference
   outputConfigs: IConfigItem[]
+  colorIndex: number
   onChange: (updated: ConfigReference, actionLabel?: HistoryAction) => void
   onDelete: () => void
 }
@@ -52,6 +64,7 @@ type ConfigReferenceItemRowProps = {
 const ConfigReferenceItemRow = ({
   configReference,
   outputConfigs,
+  colorIndex,
   onChange,
   onDelete,
 }: ConfigReferenceItemRowProps) => {
@@ -60,13 +73,12 @@ const ConfigReferenceItemRow = ({
     (c) => c.GUID === configReference.Ref,
   )
 
-  const variantStyle = configReferenceVariants["default"]
   return (
     <div
       data-testid="config-reference-item-row"
-      className={`flex flex-row items-center gap-2 rounded-lg border p-4 py-1 ${variantStyle}`}
+      className={`flex flex-row items-center gap-3 rounded-lg border px-3 py-2 ${configReferenceVariants["row"]}`}
     >
-      <div className="flex flex-row items-center gap-2">
+      <div className={COLUMNS.active}>
         <Switch
           checked={configReference.Active}
           onCheckedChange={(checked) =>
@@ -93,14 +105,17 @@ const ConfigReferenceItemRow = ({
         widthClass="flex-1"
       />
 
-      <Input
-        value={configReference.Placeholder}
-        onChange={(e) =>
-          onChange({ ...configReference, Placeholder: e.target.value })
-        }
-        placeholder="Value"
-        className="w-16"
-      />
+      <div className={COLUMNS.placeholder}>
+        <PlaceholderChipInput
+          data-testid="config-reference-placeholder"
+          aria-label={t("ConfigWizard.ConfigReferenceEditor.PlaceholderLabel")}
+          colorIndex={colorIndex}
+          value={configReference.Placeholder}
+          onChange={(e) =>
+            onChange({ ...configReference, Placeholder: e.target.value })
+          }
+        />
+      </div>
 
       <Input
         value={configReference.TestValue}
@@ -108,13 +123,13 @@ const ConfigReferenceItemRow = ({
           onChange({ ...configReference, TestValue: e.target.value })
         }
         placeholder={t("ConfigWizard.ConfigReferenceEditor.TestValueLabel")}
-        className="w-24"
+        className={COLUMNS.testValue}
       />
 
       <Button
         variant="ghost"
         size="icon"
-        className="text-destructive hover:text-destructive ml-auto"
+        className={`text-destructive hover:text-destructive ${COLUMNS.action}`}
         onClick={onDelete}
       >
         <div className="sr-only">
@@ -163,7 +178,7 @@ const ConfigReferenceEditor = ({
   const handleAdd = () => {
     const suggestedPlaceholder =
       SUGGESTED_PLACEHOLDERS[
-      configReferences.length % SUGGESTED_PLACEHOLDERS.length
+        configReferences.length % SUGGESTED_PLACEHOLDERS.length
       ]
     onConfigReferencesChange(
       [
@@ -206,12 +221,32 @@ const ConfigReferenceEditor = ({
         </div>
       ) : (
         <ScrollArea className="grow">
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1">
+            {/* transparent border and same padding so the header lines up with the rows */}
+            <div
+              data-testid="config-reference-header"
+              className="flex flex-row items-center gap-3 border border-transparent px-3 py-1.5"
+            >
+              <Label className={`text-xs ${COLUMNS.active}`}>
+                {t("ConfigWizard.ConfigReferenceEditor.Active")}
+              </Label>
+              <Label className="flex-1 text-xs">
+                {t("ConfigWizard.ConfigReferenceEditor.ConfigLabel")}
+              </Label>
+              <Label className={`text-xs ${COLUMNS.placeholder}`}>
+                {t("ConfigWizard.ConfigReferenceEditor.PlaceholderLabel")}
+              </Label>
+              <Label className={`text-xs ${COLUMNS.testValue}`}>
+                {t("ConfigWizard.ConfigReferenceEditor.TestValueLabel")}
+              </Label>
+              <span className={COLUMNS.action} />
+            </div>
             {configReferences.map((configReference, index) => (
               <ConfigReferenceItemRow
                 key={index}
                 configReference={configReference}
                 outputConfigs={outputConfigs}
+                colorIndex={getReferenceColorIndex(index)}
                 onChange={(updated, actionLabel) =>
                   handleChange(index, updated, actionLabel)
                 }
