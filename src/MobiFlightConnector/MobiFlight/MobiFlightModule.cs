@@ -182,7 +182,7 @@ namespace MobiFlight
                     }
                     else
                     {
-                        Log.Instance.log("!InfoCommand.Ok. Init with empty config.", LogSeverity.Debug);
+                        Log.Instance.log($"{Name} ({Port}) did not send its device configuration. Continuing with an empty config, so none of its devices will work.", LogSeverity.Error);
                         _config = new Firmware.Config();
                     }
 

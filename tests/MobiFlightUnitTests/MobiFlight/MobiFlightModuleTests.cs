@@ -952,6 +952,67 @@ namespace MobiFlight.Tests
             Assert.IsEmpty(module.GetConnectedDevices());
         }
 
+        [TestMethod()]
+        [DataRow(false, 2)]
+        [DataRow(true, 4)]
+        public void Config_ShouldLogErrorWithBoardNameAndPort_WhenBoardNeverSendsItsConfig(bool extraConnectionRetry, int expectedAttempts)
+        {
+            // Arrange
+            // Issue 3681: the board answers GetInfo, so it is listed, but it stays silent on GetConfig.
+            var transport = new ScriptedTransport(InfoReply);
+            var module = CreateConnectedModuleWithTransport(transport, extraConnectionRetry);
+            module.GetInfo();
+            var writeCountBeforeConfig = transport.WriteCount;
+
+            // Act
+            var config = module.Config;
+
+            // Assert
+            Assert.AreEqual(expectedAttempts, transport.WriteCount - writeCountBeforeConfig, "All attempts should be used before falling back.");
+            Assert.IsEmpty(config.Items);
+            _mockLogAppender.Verify(
+                appender => appender.log(It.Is<string>(msg => msg.Contains("Nano (COM1)") && msg.Contains("empty config")), LogSeverity.Error),
+                Times.Once
+            );
+        }
+
+        [TestMethod()]
+        public void Config_ShouldNotLogError_WhenBoardAnswersTheRetry()
+        {
+            // Arrange
+            var transport = new ScriptedTransport(InfoReply, null, ConfigReply);
+            var module = CreateConnectedModuleWithTransport(transport, extraConnectionRetry: false);
+            module.GetInfo();
+
+            // Act
+            var config = module.Config;
+
+            // Assert
+            Assert.HasCount(1, config.Items);
+            Assert.AreEqual("LED", config.Items[0].Name);
+            _mockLogAppender.Verify(
+                appender => appender.log(It.IsAny<string>(), LogSeverity.Error),
+                Times.Never
+            );
+        }
+
+        // Reply the firmware sends for GetConfig: one output named LED on pin 13.
+        private static readonly string ConfigReply = $"{(int)MobiFlightModule.Command.Info},3.13.LED:;";
+
+        private static MobiFlightModule CreateConnectedModuleWithTransport(ITransport transport, bool extraConnectionRetry)
+        {
+            var module = CreateDtrTestModule(transport, dtrEnable: false, dtrEnableFallback: false);
+            module.Board.Connection.ExtraConnectionRetry = extraConnectionRetry;
+
+            var connectedField = typeof(MobiFlightModule).GetField(
+                "connected",
+                BindingFlags.NonPublic | BindingFlags.Instance);
+            Assert.IsNotNull(connectedField, "connected field should exist.");
+            connectedField.SetValue(module, true);
+
+            return module;
+        }
+
         #endregion
 
         #region DTR Fallback Tests
