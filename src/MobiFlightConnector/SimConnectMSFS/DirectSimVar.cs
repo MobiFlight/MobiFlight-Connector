@@ -41,7 +41,8 @@ namespace MobiFlight.SimConnectMSFS
         }
 
         // One plain read, for example "(L:NAME)", "(L:NAME:1, bool)" or "(A:NAME:1, percent)".
-        [GeneratedRegex(@"^\s*\(\s*(?<type>[AL])\s*:\s*(?<name>[\w .\-]+?(?::\d+)?)\s*(?:,\s*(?<unit>[^,()]+?)\s*)?\)\s*$")]
+        // The name and the unit cannot start with a space, so a blank one does not match.
+        [GeneratedRegex(@"^\s*\(\s*(?<type>[AL])\s*:\s*(?<name>\w[\w .\-]*?(?::\d+)?)\s*(?:,\s*(?<unit>[^\s,()][^,()]*?)\s*)?\)\s*$")]
         private static partial Regex PlainRead();
 
         /// <summary>
