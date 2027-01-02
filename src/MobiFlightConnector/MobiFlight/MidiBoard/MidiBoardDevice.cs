@@ -22,6 +22,8 @@ namespace MobiFlight
         public byte ValueOff;
         public byte State = 0;
         public bool IsActive = false;
+        public bool RawValueMode = false;
+        public byte? LastSentMidiValue = null;
         public MidiBoardOutputDevice()
         {
             Type = DeviceType.Output;
