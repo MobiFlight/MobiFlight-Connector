@@ -27,6 +27,24 @@
       "type": "integer",
       "description": "Set the encoder neutral position. For example 0 or 64 Optional."
     },
+    "EncoderEncoding": {
+      "$id": "#root/EncoderEncoding",
+      "title": "EncoderEncoding",
+      "type": "string",
+      "enum": [
+        "Legacy",
+        "MackieSignMagnitude",
+        "TwosComplement"
+      ],
+      "description": "Relative encoder value encoding. Defaults to Legacy."
+    },
+    "EncoderFastThreshold": {
+      "$id": "#root/EncoderFastThreshold",
+      "title": "EncoderFastThreshold",
+      "type": "integer",
+      "minimum": 1,
+      "description": "Minimum tick magnitude required to trigger a fast encoder event. Defaults to 3."
+    },
     "InitialLayer": {
       "$id": "#root/InitialLayer",
       "title": "InitialLayer",
