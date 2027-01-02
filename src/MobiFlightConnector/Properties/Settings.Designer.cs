@@ -686,6 +686,18 @@ namespace MobiFlight.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string CloudSettingsLastSyncedHash {
+            get {
+                return ((string)(this["CloudSettingsLastSyncedHash"]));
+            }
+            set {
+                this["CloudSettingsLastSyncedHash"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("{}")]
         public string ControllerSettings {
             get {

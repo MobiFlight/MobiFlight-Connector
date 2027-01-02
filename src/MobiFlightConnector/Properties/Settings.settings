@@ -168,6 +168,9 @@
     <Setting Name="CloudSettingsSyncEnabled" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">True</Value>
     </Setting>
+    <Setting Name="CloudSettingsLastSyncedHash" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
     <Setting Name="ControllerSettings" Type="System.String" Scope="User">
       <Value Profile="(Default)">{}</Value>
     </Setting>

@@ -498,7 +498,6 @@ test.describe("Cloud Settings Sync", () => {
     }) => {
       // Initialize synced hash and settings in localStorage
       await page.addInitScript(() => {
-        localStorage.setItem("cloud_last_synced_hash", "hash")
         localStorage.setItem(
           "cloud_last_synced_settings",
           JSON.stringify({
@@ -519,9 +518,11 @@ test.describe("Cloud Settings Sync", () => {
       })
 
       await configListPage.gotoPage()
+      await configListPage.mobiFlightPage.trackCommand("CommandUpdateSettings")
       // Apply local change
       await configListPage.mobiFlightPage.sendSettings({
         CloudSettingsSyncEnabled: true,
+        CloudSettingsLastSyncedHash: "hash",
         BetaUpdates: true,
       })
 
@@ -535,6 +536,18 @@ test.describe("Cloud Settings Sync", () => {
         baseHash: "hash",
         content: { BetaUpdates: true },
       })
+      expect(put.body.content).not.toHaveProperty("CloudSettingsLastSyncedHash")
+      expect(put.body.content).not.toHaveProperty("RecentFiles")
+
+      await expect
+        .poll(async () => {
+          const commands =
+            await configListPage.mobiFlightPage.getTrackedCommands()
+          return commands?.at(-1)?.payload
+        })
+        .toMatchObject({
+          Settings: { CloudSettingsLastSyncedHash: "hash2" },
+        })
 
       // Verify saved notification is shown and conflict dialog is not opened
       await expect(
@@ -556,7 +569,6 @@ test.describe("Cloud Settings Sync", () => {
         BetaUpdates: false,
       })
       await page.addInitScript((settingsJson) => {
-        localStorage.setItem("cloud_last_synced_hash", "old-hash")
         localStorage.setItem("cloud_last_synced_settings", settingsJson)
       }, initialSettings)
 
@@ -575,6 +587,7 @@ test.describe("Cloud Settings Sync", () => {
       // Local settings remain untouched matching last synced state
       await configListPage.mobiFlightPage.sendSettings({
         CloudSettingsSyncEnabled: true,
+        CloudSettingsLastSyncedHash: "old-hash",
         BetaUpdates: false,
       })
 
@@ -586,7 +599,7 @@ test.describe("Cloud Settings Sync", () => {
           return commands?.at(-1)?.payload
         })
         .toMatchObject({
-          Settings: { BetaUpdates: true },
+          Settings: { BetaUpdates: true, CloudSettingsLastSyncedHash: "hash" },
         })
 
       // Verify restored notification is shown and conflict dialog is not opened
@@ -596,6 +609,222 @@ test.describe("Cloud Settings Sync", () => {
       await expect(
         page.getByRole("dialog", { name: "Settings conflict" }),
       ).not.toBeVisible()
+    })
+
+    test("Confirm cloud settings are restored without conflict on a fresh install", async ({
+      configListPage,
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        localStorage.setItem(
+          "cloud_last_synced_settings",
+          JSON.stringify({ CloudSettingsSyncEnabled: true, BetaUpdates: true }),
+        )
+      })
+
+      const requests = await mockCloudSettingsApi(page, {
+        getStatus: 200,
+        getContent: {
+          ...(defaultSettings as Settings),
+          CloudSettingsSyncEnabled: true,
+          BetaUpdates: true,
+          RecentFiles: ["a.mfproj"],
+        },
+      })
+
+      await configListPage.gotoPage()
+      await configListPage.mobiFlightPage.trackCommand("CommandUpdateSettings")
+      await configListPage.mobiFlightPage.sendSettings({
+        CloudSettingsSyncEnabled: true,
+        CloudSettingsLastSyncedHash: "",
+        BetaUpdates: false,
+      })
+
+      await expect
+        .poll(async () => {
+          const commands =
+            await configListPage.mobiFlightPage.getTrackedCommands()
+          return commands?.at(-1)?.payload
+        })
+        .toMatchObject({
+          Settings: {
+            BetaUpdates: true,
+            RecentFiles: [],
+            CloudSettingsLastSyncedHash: "hash",
+          },
+        })
+      await expect(
+        page.getByRole("heading", { name: "Settings restored" }),
+      ).toBeVisible()
+      await expect(
+        page.getByRole("dialog", { name: "Settings conflict" }),
+      ).not.toBeVisible()
+      expect(requests.some((r) => r.method === "PUT")).toBe(false)
+    })
+
+    test("Confirm last synced hash of a previous account is not reused", async ({
+      configListPage,
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        localStorage.setItem("cloud_last_synced_user_id", "previous-user")
+      })
+
+      const requests = await mockCloudSettingsApi(page, {
+        getStatus: 200,
+        getContent: {
+          ...(defaultSettings as Settings),
+          CloudSettingsSyncEnabled: true,
+          BetaUpdates: true,
+        },
+      })
+
+      await configListPage.gotoPage()
+      await configListPage.mobiFlightPage.trackCommand("CommandUpdateSettings")
+      await configListPage.mobiFlightPage.sendSettings({
+        CloudSettingsSyncEnabled: true,
+        CloudSettingsLastSyncedHash: "previous-account-hash",
+        BetaUpdates: false,
+      })
+
+      await expect
+        .poll(async () => {
+          const commands =
+            await configListPage.mobiFlightPage.getTrackedCommands()
+          return commands?.at(-1)?.payload
+        })
+        .toMatchObject({
+          Settings: { BetaUpdates: true, CloudSettingsLastSyncedHash: "hash" },
+        })
+      await expect(
+        page.getByRole("dialog", { name: "Settings conflict" }),
+      ).not.toBeVisible()
+      expect(requests.some((r) => r.method === "PUT")).toBe(false)
+    })
+
+    test("Confirm conflict dialog opens when there is no sync history and local settings are in use", async ({
+      configListPage,
+      page,
+    }) => {
+      const requests = await mockCloudSettingsApi(page, {
+        getStatus: 200,
+        getContent: {
+          ...(defaultSettings as Settings),
+          CloudSettingsSyncEnabled: true,
+          BetaUpdates: true,
+        },
+      })
+
+      await configListPage.gotoPage()
+      await configListPage.mobiFlightPage.trackCommand("CommandUpdateSettings")
+      await configListPage.mobiFlightPage.sendSettings({
+        CloudSettingsSyncEnabled: true,
+        CloudSettingsLastSyncedHash: "",
+        BetaUpdates: false,
+        RecentFiles: ["a.mfproj"],
+      })
+
+      await expect(
+        page.getByRole("dialog", { name: "Settings conflict" }),
+      ).toBeVisible()
+      await expect(
+        page.getByRole("heading", { name: "Settings restored" }),
+      ).not.toBeVisible()
+      expect(requests.some((r) => r.method === "PUT")).toBe(false)
+      const commands = await configListPage.mobiFlightPage.getTrackedCommands()
+      expect(commands ?? []).toHaveLength(0)
+    })
+
+    test("Confirm sync history is kept when the app starts with an expired login token", async ({
+      configListPage,
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        // Make the stored login look expired, the app then briefly
+        // treats the user as logged out until the token is renewed
+        const userKey = Object.keys(localStorage).find((key) =>
+          key.startsWith("oidc.user:"),
+        )
+        if (userKey) {
+          const user = JSON.parse(localStorage.getItem(userKey)!)
+          user.expires_at = Math.floor(Date.now() / 1000) - 3600
+          localStorage.setItem(userKey, JSON.stringify(user))
+        }
+        localStorage.setItem(
+          "cloud_last_synced_settings",
+          JSON.stringify({ CloudSettingsSyncEnabled: true, BetaUpdates: true }),
+        )
+      })
+
+      // Cloud is unchanged since the last sync, only local settings changed
+      const requests = await mockCloudSettingsApi(page, {
+        getStatus: 200,
+        getContent: {
+          ...(defaultSettings as Settings),
+          CloudSettingsSyncEnabled: true,
+          BetaUpdates: true,
+        },
+      })
+
+      await configListPage.gotoPage()
+      await configListPage.mobiFlightPage.trackCommand("CommandUpdateSettings")
+      await configListPage.mobiFlightPage.sendSettings({
+        CloudSettingsSyncEnabled: true,
+        CloudSettingsLastSyncedHash: "hash",
+        BetaUpdates: false,
+        RecentFiles: ["a.mfproj"],
+      })
+
+      await test.step("The app looks logged out while the token is expired", async () => {
+        await expect(
+          page.getByRole("button", { name: "Sign in" }),
+        ).toBeVisible()
+        expect(requests).toHaveLength(0)
+      })
+
+      await test.step("The backend reports the user as logged in, the token is renewed", async () => {
+        // Same message the backend sends on start, it triggers the silent sign-in
+        await configListPage.mobiFlightPage.publishMessage({
+          key: "AuthenticationStatus",
+          payload: { Authenticated: true },
+        })
+        await expect(
+          page.getByRole("button", { name: "Sign in" }),
+        ).not.toBeVisible()
+      })
+
+      await test.step("Local changes are uploaded on top of the kept sync hash", async () => {
+        await expect
+          .poll(() => requests.find((r) => r.method === "PUT"))
+          .toBeDefined()
+        const put = requests.find((r) => r.method === "PUT")!
+        expect(put.body).toMatchObject({
+          baseHash: "hash",
+          content: { BetaUpdates: false },
+        })
+      })
+
+      await test.step("Local settings are not replaced and nothing asks the user", async () => {
+        await expect(
+          page.getByRole("heading", { name: "Settings saved" }),
+        ).toBeVisible()
+        await expect(
+          page.getByRole("dialog", { name: "Settings conflict" }),
+        ).not.toBeVisible()
+        await expect(
+          page.getByRole("heading", { name: "Settings restored" }),
+        ).not.toBeVisible()
+      })
+
+      await test.step("The sync hash is never cleared", async () => {
+        const commands =
+          (await configListPage.mobiFlightPage.getTrackedCommands()) ?? []
+        const clearedHash = commands.some(
+          (command) =>
+            command.payload?.Settings?.CloudSettingsLastSyncedHash === "",
+        )
+        expect(clearedHash).toBe(false)
+      })
     })
 
     test.describe("Conflict", () => {
@@ -612,6 +841,32 @@ test.describe("Cloud Settings Sync", () => {
         )
       })
 
+      test("Confirm conflict options are ordered cloud, local, turn off", async ({
+        configListPage,
+        page,
+      }) => {
+        await mockCloudSettingsApi(page, {
+          getStatus: 200,
+          getContent: cloudContent,
+        })
+        await configListPage.mobiFlightPage.sendSettings({
+          CloudSettingsSyncEnabled: true,
+          CloudSettingsLastSyncedHash: "old-hash",
+          BetaUpdates: false,
+        })
+
+        const conflictDialog = page.getByRole("dialog", {
+          name: "Settings conflict",
+        })
+        const options = conflictDialog.getByRole("button", {
+          name: /Use cloud settings|Use local settings|Turn off cloud sync/,
+        })
+        await expect(options).toHaveCount(3)
+        await expect(options.nth(0)).toContainText("Use cloud settings")
+        await expect(options.nth(1)).toContainText("Use local settings")
+        await expect(options.nth(2)).toContainText("Turn off cloud sync")
+      })
+
       test("Confirm Turn off cloud sync disables sync", async ({
         configListPage,
         page,
@@ -622,6 +877,7 @@ test.describe("Cloud Settings Sync", () => {
         })
         await configListPage.mobiFlightPage.sendSettings({
           CloudSettingsSyncEnabled: true,
+          CloudSettingsLastSyncedHash: "old-hash",
           BetaUpdates: false,
         })
 
@@ -652,6 +908,7 @@ test.describe("Cloud Settings Sync", () => {
         })
         await configListPage.mobiFlightPage.sendSettings({
           CloudSettingsSyncEnabled: true,
+          CloudSettingsLastSyncedHash: "old-hash",
           BetaUpdates: false,
         })
 
@@ -679,6 +936,7 @@ test.describe("Cloud Settings Sync", () => {
         })
         await configListPage.mobiFlightPage.sendSettings({
           CloudSettingsSyncEnabled: true,
+          CloudSettingsLastSyncedHash: "old-hash",
           BetaUpdates: false,
         })
 
@@ -710,6 +968,7 @@ test.describe("Cloud Settings Sync", () => {
         })
         await configListPage.mobiFlightPage.sendSettings({
           CloudSettingsSyncEnabled: true,
+          CloudSettingsLastSyncedHash: "old-hash",
           BetaUpdates: false,
         })
 
@@ -734,7 +993,6 @@ test.describe("Cloud Settings Sync", () => {
       }) => {
         // Initialize synced hash matching cloud
         await page.addInitScript(() => {
-          localStorage.setItem("cloud_last_synced_hash", "hash")
           localStorage.setItem(
             "cloud_last_synced_settings",
             JSON.stringify({
@@ -759,6 +1017,7 @@ test.describe("Cloud Settings Sync", () => {
         // Local change triggers auto-upload
         await configListPage.mobiFlightPage.sendSettings({
           CloudSettingsSyncEnabled: true,
+          CloudSettingsLastSyncedHash: "hash",
           BetaUpdates: true,
         })
 
