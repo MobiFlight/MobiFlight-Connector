@@ -2645,6 +2645,113 @@ test.describe("Output Config Wizard - LCD Display Device", () => {
     const lcdEditor = page.getByTestId("lcd-editor")
     await expect(lcdEditor).not.toBeVisible()
   })
+
+  test("Placeholder chips can be placed by drag and drop and copy and paste", async ({
+    configListPage,
+    page,
+  }) => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+    await openWizardForRow(configListPage, page, ROW.LcdDisplay)
+
+    const actionPanel = page.getByTestId("action-panel")
+    const openLcdEditor = async () => {
+      await actionPanel.getByRole("button").last().click()
+      await expect(page.getByTestId("lcd-editor")).toBeVisible()
+    }
+    await openLcdEditor()
+
+    const lcdEditor = page.getByTestId("lcd-editor")
+    const valueRows = lcdEditor.getByTestId("lcd-value-row")
+    const cell = (row: number, col: number) =>
+      lcdEditor.getByTestId(`lcd-cell-${row}-${col}`)
+
+    await test.step("The value list has a header and a button to the references", async () => {
+      await expect(lcdEditor.getByText("Config to reference")).toBeVisible()
+      await expect(valueRows).toHaveCount(1)
+      await valueRows
+        .first()
+        .getByRole("button", { name: "Edit references" })
+        .click()
+    })
+
+    const referenceEditor = page.getByTestId("config-reference-editor")
+    const referenceRows = referenceEditor.getByTestId(
+      "config-reference-item-row",
+    )
+
+    await test.step("References show a header and coloured placeholder chips", async () => {
+      await expect(referenceEditor).toBeVisible()
+      await referenceEditor
+        .getByRole("button", { name: "Add reference" })
+        .click()
+      await referenceEditor
+        .getByRole("button", { name: "Add reference" })
+        .click()
+      await expect(referenceRows).toHaveCount(2)
+
+      const header = referenceEditor.getByTestId("config-reference-header")
+      for (const label of ["Active", "Config to reference", "Placeholder"]) {
+        await expect(header.getByText(label, { exact: true })).toBeVisible()
+      }
+
+      const first = referenceRows
+        .nth(0)
+        .getByTestId("config-reference-placeholder")
+      const second = referenceRows
+        .nth(1)
+        .getByTestId("config-reference-placeholder")
+      await expect(first).toHaveValue("#")
+      await expect(first).toHaveClass(/amber-600/)
+      await expect(second).toHaveValue("!")
+      await expect(second).toHaveClass(/teal-600/)
+
+      // switching the first one off must not shift the colour of the second
+      await referenceRows.nth(0).getByRole("switch").click()
+      await expect(second).toHaveClass(/teal-600/)
+    })
+
+    await closeDrawer(page)
+    await openLcdEditor()
+
+    const referenceRow = valueRows.filter({ hasText: "!" })
+
+    await test.step("Only active references are listed, with the same colour", async () => {
+      await expect(valueRows).toHaveCount(2)
+      await expect(referenceRow.getByText("!", { exact: true })).toHaveClass(
+        /teal-600/,
+      )
+    })
+
+    await test.step("Typing a test value does not change the display", async () => {
+      await referenceRow.getByTestId("lcd-value-test-value").fill("42")
+      await expect(cell(0, 0)).toHaveText("1")
+      await expect(cell(3, 0)).toHaveText("*")
+    })
+
+    await test.step("A chip can be dropped onto a cell", async () => {
+      await referenceRow.getByTestId("lcd-value-placeholder").dragTo(cell(3, 0))
+      await expect(cell(3, 0)).toHaveText("!")
+    })
+
+    await test.step("A chip can be copied and pasted into a cell", async () => {
+      await valueRows
+        .filter({ hasText: "Value of this config" })
+        .getByTestId("lcd-value-placeholder")
+        .focus()
+      await page.keyboard.press("ControlOrMeta+c")
+      await cell(3, 1).click()
+      await page.keyboard.press("ControlOrMeta+v")
+      await expect(cell(3, 1)).toHaveText("$")
+    })
+
+    await closeDrawer(page)
+    const payload = await applyChangesAndReturnPayload(configListPage, page)
+    expect(payload.item.Device.Lines[3]).toBe("!$****Test******")
+    expect(payload.item.ConfigRefs).toMatchObject([
+      { Active: false, Placeholder: "#" },
+      { Active: true, Placeholder: "!", TestValue: "42" },
+    ])
+  })
 })
 
 test.describe("Output Config Wizard - Custom Device", () => {

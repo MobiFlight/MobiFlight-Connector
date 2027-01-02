@@ -6,4 +6,5 @@ export const preconditionVariants = {
 
 export const configReferenceVariants = {
   default: "border-gray-400 bg-gray-50 dark:border-none dark:bg-gray-400/10",
+  row: "bg-background",
 } as Record<string, string>

@@ -155,10 +155,9 @@
             "Title": "Contenido del display",
             "Description": "Haz clic en el display y escribe tu texto o usa valores dinámicos. Cada celda contiene un carácter, al igual que en el display real."
           },
-          "Visualization": "Vista previa en vivo",
+          "Visualization": "Mostrar valores",
           "Placeholder": {
-            "Title": "Valores dinámicos",
-            "Description": "Selecciona una o más celdas en el display y luego haz clic en un valor a continuación para mostrarlo en esas celdas."
+            "Description": "Valores - haz clic para colocar el marcador en la posición del cursor o en las celdas seleccionadas. También puedes arrastrarlo al display, o copiarlo con Ctrl+C y pegarlo con Ctrl+V."
           },
           "ThisConfig": "Valor de esta configuración",
           "AdditionalReferencesHint": "¿Necesitas más valores? Agrega más referencias a esta configuración y aparecerán aquí."
@@ -296,6 +295,7 @@
       "AddConfigReference": "Agregar referencia",
       "Active": "Activo",
       "SelectConfig": "Seleccionar configuración...",
+      "ConfigLabel": "Configuración a referenciar",
       "PlaceholderLabel": "Marcador de posición",
       "TestValueLabel": "Valor de prueba",
       "DeleteConfigReference": "Eliminar referencia"

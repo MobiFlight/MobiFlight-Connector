@@ -35,6 +35,7 @@ import { useTranslation } from "react-i18next"
 export interface OutputDeviceEditorProps {
   configItem: OutputConfigItem
   onConfigChange: (config: OutputConfigItem) => void
+  onOpenReferences?: () => void
 }
 
 const isSameController = (
@@ -66,6 +67,7 @@ const isOutputDevice = (device: DeviceReference) => {
 const OutputDeviceEditor = ({
   configItem,
   onConfigChange,
+  onOpenReferences,
 }: OutputDeviceEditorProps) => {
   // hooks
   const { t } = useTranslation("wizard")
@@ -218,6 +220,10 @@ const OutputDeviceEditor = ({
           controller={configItem.Controller}
           devices={devices.filter((device) => device.Type === "LcdDisplay")}
           onChange={(device) => updateConfigItem(configItem.Controller, device)}
+          onConfigRefsChange={(configRefs) =>
+            onConfigChange({ ...configItem, ConfigRefs: configRefs })
+          }
+          onOpenReferences={onOpenReferences}
         />
       )}
       {configItem.Device && configItem.Device.Type === "Servo" && (

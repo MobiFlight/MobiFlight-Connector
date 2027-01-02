@@ -1,38 +1,38 @@
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import CodeValueLabel from "@/components/wizard/common/CodeValueLabel"
+import PlaceholderChip from "@/components/wizard/common/PlaceholderChip"
+import {
+  getPlaceholderCellClasses,
+  getReferenceColorIndex,
+  OWN_VALUE_PLACEHOLDER,
+} from "@/components/wizard/common/placeholderColors"
+import { configReferenceVariants } from "@/components/wizard/variants"
 import { cn } from "@/lib/utils"
 import { useConfigItemStateStore } from "@/stores/configItemStateStore"
 import { useProjectStore } from "@/stores/projectStore"
 import { ConfigReference, LcdDisplayConfig } from "@/types/config"
 import { DeviceReference } from "@/types/controller"
-import { useState } from "react"
+import { IconArrowUpRight } from "@tabler/icons-react"
+import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 export type LcdEditorView = "template" | "livepreview"
 
-// the placeholder for the value of this config
-const OWN_VALUE_PLACEHOLDER = "$"
-
-// one colour per value: "$" first, then the config references in order
-const COLORS = [
-  "border-b-cfgoutput bg-cfgoutput/30",
-  "border-b-amber-500 bg-amber-500/30",
-  "border-b-emerald-500 bg-emerald-500/30",
-  "border-b-fuchsia-500 bg-fuchsia-500/30",
-  "border-b-rose-500 bg-rose-500/30",
-  "border-b-violet-500 bg-violet-500/30",
-  "border-b-teal-500 bg-teal-500/30",
-  "border-b-orange-500 bg-orange-500/30",
-]
-
 type LcdValue = {
   placeholder: string
   name: string
+  // live value, shown for the own value which has no test value
   value: string
-  color: string
+  colorIndex: number
+  // position in configRefs, undefined for the own value
+  refIndex?: number
+  testValue?: string
 }
+
+// lets a drop target accept only placeholders, not any dragged text
+const PLACEHOLDER_DRAG_TYPE = "application/x-mobiflight-placeholder"
 
 // every line gets exactly `cols` characters, the grid exactly `rows` lines
 const toGrid = (lines: string[], rows: number, cols: number) =>
@@ -48,13 +48,20 @@ const setChar = (line: string, col: number, char: string) =>
 const fill = (line: string, from: number, to: number, char: string) =>
   line.slice(0, from) + char.repeat(to - from + 1) + line.slice(to + 1)
 
+const isPlaceholderDrag = (e: React.DragEvent) =>
+  e.dataTransfer.types.includes(PLACEHOLDER_DRAG_TYPE)
+
 type LcdCellProps = {
   char: string
   color?: string
   isCaret: boolean
   isSelected: boolean
+  isDropTarget: boolean
   onMouseDown: () => void
   onMouseEnter: () => void
+  onDragOver: (e: React.DragEvent) => void
+  onDragLeave: () => void
+  onDrop: (e: React.DragEvent) => void
   testId: string
 }
 
@@ -63,8 +70,12 @@ const LcdCell = ({
   color,
   isCaret,
   isSelected,
+  isDropTarget,
   onMouseDown,
   onMouseEnter,
+  onDragOver,
+  onDragLeave,
+  onDrop,
   testId,
 }: LcdCellProps) => (
   <div className="flex bg-blue-600">
@@ -76,9 +87,13 @@ const LcdCell = ({
         isCaret && "border-b-4 border-b-white/80",
         isSelected &&
           "border-b-4 border-b-white/10 bg-white/10 ring-2 ring-white/60",
+        isDropTarget && "bg-white/20 ring-2 ring-white",
       )}
       onMouseDown={onMouseDown}
       onMouseEnter={onMouseEnter}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
     >
       <span className="-mb-1.5 text-xl text-shadow-blue-400 text-shadow-md">
         {char}
@@ -87,25 +102,89 @@ const LcdCell = ({
   </div>
 )
 
-type ValueRowProps = {
-  value: LcdValue
-  onClick: () => void
+// shared column widths, so the header lines up with the rows
+const VALUE_COLUMNS = {
+  placeholder: "w-21 shrink-0",
+  testValue: "w-30 shrink-0",
+  action: "size-6 shrink-0",
 }
 
-const ValueRow = ({ value, onClick }: ValueRowProps) => (
-  <Button variant="outline" onClick={onClick} className="pl-1">
-    <span
-      className={cn(
-        "flex h-8 w-5 items-center justify-center border-b-2 font-mono",
-        value.color,
-      )}
+type ValueRowProps = {
+  value: LcdValue
+  onPlace: () => void
+  onTestValueChange?: (testValue: string) => void
+  onOpenReferences?: () => void
+}
+
+const ValueRow = ({
+  value,
+  onPlace,
+  onTestValueChange,
+  onOpenReferences,
+}: ValueRowProps) => {
+  const { t } = useTranslation("wizard")
+  // the display backend only uses the first character of a placeholder
+  const char = value.placeholder.charAt(0)
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
+      navigator.clipboard?.writeText(char)
+      e.preventDefault()
+    }
+  }
+
+  return (
+    <div
+      data-testid="lcd-value-row"
+      className={`flex flex-row items-center gap-3 rounded-lg border py-2 pr-1.5 pl-3 ${configReferenceVariants["row"]}`}
     >
-      {value.placeholder}
-    </span>
-    <span className="grow text-left">{value.name}</span>
-    <CodeValueLabel>{value.value ?? "-"}</CodeValueLabel>
-  </Button>
-)
+      <button
+        type="button"
+        draggable
+        data-testid="lcd-value-placeholder"
+        className="hover:bg-accent focus-visible:ring-ring flex grow cursor-grab flex-row items-center gap-3 rounded-md text-left text-sm font-medium outline-none focus-visible:ring-2 active:cursor-grabbing"
+        onClick={onPlace}
+        onKeyDown={handleKeyDown}
+        onDragStart={(e) => {
+          e.dataTransfer.setData(PLACEHOLDER_DRAG_TYPE, char)
+          e.dataTransfer.setData("text/plain", char)
+          e.dataTransfer.effectAllowed = "copy"
+        }}
+      >
+        <span className={VALUE_COLUMNS.placeholder}>
+          <PlaceholderChip
+            placeholder={value.placeholder}
+            colorIndex={value.colorIndex}
+          />
+        </span>
+        <span className="grow truncate">{value.name}</span>
+      </button>
+      <div className={VALUE_COLUMNS.testValue}>
+        <Input
+          data-testid="lcd-value-test-value"
+          aria-label={t("ConfigWizard.ConfigReferenceEditor.TestValueLabel")}
+          // the own value has no test value, it shows the live value instead
+          readOnly={!onTestValueChange}
+          value={onTestValueChange ? (value.testValue ?? "") : value.value}
+          onChange={(e) => onTestValueChange?.(e.target.value)}
+        />
+      </div>
+      <div className={VALUE_COLUMNS.action}>
+        {onOpenReferences && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-6"
+            aria-label={t("ConfigWizard.ConfigReferences.EditButton")}
+            onClick={onOpenReferences}
+          >
+            <IconArrowUpRight className="h-4 w-4" />
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
 
 export type LcdDisplayConfigEditorProps = {
   config: LcdDisplayConfig
@@ -118,6 +197,8 @@ export type LcdDisplayConfigEditorProps = {
   view: LcdEditorView
   onViewChange: (view: LcdEditorView) => void
   onChange: (config: LcdDisplayConfig) => void
+  onConfigRefsChange?: (configRefs: ConfigReference[]) => void
+  onOpenReferences?: () => void
 }
 
 export const LcdDisplayConfigEditor = ({
@@ -129,6 +210,8 @@ export const LcdDisplayConfigEditor = ({
   view,
   onViewChange,
   onChange,
+  onConfigRefsChange,
+  onOpenReferences,
 }: LcdDisplayConfigEditorProps) => {
   const { t } = useTranslation("wizard")
   const rows = device?.Capabilities?.Rows ?? 2
@@ -141,6 +224,11 @@ export const LcdDisplayConfigEditor = ({
     row: number
     col: number
   } | null>(null)
+  const [dropTarget, setDropTarget] = useState<{
+    row: number
+    col: number
+  } | null>(null)
+  const displayRef = useRef<HTMLDivElement>(null)
 
   const grid = toGrid(config.Lines ?? [], rows, cols)
   const shownGrid =
@@ -158,19 +246,29 @@ export const LcdDisplayConfigEditor = ({
       placeholder: OWN_VALUE_PLACEHOLDER,
       name: t("ConfigWizard.Device.LcdDisplay.Editor.ThisConfig"),
       value: liveValues[configId]?.Value ?? "",
-      color: COLORS[0],
+      colorIndex: 0,
     },
+    // the colour comes from the position before filtering, see getReferenceColorIndex
     ...configRefs
-      .filter((ref) => ref.Active)
       .map((ref, index) => ({
+        ref,
+        refIndex: index,
+        colorIndex: getReferenceColorIndex(index),
+      }))
+      .filter(({ ref }) => ref.Active)
+      .map(({ ref, refIndex, colorIndex }) => ({
         placeholder: ref.Placeholder,
         name: configItems.find((c) => c.GUID === ref.Ref)?.Name ?? ref.Ref,
         value: liveValues[ref.Ref]?.Value ?? ref.TestValue,
-        color: COLORS[(index + 1) % COLORS.length],
+        colorIndex,
+        refIndex,
+        testValue: ref.TestValue,
       })),
   ]
-  const colorFor = (char: string) =>
-    values.find((v) => v.placeholder === char)?.color
+  const colorFor = (char: string) => {
+    const value = values.find((v) => v.placeholder === char)
+    return value ? getPlaceholderCellClasses(value.colorIndex) : undefined
+  }
 
   const selection =
     anchor === null
@@ -192,6 +290,13 @@ export const LcdDisplayConfigEditor = ({
     setCaret(next)
   }
 
+  const updateTestValue = (refIndex: number, testValue: string) =>
+    onConfigRefsChange?.(
+      configRefs.map((ref, i) =>
+        i === refIndex ? { ...ref, TestValue: testValue } : ref,
+      ),
+    )
+
   // writes the character into the selection or into the caret cell
   const write = (char: string) => {
     if (selection) {
@@ -206,7 +311,35 @@ export const LcdDisplayConfigEditor = ({
     }
   }
 
+  // a drop into the selection fills it, anywhere else it sets one cell
+  const dropAt = (row: number, col: number, char: string) => {
+    if (!char) return
+    const isInSelection =
+      selection !== null &&
+      row === caret.row &&
+      col >= selection.from &&
+      col <= selection.to
+    if (isInSelection) {
+      write(char)
+    } else {
+      updateLine(row, setChar(grid[row], col, char))
+      moveCaret(row, col + 1, false)
+    }
+    displayRef.current?.focus()
+  }
+
+  // pasting a copied chip behaves like typing its character
+  const handlePaste = (e: React.ClipboardEvent) => {
+    const text = e.clipboardData.getData("text/plain")
+    if (text.length !== 1) return
+    e.preventDefault()
+    write(text)
+  }
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    // typing into the test value fields must not change the display
+    if (e.target instanceof HTMLInputElement) return
+
     const focusIsButton = e.target instanceof HTMLButtonElement
     const isButtonInteraction =
       focusIsButton && (e.code === "Space" || e.code === "Enter")
@@ -296,6 +429,7 @@ export const LcdDisplayConfigEditor = ({
           <div className="bg-background absolute top-2 right-2 h-4 w-4 rounded-full border-3 border-amber-400"></div>
           <div className="w-fit rounded-md bg-linear-to-br from-gray-700 to-slate-900 to-15% p-4 drop-shadow-md drop-shadow-mist-900">
             <div
+              ref={displayRef}
               role="textbox"
               aria-label={t(
                 "ConfigWizard.Device.LcdDisplay.Editor.Content.Title",
@@ -305,6 +439,7 @@ export const LcdDisplayConfigEditor = ({
               style={{ gridTemplateColumns: `repeat(${cols}, auto)` }}
               onMouseUp={() => setDragStart(null)}
               onMouseLeave={() => setDragStart(null)}
+              onPaste={handlePaste}
             >
               {shownGrid.map((line, row) =>
                 Array.from(line).map((char, col) => (
@@ -329,54 +464,86 @@ export const LcdDisplayConfigEditor = ({
                       setAnchor(dragStart.col)
                       setCaret({ row, col })
                     }}
+                    isDropTarget={
+                      dropTarget?.row === row && dropTarget?.col === col
+                    }
+                    onDragOver={(e) => {
+                      if (!isPlaceholderDrag(e)) return
+                      e.preventDefault()
+                      e.dataTransfer.dropEffect = "copy"
+                      setDropTarget({ row, col })
+                    }}
+                    onDragLeave={() => setDropTarget(null)}
+                    onDrop={(e) => {
+                      if (!isPlaceholderDrag(e)) return
+                      e.preventDefault()
+                      setDropTarget(null)
+                      dropAt(
+                        row,
+                        col,
+                        e.dataTransfer.getData(PLACEHOLDER_DRAG_TYPE),
+                      )
+                    }}
                   />
                 )),
               )}
             </div>
           </div>
         </div>
+        <p className="text-muted-foreground mt-2 text-center text-sm">
+          {t("ConfigWizard.Device.LcdDisplay.Editor.Placeholder.Description")}
+        </p>
       </div>
 
       <div className="flex flex-col gap-2">
-        <div className="flex flex-row items-center justify-between gap-2">
-          <div className="flex flex-col gap-1">
-            <Label>
-              {t("ConfigWizard.Device.LcdDisplay.Editor.Placeholder.Title")}
-            </Label>
-            <p className="text-muted-foreground text-sm">
-              {t(
-                "ConfigWizard.Device.LcdDisplay.Editor.Placeholder.Description",
-              )}
-            </p>
-          </div>
-          <div className="flex flex-row items-center gap-2">
-            <Switch
-              id="lcd-editor-view"
-              data-testid="lcd-editor-view"
-              checked={view === "livepreview"}
-              onCheckedChange={(checked) =>
-                onViewChange(checked ? "livepreview" : "template")
-              }
-            />
-            <Label htmlFor="lcd-editor-view">
-              {t("ConfigWizard.Device.LcdDisplay.Editor.Visualization")}
-            </Label>
-          </div>
-        </div>
-        {values.map((value) => (
-          <ValueRow
-            key={value.placeholder}
-            value={value}
-            onClick={() => write(value.placeholder)}
+        <div className="flex flex-row items-center justify-end gap-2">
+          <Switch
+            id="lcd-editor-view"
+            data-testid="lcd-editor-view"
+            checked={view === "livepreview"}
+            onCheckedChange={(checked) =>
+              onViewChange(checked ? "livepreview" : "template")
+            }
           />
-        ))}
-        <div>
-          <p className="text-muted-foreground text-sm">
-            {t(
-              "ConfigWizard.Device.LcdDisplay.Editor.AdditionalReferencesHint",
-            )}
-          </p>
+          <Label htmlFor="lcd-editor-view">
+            {t("ConfigWizard.Device.LcdDisplay.Editor.Visualization")}
+          </Label>
         </div>
+        {/* transparent border so the header lines up with the bordered rows */}
+        <div className="flex flex-row items-center gap-3 border border-transparent py-1.5 pr-1.5 pl-3">
+          <Label className={`text-xs ${VALUE_COLUMNS.placeholder}`}>
+            {t("ConfigWizard.ConfigReferenceEditor.PlaceholderLabel")}
+          </Label>
+          <Label className="grow text-xs">
+            {t("ConfigWizard.ConfigReferenceEditor.ConfigLabel")}
+          </Label>
+          <Label className={`text-xs ${VALUE_COLUMNS.testValue}`}>
+            {t("ConfigWizard.ConfigReferenceEditor.TestValueLabel")}
+          </Label>
+          <span className={VALUE_COLUMNS.action} />
+        </div>
+        {values.map((value) => {
+          const refIndex = value.refIndex
+          return (
+            <ValueRow
+              key={value.placeholder}
+              value={value}
+              onPlace={() => {
+                const char = value.placeholder.charAt(0)
+                if (char) write(char)
+              }}
+              onTestValueChange={
+                refIndex !== undefined && onConfigRefsChange
+                  ? (testValue) => updateTestValue(refIndex, testValue)
+                  : undefined
+              }
+              onOpenReferences={onOpenReferences}
+            />
+          )
+        })}
+        <p className="text-muted-foreground text-sm">
+          {t("ConfigWizard.Device.LcdDisplay.Editor.AdditionalReferencesHint")}
+        </p>
       </div>
     </div>
   )
