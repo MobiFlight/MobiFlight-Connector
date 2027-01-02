@@ -48,7 +48,7 @@ function App() {
         <LoaderOverlay
           open={overlayVisible}
           onOpenChange={setOverlayVisible}
-          message={t("General.Overlay.OpeningWizard")}
+          message={t("General.Overlay.OpeningDialog")}
         />
       )}
       {outlet && (

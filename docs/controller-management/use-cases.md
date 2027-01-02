@@ -186,15 +186,15 @@ Related: D43, D74, D76, D26, D27.
 1. **Controller details** → **"Edit device configuration"**, a button at the right of the Devices heading, slides to the **edit view**. Its back arrow returns to the details.
    - Outdated firmware: the edit view opens for looking things up. Everything that changes the configuration is greyed out, and a note offers "Update firmware" (D77).
    - Firmware with a built-in device configuration: the editor shows the devices read-only (#3726 "Firmware with a built-in device configuration").
-2. Toolbar **"Add device ▾"** opens a type menu grouped into inputs, outputs and custom devices. Types that don't fit are **greyed out with the reason** as a second line (limit reached, not enough free pins, no I2C, no firmware support). → P3.1, P3.2
-3. The new device appears in the list, **selected**, with its form on the right, marked "Needs pins". → P3.3
+2. **"Add device"** opens a drawer with the device types, grouped into inputs, outputs and custom devices, with a short description each. A click on a type adds the device and closes the drawer. The button is in the toolbar, or in the note while there are no devices. Types that don't fit are **greyed out with the reason** as a second line (limit reached, not enough free pins, no I2C, no firmware support). → P3.1, P3.2
+3. The new device appears in the list, **selected**, with its form on the right. It gets a free name and the first free pins, so it is never without a pin. → P3.3
 4. **Pins**: the pin picker lists all pins. Used pins show **the device they're wired to**; picking one shows the conflict, so two pins can be swapped. Pins that can't work for the type aren't offered. I2C devices reserve their I2C pins. → P3.4, P3.6
    - The **Pins view** (toolbar switch on the same page) lists every pin with what uses it, its role and **your note** (e.g. "yellow wire"), filterable. → P3.5, M3.3
    - Idea for the design: pick pins on a pinout picture instead of a dropdown (D20).
 5. Per-type settings stay (parity), plus a **Swap direction** button for encoders and steppers. → M3.6
-6. **Name** with a counter "n / 16". Problems show under the field after Apply or Test, and the list marks the device with an icon and text. No pop-ups, nothing cut. → P3.9
+6. **Name** with a counter "n / 24". Problems show under the field after Apply or Test, and the list marks the device with an icon and text. No pop-ups, nothing cut. → P3.9
 7. **Test** (outputs, in the form header): uploads pending changes, then sends test values; LED on/off, LCD text, servo or stepper moves. A running project pauses, with a hint. **Inputs light up** when pressed, turned or moved. → P3.14, M3.1, M3.2
-8. **Footer**: undo/redo and "3 changes not uploaded" on the left; Discard and **Apply** on the right. Changed, added and removed devices are marked in the list. → P3.10, P3.11, M3.4
+8. **Footer**: undo/redo on the left; "Discard changes" and **"Apply changes"** on the right, only while there are changes. Like in the config wizard, single devices aren't marked as changed. → P3.10, P3.11, M3.4
    - Apply: size check first (with "Show longest names"), then progress with steps, then "Uploaded". Apply then becomes Close. Failure: "Try again". → P3.12
    - An empty configuration can be applied.
 9. Next device: back to step 2. **Reorder** with drag or "Move up / Move down" in the row's "…" menu. → M3.5 **Remove** from the form header or the "…" menu, without asking; undo brings it back.
@@ -227,7 +227,7 @@ Related: D8, D13–D28.
 
 ### New
 
-1. **Edit page**: select the device, change the name (counter "n / 16"). → P4.1
+1. **Edit page**: select the device, change the name (counter "n / 24"). → P4.1
 2. **Apply**. Name problems show under the field and as "n problems – show" in the footer.
 3. After the upload, the footer says: **"12 configs in this project still use the old names"** with **"Update configs"**. → P4.2, M4.1
 4. "Update configs" changes them all, including derived names (`Lights:3` → `NewName:3`), as **one entry in the project's undo history** ("Renamed device references (12 configs)"). Undo restores the old names in the project; the controller keeps the new name. → P4.3
@@ -336,7 +336,7 @@ Related: D45, D26–D28, D56, D60–D64, D70.
 
 ### New
 
-1. **Edit page**, header: **"Save to file…"**. The file includes devices, pins, **pin notes** and the controller name. The footer confirms "Saved to …"; MobiFlight remembers the file. → M7.1
+1. **Edit page**, header: **"Save to file…"**. The file includes devices, pins, **pin notes** and the controller name. A notification confirms "Saved to …"; MobiFlight remembers the file. → M7.1
 2. On a new board: UC1 with MobiFlight firmware. When the job is done, the edit view opens by itself.
 3. Header: **"Open file…"** opens a **drawer** with **your known configs** (search, "Browse for a file…"). A file made for another board type shows a warning in the list. → P7.1, M7.2
 4. **Open** replaces devices and name as **one undo step**; nothing is uploaded yet. → P7.2 (partly)

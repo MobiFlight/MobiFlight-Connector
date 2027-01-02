@@ -17,11 +17,18 @@ import ControllerManagementDialog from "@/components/controllers/ControllerManag
 import DeviceConfigurationEditor from "@/components/controllers/DeviceConfigurationEditor"
 import InstallFirmwareDrawer from "@/components/controllers/InstallFirmwareDrawer"
 import ErrorFallback from "@/components/ErrorFallback"
+import { useState } from "react"
 import { ErrorBoundary } from "react-error-boundary"
 
 export function AppRoutes() {
   const location = useLocation()
   const state = location.state as { backgroundLocation?: Location }
+
+  // The controller management leads back to the page it was opened from
+  const { pathname } = state?.backgroundLocation || location
+  const [lastPage, setLastPage] = useState("/home")
+  if (!pathname.startsWith("/controllers") && pathname !== lastPage)
+    setLastPage(pathname)
 
   return (
     <>
@@ -45,7 +52,7 @@ export function AppRoutes() {
           <Route
             element={
               <ErrorBoundary FallbackComponent={ErrorFallback}>
-                <ControllerManagementDialog />
+                <ControllerManagementDialog previousPage={lastPage} />
               </ErrorBoundary>
             }
           >
@@ -55,7 +62,7 @@ export function AppRoutes() {
             </Route>
           </Route>
           <Route
-            path=":serial/edit"
+            path=":serial/config/:device?"
             element={
               <ErrorBoundary FallbackComponent={ErrorFallback}>
                 <DeviceConfigurationEditor />

@@ -1,20 +1,21 @@
 using MobiFlight.Firmware;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 
 namespace MobiFlight
 {
     /// <summary>
-    /// The firmware job step that uploads a device configuration file (.mfmc) to a MobiFlight board,
-    /// like opening the file and uploading it in the classic controller settings (issue #1694)
+    /// The firmware job step that uploads a device configuration to a MobiFlight board,
+    /// like the classic controller settings (issue #1694)
     /// </summary>
     public static class DeviceConfigurationUploadStep
     {
         public const string Name = "UploadDeviceConfiguration";
 
         /// <param name="module">The board, for its serial once the step runs</param>
-        /// <param name="file">The full path of the device configuration file</param>
-        public static FirmwareJobStep Create(MobiFlightModule module, MobiFlightCache cache, string file)
+        /// <param name="getConfig">Gets the device configuration once the step runs, e.g. from a file</param>
+        public static FirmwareJobStep Create(MobiFlightModule module, MobiFlightCache cache, Func<Config> getConfig)
         {
             // Uploading blocks, so it runs in the background
             return new FirmwareJobStep(Name, () => Task.Run(() =>
@@ -27,7 +28,7 @@ namespace MobiFlight
                     return false;
                 }
 
-                if (!Upload(connectedModule, Config.LoadFromFile(file))) return false;
+                if (!Upload(connectedModule, getConfig())) return false;
 
                 cache.UpdateConnectedModuleName(connectedModule);
                 return true;

@@ -12,6 +12,8 @@ export type DeviceInputState = {
   event: string | null
   /** The raw value; the position of an analog input or axis */
   value: number
+  /** Which input of an input shift register or multiplexer it was, e.g. "3" for "Lights:3" */
+  channel?: string
   /** True for a short moment after each event */
   active: boolean
 }
@@ -24,11 +26,13 @@ const watchController = (serial: string) =>
 
 /**
  * Asks the backend for the input events of one controller while enabled,
- * and returns the last event per device name.
+ * and returns the last event per device name. With groupChannels, all inputs of an input shift register
+ * or multiplexer share one entry: "Lights:3" is found under "Lights".
  */
 export const useInputEvents = (
   serial: string | undefined,
   enabled: boolean,
+  groupChannels = false,
 ) => {
   const [inputStates, setInputStates] = useState<
     Record<string, DeviceInputState>
@@ -51,12 +55,16 @@ export const useInputEvents = (
     const inputEvent = message.payload as InputEvent
     if (!enabled || inputEvent.Serial !== serial) return
 
-    const deviceName = inputEvent.DeviceName
+    const [firmwareDeviceName, channel] = inputEvent.DeviceName.split(":")
+    const deviceName = groupChannels
+      ? firmwareDeviceName
+      : inputEvent.DeviceName
     setInputStates((states) => ({
       ...states,
       [deviceName]: {
         event: inputEvent.Event,
         value: inputEvent.Value,
+        channel,
         active: true,
       },
     }))

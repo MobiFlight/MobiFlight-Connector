@@ -4,7 +4,7 @@
       "OpenMenu": "Открыть меню"
     },
     "Overlay": {
-      "OpeningWizard": "Мастер открытия...",
+      "OpeningDialog": "Открытие диалога",
       "SavingChanges": "Сохраненные проекты..."
     },
     "HubHopUpdate": {

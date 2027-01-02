@@ -221,11 +221,12 @@ namespace MobiFlight.Firmware
 
         public static Config LoadFromFile(string fileName)
         {
-            TextReader textReader = new StreamReader(fileName);
-            XmlSerializer serializer = new XmlSerializer(typeof(Config));
-            var config = (Config)serializer.Deserialize(textReader);
-            textReader.Close();
-            return config;
+            // also closes a file that can't be read
+            using (TextReader textReader = new StreamReader(fileName))
+            {
+                XmlSerializer serializer = new XmlSerializer(typeof(Config));
+                return (Config)serializer.Deserialize(textReader);
+            }
         }
 
         public void SaveToFile(string fileName)

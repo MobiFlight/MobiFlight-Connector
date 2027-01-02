@@ -142,7 +142,7 @@ const ControllerDetails = () => {
   const [isRemoveFirmwareDialogOpen, setIsRemoveFirmwareDialogOpen] =
     useState(false)
 
-  const closeDetails = () => navigate("/controllers", { replace: true })
+  const closeDetails = () => navigate("/controllers")
 
   // only a controller that is not connected can be removed,
   // a connected one would show up again right away
@@ -153,7 +153,8 @@ const ControllerDetails = () => {
       payload: { Serial: controller.Serial },
     } as CommandRemoveController)
     setIsRemoveDialogOpen(false)
-    closeDetails()
+    // going back must not open the removed controller
+    navigate("/controllers", { replace: true })
   }
 
   const removeControllerFirmware = () => {
@@ -212,6 +213,8 @@ const ControllerDetails = () => {
   const failedJob = job?.Failed ? job : undefined
   const succeededStep = succeededFirmwareJobs[controller.Serial]
   const installRoute = `/controllers/${encodeURIComponent(controller.Serial)}/install`
+  // opens with the first device selected
+  const editRoute = `/controllers/${encodeURIComponent(controller.Serial)}/config/0`
   const metaInfo: { label: string; value: ReactNode }[] = [
     {
       label: t("ControllerManagement.Details.Type"),
@@ -465,12 +468,21 @@ const ControllerDetails = () => {
                 className="flex flex-col gap-4"
                 aria-labelledby="controller-devices-heading"
               >
-                <h3
-                  id="controller-devices-heading"
-                  className="text-xl font-semibold"
-                >
-                  {t("ControllerManagement.Details.Devices")}
-                </h3>
+                <div className="flex flex-row flex-wrap items-center justify-between gap-2">
+                  <h3
+                    id="controller-devices-heading"
+                    className="text-xl font-semibold"
+                  >
+                    {t("ControllerManagement.Details.Devices")}
+                  </h3>
+                  {controller.DeviceConfiguration && (
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to={editRoute}>
+                        {t("ControllerManagement.DeviceConfiguration.Title")}
+                      </Link>
+                    </Button>
+                  )}
+                </div>
                 {connectionStatus === "Disconnected" ? (
                   <p className="text-muted-foreground">
                     {t("ControllerManagement.Devices.Disconnected")}

@@ -45,7 +45,7 @@ namespace MobiFlight.Tests
         {
             // Arrange
             module.Object.Serial = "SN-1";
-            var step = DeviceConfigurationUploadStep.Create(module.Object, new MobiFlightCache(), "prototyping-board.mega.mfmc");
+            var step = DeviceConfigurationUploadStep.Create(module.Object, new MobiFlightCache(), () => CreateConfig());
 
             // Act
             var result = await step.Run();
@@ -77,6 +77,21 @@ namespace MobiFlight.Tests
 
             // Assert
             CollectionAssert.AreEqual(new[] { DeviceType.Button }, uploadedConfig.Items.Select(device => device.Type).ToArray());
+        }
+
+        [TestMethod]
+        public void Upload_ShouldKeepTheNameAndRemoveAllDevices_WhenTheEditedConfigurationIsEmpty()
+        {
+            // Arrange
+            module.Object.Name = "Overhead Panel";
+
+            // Act
+            var result = DeviceConfigurationUploadStep.Upload(module.Object, new Config());
+
+            // Assert
+            Assert.IsTrue(result);
+            Assert.IsEmpty(uploadedConfig.Items);
+            Assert.AreEqual("Overhead Panel", module.Object.Name);
         }
 
         [TestMethod]

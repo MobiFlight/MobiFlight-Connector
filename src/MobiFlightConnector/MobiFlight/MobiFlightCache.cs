@@ -384,11 +384,13 @@ namespace MobiFlight
             return AvailableComModules;
         }
 
+        /// <summary>
+        /// The connected modules. A module that MobiFlight disconnected, e.g. while flashing it,
+        /// doesn't hide the others.
+        /// </summary>
         public virtual IEnumerable<MobiFlightModule> GetModules()
         {
-            if (!Available())
-                return new List<MobiFlightModule>();
-            return Modules.Values;
+            return Modules.Values.Where(module => module.Connected).ToList();
         }
 
         /// <summary>
@@ -519,15 +521,13 @@ namespace MobiFlight
         {
             Log.Instance.log("Disconnecting all modules.", LogSeverity.Debug);
             VirtualButtonEvents.Stop();
-            if (Available())
+            // Disconnect() returns right away for a board that isn't connected, e.g. while it's flashed
+            foreach (MobiFlightModule module in Modules.Values)
             {
-                foreach (MobiFlightModule module in Modules.Values)
-                {
-                    module.Disconnect();
-                }
-
-                Closed(this, new EventArgs());
+                module.Disconnect();
             }
+
+            Closed?.Invoke(this, new EventArgs());
             SerialPortMonitor.Stop();
             UsbDeviceMonitor.Stop();
             return !Available();

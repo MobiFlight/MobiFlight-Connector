@@ -99,7 +99,7 @@
         "UploadDeviceConfiguration": {
           "Running": "uploading the device configuration",
           "Failed": "Uploading the device configuration failed.",
-          "Succeeded": "Successfully installed firmware and device configuration"
+          "Succeeded": "Successfully applied device configuration"
         },
         "RemoveFirmware": {
           "Running": "removing the firmware",
@@ -142,7 +142,143 @@
       "Install": "Install"
     },
     "DeviceConfiguration": {
-      "Title": "Edit device configuration"
+      "Title": "Edit device configuration",
+      "FilterPlaceholder": "Filter by name or pin",
+      "Empty": {
+        "Title": "No devices yet",
+        "Hint": "Add your first device to get started."
+      },
+      "OpenFile": "Open file",
+      "SaveToFile": "Save to file",
+      "Notifications": {
+        "Saved": {
+          "Title": "Device configuration saved",
+          "Description": "We saved the device configuration to {{fileName}}."
+        },
+        "SaveFailed": {
+          "Title": "Saving failed",
+          "Description": "We couldn’t save the device configuration to {{fileName}}: {{errorMessage}}"
+        },
+        "OpenFailed": {
+          "Title": "Opening failed",
+          "Description": "We couldn’t open {{fileName}}: {{errorMessage}}"
+        }
+      },
+      "BoardTypeWarning": {
+        "Title": "Open this file?",
+        "OtherType": "This file was made for a {{fileBoardType}}, but your controller is a {{boardType}}. The device configuration might not work.",
+        "NoType": "This file is from an older MobiFlight version and doesn’t say which controller it was made for. The device configuration might not work.",
+        "Keep": "Keep current devices",
+        "OpenAnyway": "Open anyway"
+      },
+      "AddDevice": "Add device",
+      "Add": {
+        "Description": "Select a device type to add it.",
+        "LimitReached": "You have reached the limit of {{limit}} for this board",
+        "NotEnoughPins": "There are not enough free pins left",
+        "Inputs": "Inputs",
+        "Outputs": "Outputs",
+        "Types": {
+          "Button": "Push buttons and switches",
+          "Encoder": "Rotary knobs that turn without a stop",
+          "AnalogInput": "Potentiometers, sliders and axes",
+          "InputMultiplexer": "Many buttons and switches on a few pins",
+          "InputShiftRegister": "Many buttons and switches on 3 pins",
+          "Output": "LEDs and other on/off outputs",
+          "LedModule": "Number displays, e.g. for radio frequencies",
+          "LcdDisplay": "Text displays with I2C connection",
+          "Servo": "Pointers that move within a fixed range",
+          "Stepper": "Gauges that need exact or full turns",
+          "ShiftRegister": "Many LEDs on 3 pins"
+        },
+        "NoI2CPins": "This board has no I2C pins",
+        "I2CPinsUsed": "Other devices use the I2C pins",
+        "CustomDevices": "Custom devices"
+      },
+      "Form": {
+        "Name": "Name",
+        "NameError": {
+          "Required": "Please enter a name.",
+          "TooLong": "The name can have up to {{max}} characters.",
+          "ReservedCharacter": "These characters are not allowed: {{characters}}",
+          "AlreadyUsed": "Another device already has this name."
+        },
+        "Pin": "Pin",
+        "PinLeft": "Left pin",
+        "PinRight": "Right pin",
+        "Sensitivity": "Sensitivity",
+        "SensitivityHigh": "High",
+        "SensitivityLow": "Low",
+        "SwapDirection": "Swap direction",
+        "EncoderType": "Encoder type",
+        "EncoderTypes": {
+          "0": "1 detent per cycle (11)",
+          "1": "1 detent per cycle (00)",
+          "2": "2 detents per cycle (00, 11)",
+          "3": "2 detents per cycle (01, 10)",
+          "4": "4 detents per cycle"
+        },
+        "PinLatch": "Latch pin",
+        "PinClock": "Clock pin",
+        "PinData": "Data pin",
+        "RegisterCount": "Number of 8-bit registers",
+        "PinDin": "DIN pin",
+        "PinCs": "CS pin",
+        "PinClk": "CLK pin",
+        "DisplayType": "Display type",
+        "DisplayTypes": {
+          "0": "MAX7219 / MAX7221",
+          "253": "TM1637, 4 digits",
+          "254": "TM1637, 6 digits"
+        },
+        "ModuleCount": "Number of modules",
+        "Brightness": "Brightness",
+        "PinNumber": "Pin {{number}}",
+        "PinAutoZero": "Auto zero pin",
+        "AutoZeroNone": "None",
+        "Preset": "Preset",
+        "Presets": {
+          "0": "28BYJ, full-step mode (classic)",
+          "1": "28BYJ, half-step mode (recommended)",
+          "2": "x.27, half-step mode",
+          "3": "Generic, EasyDriver",
+          "255": "Custom stepper"
+        },
+        "StepperMode": "Mode",
+        "StepperModes": {
+          "0": "Full-step mode",
+          "1": "Half-step mode",
+          "2": "Driver"
+        },
+        "Backlash": "Backlash",
+        "Speed": "Speed",
+        "Acceleration": "Acceleration",
+        "StepsPerRevolution": "Steps per revolution",
+        "Deactivate": "Turn off the stepper when it reaches its position",
+        "Address": "Address",
+        "Columns": "Columns",
+        "Lines": "Lines",
+        "PinSelect": "Select pin S{{number}}",
+        "PinSelectHint": "All multiplexers of the controller share the select pins.",
+        "MultiplexerType": "Multiplexer type",
+        "MultiplexerTypes": {
+          "1": "8-bit (74x4051)",
+          "2": "16-bit (74x4067)"
+        },
+        "AdditionalSettings": "Additional settings"
+      },
+      "Test": {
+        "Title": "Test",
+        "Value": "Value",
+        "InputHint": "Press or turn the device to see its events here.",
+        "ApplyAndTest": "Apply and test"
+      },
+      "ReadOnly": {
+        "FirmwareOutdated": "Update the firmware to make changes.",
+        "FirmwareJob": "Wait until the controller is ready."
+      },
+      "NoMatch": "No devices match your filter.",
+      "FirmwareOutdated": "Firmware {{version}} is outdated. Update it to make changes."
     }
   }
 }

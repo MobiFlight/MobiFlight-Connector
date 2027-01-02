@@ -76,7 +76,7 @@ namespace MobiFlight
         /// max length of device name
         /// </summary>
         /// <see href="https://bitbucket.org/mobiflight/mobiflightfc/issues/195/length-of-device-names-occure-in-missing"/>
-        public const byte MaxDeviceNameLength = 16;
+        public const byte MaxDeviceNameLength = 24;
 
         /// <summary>
         /// characters that are not allowed in device names to prevent any conflict when parsing EEPROM text

@@ -1,5 +1,6 @@
 import {
   Controller,
+  ControllerFirmware,
   FirmwareJob,
   FirmwareJobStep,
   FirmwareOption,
@@ -161,22 +162,192 @@ export class ControllerManagementPage {
   }
 
   /**
-   * Publishes a MobiFlight controller with one device of every output type and a HID controller with an output.
-   * The MobiFlight controller has outdated firmware and, if given, a firmware job.
+   * Publishes a MobiFlight controller with its device configuration and, if given, its firmware and a firmware
+   * job, one without devices, and a HID controller
    */
-  async initWithOutputControllers(firmwareJob?: FirmwareJob) {
+  async initWithDeviceConfigurations(
+    firmware?: ControllerFirmware,
+    firmwareJob?: FirmwareJob,
+  ) {
     const controllers: Partial<Controller>[] = [
       {
         Name: "Overhead Panel",
         Serial: "SN-OVERHEAD",
         ConnectionStatus: "Detected",
         Enabled: true,
-        Firmware: {
-          Current: "2.5.1",
-          Latest: "3.1.4",
-          UpdateAvailable: true,
-          CanResetBoard: true,
+        Firmware: firmware,
+        FirmwareJob: firmwareJob,
+        Devices: [
+          { Name: "Battery master", Label: "Battery master", Type: "Button" },
+          {
+            Name: "Gear down LED",
+            Label: "Gear down LED",
+            Type: "Output",
+            Capabilities: { Pwm: true },
+          },
+          {
+            Name: "Altimeter display",
+            Label: "Altimeter display",
+            Type: "LcdDisplay",
+            Capabilities: { Rows: 2, Columns: 16 },
+          },
+        ],
+        // 2, 3 and 8 are used, the LCD display uses 20 and 21
+        Pins: [
+          { Pin: 2, Name: "2", isAnalog: false, isPWM: true, isI2C: false },
+          { Pin: 3, Name: "3", isAnalog: false, isPWM: true, isI2C: false },
+          { Pin: 8, Name: "8", isAnalog: false, isPWM: true, isI2C: false },
+          { Pin: 20, Name: "20", isAnalog: false, isPWM: false, isI2C: true },
+          { Pin: 21, Name: "21", isAnalog: false, isPWM: false, isI2C: true },
+          { Pin: 22, Name: "22", isAnalog: false, isPWM: false, isI2C: false },
+          { Pin: 23, Name: "23", isAnalog: false, isPWM: false, isI2C: false },
+          { Pin: 54, Name: "A0", isAnalog: true, isPWM: false, isI2C: false },
+          { Pin: 55, Name: "A1", isAnalog: true, isPWM: false, isI2C: false },
+        ],
+        ModuleLimits: {
+          MaxButtons: 68,
+          MaxOutputs: 68,
+          MaxEncoders: 2,
+          MaxAnalogInputs: 16,
+          MaxServos: 1,
+          MaxShifters: 4,
+          MaxInputShifters: 4,
+          MaxLedSegments: 4,
+          MaxSteppers: 4,
+          MaxLcdI2C: 2,
+          MaxInputMultiplexer: 4,
+          MaxCustomDevices: 2,
         },
+        CustomDeviceDefinitions: [
+          {
+            Info: {
+              Label: "Kav's FCU LCD",
+              Type: "KAV_FCU",
+              Author: "Jak Kav",
+            },
+            Config: { Pins: ["Data", "CLK", "CS"] },
+          },
+          {
+            Info: {
+              Label: "MobiFlight Generic I2C",
+              Type: "MOBIFLIGHT_GENERICI2C",
+              Author: "Mobiflight",
+            },
+            Config: {
+              Pins: [],
+              I2C: { Enabled: true, Addresses: ["0x27", "0x26"] },
+              Custom: { Enabled: true, Value: "1" },
+            },
+          },
+        ],
+        DeviceConfiguration: {
+          ModuleType: "MobiFlight Mega",
+          ModuleName: "Overhead Panel",
+          Items: [
+            { Type: "Button", Name: "Battery master", Pin: "22" },
+            {
+              Type: "Encoder",
+              Name: "Heading knob",
+              PinLeft: "31",
+              PinRight: "30",
+              EncoderType: "0",
+            },
+            { Type: "Output", Name: "Gear down LED", Pin: "8" },
+            {
+              Type: "LcdDisplay",
+              Name: "Altimeter display",
+              Address: 39,
+              Cols: 16,
+              Lines: 2,
+            },
+            {
+              Type: "Stepper",
+              Name: "Flaps gauge",
+              Pin1: "2",
+              Pin2: "3",
+              Pin3: "2",
+              Pin4: "3",
+              BtnPin: "0",
+              Mode: 2,
+              Backlash: 0,
+              Deactivate: false,
+              Profile: 2,
+            },
+            {
+              Type: "InputMultiplexer",
+              Name: "Switches",
+              DataPin: "44",
+              NumBytes: "2",
+              Selector: { PinSx: ["45", "46", "47", "48"] },
+            },
+          ],
+        },
+      },
+      {
+        Name: "Radio Panel",
+        Serial: "SN-RADIO",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        Devices: [],
+        Pins: [
+          { Pin: 2, Name: "2", isAnalog: false, isPWM: true, isI2C: false },
+          { Pin: 3, Name: "3", isAnalog: false, isPWM: true, isI2C: false },
+          { Pin: 4, Name: "4", isAnalog: false, isPWM: true, isI2C: false },
+        ],
+        ModuleLimits: {
+          MaxButtons: 3,
+          MaxOutputs: 1,
+          MaxEncoders: 20,
+          MaxAnalogInputs: 16,
+          MaxServos: 1,
+          MaxShifters: 4,
+          MaxInputShifters: 4,
+          MaxLedSegments: 4,
+          MaxSteppers: 4,
+          MaxLcdI2C: 2,
+          MaxInputMultiplexer: 4,
+          MaxCustomDevices: 2,
+        },
+        DeviceConfiguration: {
+          ModuleType: "MobiFlight Mega",
+          ModuleName: "Radio Panel",
+          Items: [],
+        },
+      },
+      {
+        Name: "Yoke",
+        Serial: "JS-YOKE",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        Devices: [{ Name: "Swap", Label: "Swap", Type: "Button" }],
+      },
+    ]
+    await this.mobiFlightPage.publishMessage({
+      key: "ConnectedControllers",
+      payload: { Controllers: controllers },
+    })
+  }
+
+  /**
+   * Publishes a MobiFlight controller with one device of every output type and a HID controller with an output.
+   * The MobiFlight controller has outdated firmware by default and, if given, a firmware job.
+   */
+  async initWithOutputControllers(
+    firmwareJob?: FirmwareJob,
+    firmware: ControllerFirmware = {
+      Current: "2.5.1",
+      Latest: "3.1.4",
+      UpdateAvailable: true,
+      CanResetBoard: true,
+    },
+  ) {
+    const controllers: Partial<Controller>[] = [
+      {
+        Name: "Overhead Panel",
+        Serial: "SN-OVERHEAD",
+        ConnectionStatus: "Detected",
+        Enabled: true,
+        Firmware: firmware,
         FirmwareJob: firmwareJob,
         VendorId: "2341",
         ProductId: "0042",
@@ -229,6 +400,59 @@ export class ControllerManagementPage {
             },
           },
         ],
+        DeviceConfiguration: {
+          ModuleType: "MobiFlight Mega",
+          ModuleName: "Overhead Panel",
+          Items: [
+            { Type: "Output", Name: "Beacon", Pin: "8" },
+            {
+              Type: "LedModule",
+              Name: "Altitude",
+              DinPin: "9",
+              ClsPin: "10",
+              ClkPin: "11",
+              Brightness: 15,
+              NumModules: "1",
+              ModelType: "0",
+            },
+            {
+              Type: "LcdDisplay",
+              Name: "Radio LCD",
+              Address: 39,
+              Cols: 16,
+              Lines: 2,
+            },
+            { Type: "Servo", Name: "Flaps", DataPin: "12" },
+            {
+              Type: "Stepper",
+              Name: "Gauge",
+              Pin1: "22",
+              Pin2: "23",
+              Pin3: "24",
+              Pin4: "25",
+              BtnPin: "0",
+              Mode: 0,
+              Backlash: 0,
+              Deactivate: false,
+              Profile: 0,
+            },
+            {
+              Type: "ShiftRegister",
+              Name: "Warnings",
+              LatchPin: "26",
+              ClockPin: "27",
+              DataPin: "28",
+              NumModules: "1",
+            },
+            {
+              Type: "CustomDevice",
+              Name: "GNC255",
+              CustomType: "MOBIFLIGHT_GNC255",
+              ConfiguredPins: ["29", "30", "31"],
+              Config: "",
+            },
+          ],
+        },
       },
       {
         Name: "Throttle",
@@ -503,6 +727,22 @@ export class ControllerManagementPage {
     })
   }
 
+  /**
+   * Publishes what the backend sends once the device configuration of the Overhead Panel is uploaded:
+   * the controllers of initWithDeviceConfigurations without a job, then the job that finished
+   */
+  async finishDeviceConfigurationUpload() {
+    await this.initWithDeviceConfigurations()
+    await this.mobiFlightPage.publishMessage({
+      key: "FirmwareJobFinished",
+      payload: {
+        Serial: "SN-OVERHEAD",
+        ControllerSerial: "SN-OVERHEAD",
+        Step: "UploadDeviceConfiguration",
+      },
+    })
+  }
+
   /** Publishes whether a project runs or is in test mode */
   async updateExecutionState(isRunning: boolean, isTesting: boolean) {
     await this.mobiFlightPage.publishMessage({
@@ -558,7 +798,7 @@ export class ControllerManagementPage {
     )
   }
 
-  /** Opens a route of the controller management, e.g. "/SN-1/edit", and lets the component with the testid throw */
+  /** Opens a route of the controller management, e.g. "/SN-1/config", and lets the component with the testid throw */
   async gotoPageAndTriggerError(testid: string, path = "") {
     await this.mobiFlightPage.page.goto(
       `${this.getPageUrl()}${path}?triggerError=true&testid=${testid}`,

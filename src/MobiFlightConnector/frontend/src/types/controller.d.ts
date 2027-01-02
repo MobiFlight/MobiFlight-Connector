@@ -35,8 +35,123 @@ export type Controller = {
   FirmwareJob?: FirmwareJob
   /** For compatible boards: the firmware MobiFlight can install */
   FirmwareOptions?: FirmwareOption[]
+  /** For MobiFlight controllers: the devices as the firmware stores them, with their pins */
+  DeviceConfiguration?: DeviceConfiguration
+  /** For MobiFlight controllers: the pins of the board, from its board definition */
+  Pins?: BoardPin[]
+  /** For MobiFlight controllers: how many devices of a type the board supports, from its board definition */
+  ModuleLimits?: ModuleLimits
+  /** For MobiFlight controllers: the custom devices the firmware supports; missing if there are none */
+  CustomDeviceDefinitions?: CustomDeviceDefinition[]
   Devices: DeviceReference[]
 }
+
+export type BoardPin = {
+  Pin: number
+  /** The label on the board, e.g. "A0"; the pin number if it has none */
+  Name: string
+  isAnalog: boolean
+  isPWM: boolean
+  isI2C: boolean
+}
+
+export type ModuleLimits = {
+  MaxButtons: number
+  MaxOutputs: number
+  MaxEncoders: number
+  MaxAnalogInputs: number
+  MaxServos: number
+  MaxShifters: number
+  MaxInputShifters: number
+  MaxLedSegments: number
+  MaxSteppers: number
+  MaxLcdI2C: number
+  MaxInputMultiplexer: number
+  MaxCustomDevices: number
+}
+
+/** Describes a custom device that a firmware supports */
+export type CustomDeviceDefinition = {
+  Info: {
+    Label: string
+    /** Identifies the custom device, e.g. "KAV_FCU" */
+    Type: string
+    Author: string
+  }
+  Config: {
+    /** The label of every pin the device needs */
+    Pins: string[]
+    /** A device with I2C has an address, e.g. "0x27", instead of pins */
+    I2C?: { Enabled: boolean; Addresses: string[] }
+    /** An additional setting as text, with its default value */
+    Custom?: { Enabled: boolean; Value: string }
+  }
+}
+
+/** The device configuration of a MobiFlight controller; pins are pin numbers as text, e.g. "22" */
+export type DeviceConfiguration = {
+  ModuleType: string
+  ModuleName: string
+  Items: FirmwareDevice[]
+}
+
+/** A device as the firmware stores it, with the field names of the backend */
+export type FirmwareDevice = { Name: string } & (
+  | { Type: "Button"; Pin: string }
+  | { Type: "Encoder"; PinLeft: string; PinRight: string; EncoderType: string }
+  | { Type: "AnalogInput"; Pin: string; Sensitivity: string }
+  | {
+      Type: "InputShiftRegister"
+      LatchPin: string
+      ClockPin: string
+      DataPin: string
+      NumModules: string
+    }
+  | {
+      Type: "InputMultiplexer"
+      DataPin: string
+      NumBytes: string
+      /** The 4 select pins all multiplexers of the controller share */
+      Selector: { PinSx: string[] }
+    }
+  | { Type: "Output"; Pin: string }
+  | {
+      Type: "LedModule"
+      ModelType: string
+      DinPin: string
+      ClsPin: string
+      ClkPin: string
+      Brightness: number
+      NumModules: string
+    }
+  | {
+      Type: "Stepper"
+      Pin1: string
+      Pin2: string
+      Pin3: string
+      Pin4: string
+      BtnPin: string
+      Mode: number
+      Backlash: number
+      Deactivate: boolean
+      Profile: number
+    }
+  | { Type: "Servo"; DataPin: string }
+  | { Type: "LcdDisplay"; Address: number; Cols: number; Lines: number }
+  | {
+      Type: "ShiftRegister"
+      LatchPin: string
+      ClockPin: string
+      DataPin: string
+      NumModules: string
+    }
+  | {
+      Type: "CustomDevice"
+      CustomType: string
+      ConfiguredPins: string[]
+      Config: string
+    }
+)
 
 /** The firmware of a MobiFlight controller */
 export type ControllerFirmware = {

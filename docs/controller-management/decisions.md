@@ -121,9 +121,9 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 - PO: "direction swap is through swapping pin order … the dedicated button for direction change is a good solution."
 - 2026-12-18.
 
-**D22 Names are checked like other forms in the app** (e.g. the project form): red border, a message under the field, shown after a save attempt (here Apply or Test), cleared once fixed. Max 16 characters, none of `: . ; , # / |`, unique on the controller. No pop-ups, no silent cutting (#342). A live "n / 16" counter is fine.
+**D22 Names are checked when the user leaves the field, like the other text inputs in the app.** A wrong name stays in the field, with a red border and a message below it. We never replace what the user typed with an older value. Apply and Test upload nothing while a name is wrong; they open the first device with a problem. Max 24 characters, none of `: . ; , # / |`, unique on the controller. No pop-ups, no silent cutting (#342). A live "n / 24" counter is fine.
 - PO: "should follow form validation practice from other parts of the application."
-- 2026-12-18.
+- 2026-12-18. **Changed 2026-12-23:** checked on leaving the field, not only after a save attempt, and the typed text always stays. PO: "We cannot just replace something that I just typed with an old value from earlier."
 
 **D23 The multiplexer is rebuilt together with its refactor (#1193)**, as part of adding and removing devices.
 - PO: "The multiplexer is such a bad implementation. We have an issue to refactor it."
@@ -304,9 +304,10 @@ Related: [use-cases.md](use-cases.md) (the user flows in MobiFlight legacy and n
 - PO: "let's keep it specific... so that even makes more sense and is more secure because it goes through a manual review process"
 - 2026-12-19.
 
-**D79 Nothing blocks while a firmware job runs.** The controller management isn't modal. The user can move around freely, including into the edit view of the controller the job is running on, and make changes there. Only the button that uploads the device configuration ("Apply") is disabled while a job runs on that controller.
+**D79 A firmware job only blocks editing its own controller.** The controller management isn't modal. The user can move around freely and edit other controllers. The edit view of the controller the job runs on still opens, but it is read-only until the job is done, whether the job updates the firmware or uploads the device configuration.
 - PO: "users can roam around, and if they want to upload a configuration change while it is currently uploading already, this […] device configuration upload button has to be disabled while it's uploading. Anything else, it doesn't matter."
-- 2026-12-21.
+- **Changed 2026-12-22:** before, only Apply was disabled during a job. Read-only is simpler: the draft can't change while it is being uploaded. PO: "while it is uploading the config change, we cannot make changes … At least not in version 1. That's totally fine."
+- 2026-12-21, changed 2026-12-22.
 
 ## Troubleshooting
 

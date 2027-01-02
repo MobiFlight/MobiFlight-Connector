@@ -4,7 +4,7 @@
       "OpenMenu": "Avaa valikko"
     },
     "Overlay": {
-      "OpeningWizard": "Avataan ohjattua toimintoa...",
+      "OpeningDialog": "Avataan valintaikkunaa",
       "SavingChanges": "Tallennetaan projektia..."
     },
     "HubHopUpdate": {

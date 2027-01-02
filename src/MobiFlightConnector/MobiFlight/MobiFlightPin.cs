@@ -39,11 +39,6 @@ namespace MobiFlight
             Name = pin.Name;
         }
 
-        public bool ShouldSerializeName()
-        {
-            return !string.IsNullOrEmpty(name);
-        }
-
         public override String ToString()
         {
             return Pin.ToString();
