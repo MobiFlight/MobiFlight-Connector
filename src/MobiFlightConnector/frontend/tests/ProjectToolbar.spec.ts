@@ -1,6 +1,7 @@
 import { Locator, Page } from "@playwright/test"
 import { test, expect } from "./fixtures"
-import { ConfigFile } from "../src/types"
+import { ConfigFile, Project } from "../src/types"
+import { MobiFlightPage } from "./fixtures/MobiFlightPage"
 
 test("Confirm project name can be renamed", async ({
   configListPage,
@@ -395,6 +396,120 @@ test.describe("Test profile tabs basic features", () => {
       expect(lastCommand.payload.index).toEqual(0)
       await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true")
     })
+  })
+})
+
+test.describe("Test profile selection when merging an existing project", () => {
+  const mergedProfiles = [
+    { FileName: "Merged1", Label: "Merged 1", ConfigItems: [] },
+    { FileName: "Merged2", Label: "Merged 2", ConfigItems: [] },
+  ]
+
+  const getTabs = (page: Page) => page.getByRole("tablist").getByRole("tab")
+
+  const publishProfiles = async (
+    backend: MobiFlightPage,
+    firstLabel: string,
+    additionalProfiles: typeof mergedProfiles = [],
+  ) => {
+    const project = (await backend.getTestProjectData()) as Project
+    const [firstProfile, ...otherProfiles] = project.ConfigFiles
+    await backend.publishMessage({
+      key: "Project",
+      payload: {
+        ...project,
+        ConfigFiles: [
+          { ...firstProfile, Label: firstLabel },
+          ...otherProfiles,
+          ...additionalProfiles,
+        ],
+      } as Project,
+    })
+    // The new label shows that the message has been processed
+    await expect(
+      getTabs(backend.page).nth(0).getByText(firstLabel, { exact: true }),
+    ).toBeVisible()
+  }
+
+  const selectSecondProfileAndRequestMerge = async (
+    backend: MobiFlightPage,
+  ) => {
+    const tabs = getTabs(backend.page)
+    await expect(tabs).toHaveCount(3)
+    await tabs.nth(1).getByRole("button").first().click()
+    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true")
+
+    await backend.trackCommand("CommandAddConfigFile")
+    await backend.page
+      .getByTestId("add-profile-tab-menu-regular")
+      .getByRole("button", { name: "Open menu" })
+      .click()
+    await backend.page
+      .getByRole("menuitem", { name: "From existing project" })
+      .click()
+
+    const commands = await backend.getTrackedCommands()
+    expect(commands?.pop()).toMatchObject({
+      key: "CommandAddConfigFile",
+      payload: { type: "merge" },
+    })
+    // The file dialog can stay open for any time
+    await backend.page.clock.runFor(1000)
+  }
+
+  test.beforeEach(async ({ configListPage, page }) => {
+    await page.clock.install()
+    await configListPage.gotoPage()
+    await configListPage.mobiFlightPage.initWithTestData()
+  })
+
+  test("Confirm active profile is kept while the merge is pending or canceled", async ({
+    configListPage,
+    page,
+  }) => {
+    const backend = configListPage.mobiFlightPage
+    await selectSecondProfileAndRequestMerge(backend)
+
+    await publishProfiles(backend, "Not merged")
+    await expect(getTabs(page).nth(1)).toHaveAttribute("aria-selected", "true")
+  })
+
+  test("Confirm first merged profile is selected after the merge", async ({
+    configListPage,
+    page,
+  }) => {
+    const backend = configListPage.mobiFlightPage
+    const tabs = getTabs(page)
+    await selectSecondProfileAndRequestMerge(backend)
+
+    await publishProfiles(backend, "Merging", mergedProfiles)
+    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true")
+
+    await backend.publishMessage({
+      key: "ProfilesMerged",
+      payload: { FirstIndex: 3 },
+    })
+    await expect(tabs.nth(3)).toHaveAttribute("aria-selected", "true")
+
+    // The backend publishes the project once more after the merge
+    await publishProfiles(backend, "Merged", mergedProfiles)
+    await expect(tabs.nth(3)).toHaveAttribute("aria-selected", "true")
+  })
+
+  test("Confirm active profile is kept when the merge is rolled back", async ({
+    configListPage,
+    page,
+  }) => {
+    const backend = configListPage.mobiFlightPage
+    const tabs = getTabs(page)
+    await selectSecondProfileAndRequestMerge(backend)
+
+    await publishProfiles(backend, "Merging", mergedProfiles)
+    await expect(tabs).toHaveCount(5)
+
+    await publishProfiles(backend, "Rolled back")
+    await expect(tabs).toHaveCount(3)
+    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true")
   })
 })
 

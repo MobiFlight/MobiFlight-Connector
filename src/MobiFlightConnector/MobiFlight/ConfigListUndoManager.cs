@@ -167,7 +167,10 @@ namespace MobiFlight
                 return;
             }
 
-            PushConfigListUndo(new ProfileMergedUndoEntry(Project, mergedFiles));
+            PushConfigListUndo(new ProfileMergedUndoEntry(Project, mergedFiles)
+            {
+                OriginalActiveIndex = ActiveConfigIndex
+            });
         }
 
         internal void UndoSteps(int requestedSteps)

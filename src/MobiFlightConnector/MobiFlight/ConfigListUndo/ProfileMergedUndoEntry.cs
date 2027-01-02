@@ -28,6 +28,8 @@ namespace MobiFlight.ConfigListUndo
         private readonly List<ProfileSnapshot> _originalProfiles;
         private readonly List<ControllerBinding> _originalControllerBindings;
 
+        internal int OriginalActiveIndex { get; init; }
+
         internal ProfileMergedUndoEntry(
             Project project,
             List<ConfigFile> mergedFiles)
@@ -104,6 +106,9 @@ namespace MobiFlight.ConfigListUndo
             // incomplete, so do not require all merged
             // profiles to be present.
             RestoreOriginalState(context.Project);
+
+            // Issue 3592: Changing the project resets the active index, but the frontend keeps its selection.
+            context.ActiveConfigIndex = OriginalActiveIndex;
             return true;
         }
 

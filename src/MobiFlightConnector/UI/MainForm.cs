@@ -2159,6 +2159,7 @@ namespace MobiFlight.UI
             execManager.Stop();
 
             bool mergeRecorded = false;
+            int firstMergedIndex = execManager.Project.ConfigFiles.Count;
 
             try
             {
@@ -2203,6 +2204,9 @@ namespace MobiFlight.UI
                     if (!merge) ProjectOrConfigFileHasChanged();
                 });
                 mergeRecorded = false;
+
+                // Issue 3592: Only a completed merge may change the selected profile.
+                if (merge) MessageExchange.Instance.Publish(new ProfilesMerged { FirstIndex = firstMergedIndex });
             }
             catch (InvalidExpressionException)
             {
