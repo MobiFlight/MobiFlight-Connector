@@ -23,14 +23,13 @@ const ProjectList = ({
   summarys,
   activeProject,
   onSelect,
-  onDblClick
+  onDblClick,
 }: ProjectListProps) => {
   const SCROLL_INTO_VIEW_TIMEOUT = 2000
   const refActiveElement = useRef<HTMLDivElement | null>(null)
   const scrollTimeoutRef = useRef<number | null>(null)
 
   const { publish } = messageExchange
-
 
   const [searchParams, setSearchParams] = useSearchParams()
   const activeFilter = searchParams.get("projects_filter") || "all"
@@ -112,7 +111,9 @@ const ProjectList = ({
                         onSelect(project)
                       }}
                       onDoubleClick={() => onDblClick(project)}
-                      onClickRemove={() => onListItemRemove(index)}
+                      onClickRemove={() =>
+                        onListItemRemove(summarys.indexOf(project))
+                      }
                     />
                   )
                 })

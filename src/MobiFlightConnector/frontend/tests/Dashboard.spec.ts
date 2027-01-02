@@ -1,5 +1,6 @@
+import { expect } from "@playwright/test"
 import { ExecutionState } from "../src/types/messages"
-import { test, expect } from "./fixtures"
+import { test } from "./fixtures"
 import msfsPresetsResponse from "./data/inputaction/msfspresets.testdata.json" with { type: "json" }
 import xplanePresetsResponse from "./data/inputaction/xplanepresets.testdata.json" with { type: "json" }
 
@@ -977,6 +978,34 @@ test.describe("Project list view tests", () => {
     expect(lastCommand.key).toEqual("CommandMainMenu")
     expect(lastCommand.payload.action).toEqual("virtual.recent.remove")
     expect(lastCommand.payload.index).toEqual(1)
+  })
+
+  test("Remove the selected project from the filtered recent list", async ({
+    dashboardPage,
+    page,
+  }) => {
+    // Arrange
+    await dashboardPage.gotoPage()
+    await dashboardPage.mobiFlightPage.initWithTestData()
+    await dashboardPage.mobiFlightPage.trackCommand("CommandMainMenu")
+
+    const filterBar = page.getByTestId("recent-projects-filter-bar")
+    await filterBar.getByRole("button", { name: "X-Plane" }).click()
+    const project = page
+      .getByTestId("recent-projects-list")
+      .getByTestId("project-list-item")
+    await expect(project).toHaveCount(1)
+    await expect(project).toContainText("FliteSim FFB Complete Config")
+
+    // Act
+    await project.getByRole("button", { name: "Remove" }).click()
+
+    // Assert
+    const commands = await dashboardPage.mobiFlightPage.getTrackedCommands()
+    expect(commands!.pop().payload).toMatchObject({
+      action: "virtual.recent.remove",
+      index: 13,
+    })
   })
 
   test("Verify Error Boundary", async ({ dashboardPage, page }) => {
