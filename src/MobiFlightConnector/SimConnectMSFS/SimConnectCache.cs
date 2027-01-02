@@ -29,7 +29,7 @@ namespace MobiFlight.SimConnectMSFS
         public event EventHandler<String> AircraftChanged;
         public event EventHandler<String> AircraftPathChanged;
 
-        private uint MaxClientDataDefinition = 0;
+        private readonly SimVarSlots simVarSlots = new();
 
         private const string STANDARD_EVENT_GROUP = "STANDARD";
 
@@ -430,7 +430,7 @@ namespace MobiFlight.SimConnectMSFS
         public bool Disconnect()
         {
             ClearSimVars();
-            MaxClientDataDefinition = 0;
+            simVarSlots.Clear();
 
             if (m_oSimConnect != null)
             {
@@ -554,7 +554,7 @@ namespace MobiFlight.SimConnectMSFS
                 // Register SimVar as float
                 SimVar newSimVar = new SimVar() { Name = SimVarName, ID = (uint)(SimVars.Count + SIMVAR_DATA_DEFINITION_OFFSET) };
                 SimVars.Add(newSimVar);
-                if(MaxClientDataDefinition < (SimVars.Count + SIMVAR_DATA_DEFINITION_OFFSET - 1 + StringSimVars.Count))
+                simVarSlots.EnsureNumberSlot(SimVars.Count, () =>
                 {
                     // Register SimVar as float
                     m_oSimConnect?.AddToClientDataDefinition(
@@ -576,16 +576,14 @@ namespace MobiFlight.SimConnectMSFS
                         0,
                         0
                     );
-
-                    MaxClientDataDefinition = (uint)(SimVars.Count + SIMVAR_DATA_DEFINITION_OFFSET - 1 + StringSimVars.Count);
-                }
+                });
             }
             else
             {
                 // Register SimVar as string (different ID-offset, size and a separate data-area)
                 StringSimVar newStringSimVar = new StringSimVar() { Name = SimVarName, ID = (uint)StringSimVars.Count + 1 + MOBIFLIGHT_STRINGVAR_ID_OFFSET };
                 StringSimVars.Add(newStringSimVar);
-                if (MaxClientDataDefinition < (SimVars.Count + SIMVAR_DATA_DEFINITION_OFFSET - 1 + StringSimVars.Count))
+                simVarSlots.EnsureTextSlot(StringSimVars.Count, () =>
                 {
                     m_oSimConnect?.AddToClientDataDefinition(
                         (SIMCONNECT_DEFINE_ID)(newStringSimVar.ID),
@@ -606,9 +604,7 @@ namespace MobiFlight.SimConnectMSFS
                         0,
                         0
                     );
-    
-                    MaxClientDataDefinition = (uint)(SimVars.Count + SIMVAR_DATA_DEFINITION_OFFSET - 1 + StringSimVars.Count);
-                }
+                });
             }
 
             return simVarType;
