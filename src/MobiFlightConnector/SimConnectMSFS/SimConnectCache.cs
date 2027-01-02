@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+using System.Threading;
 
 namespace MobiFlight.SimConnectMSFS
 {
@@ -71,9 +72,16 @@ namespace MobiFlight.SimConnectMSFS
         private List<StringSimVar> StringSimVars = new List<StringSimVar>();
         private List<String> LVars = new List<String>();
         private String ResponseStatus = "NEW";
+        private readonly DirectSimVarReader directSimVarReader;
+
+        // The thread of the window handle: it receives the SimConnect messages and runs the config timer.
+        private SynchronizationContext uiContext;
+        private int uiThreadId;
 
         public SimConnectCache()
         {
+            directSimVarReader = new DirectSimVarReader(RequestDirectSimVar, CancelDirectSimVar, TimeProvider.System);
+
             WasmInitClientData = new WasmModuleClientData()
             {
                 NAME = "MobiFlight",
@@ -106,6 +114,8 @@ namespace MobiFlight.SimConnectMSFS
         public void SetHandle(IntPtr handle)
         {
             _handle = handle;
+            uiContext = SynchronizationContext.Current;
+            uiThreadId = Environment.CurrentManagedThreadId;
         }
 
         public void ReceiveSimConnectMessage()
@@ -253,8 +263,17 @@ namespace MobiFlight.SimConnectMSFS
 
         private void SimConnect_RecvSimobjectData(SimConnect sender, SIMCONNECT_RECV_SIMOBJECT_DATA data)
         {
-            var title = (StringData) data.dwData[0];
-            AircraftChanged?.Invoke(this, title.sValue);
+            if (data.dwRequestID == (uint)SIMCONNECT_DEFINE_ID.AIRCRAFT_NAME)
+            {
+                var title = (StringData) data.dwData[0];
+                AircraftChanged?.Invoke(this, title.sValue);
+                return;
+            }
+
+            if (data.dwData[0] is DirectSimVarValue simVar)
+            {
+                directSimVarReader.Receive(data.dwRequestID, simVar.Value);
+            }
         }
 
         private void SimConnect_OnRecvOpen(SimConnect sender, SIMCONNECT_RECV_OPEN data)
@@ -407,6 +426,15 @@ namespace MobiFlight.SimConnectMSFS
                 Log.Instance.log($"Unable to stop WasmModule: {e.Message} {JsonConvert.SerializeObject(WasmRuntimeClientData)}", LogSeverity.Error);
             }
 
+            try
+            {
+                CancelDirectSimVars();
+            }
+            catch (Exception e)
+            {
+                Log.Instance.log($"Unable to cancel the direct SimVar requests: {e.Message}", LogSeverity.Error);
+            }
+
             ClearSimVars();
         }
 
@@ -430,6 +458,7 @@ namespace MobiFlight.SimConnectMSFS
         public bool Disconnect()
         {
             ClearSimVars();
+            directSimVarReader.Clear();
             MaxClientDataDefinition = 0;
 
             if (m_oSimConnect != null)
@@ -501,6 +530,12 @@ namespace MobiFlight.SimConnectMSFS
             if (simVarName == null)
                 return simVarType;  
 
+            if (directSimVarReader.TryRead(simVarName, out var directValue))
+            {
+                doubleValue = ToDouble(directValue);
+                return simVarType;
+            }
+
             isFloat = SimVars.Exists(lvar => lvar.Name == simVarName);
             if(!isFloat)
             {
@@ -526,8 +561,7 @@ namespace MobiFlight.SimConnectMSFS
 
             if(simVarType == FSUIPCOffsetType.Float)
             {
-                // new decimal is important to maintain the precision of the float value, otherwise it will be rounded to 15 digits
-                doubleValue = Convert.ToDouble(new decimal(SimVars.Find(lvar => lvar.Name == simVarName).Data));
+                doubleValue = ToDouble(SimVars.Find(lvar => lvar.Name == simVarName).Data);
             }
             else
             {
@@ -536,6 +570,41 @@ namespace MobiFlight.SimConnectMSFS
             }
 
             return simVarType;
+        }
+
+        // new decimal is important to maintain the precision of the float value, otherwise it will be rounded to 15 digits
+        private static double ToDouble(float value) => Convert.ToDouble(new decimal(value));
+
+        private void RequestDirectSimVar(DirectSimVar simVar)
+        {
+            var definitionId = (SIMCONNECT_DEFINE_ID)simVar.Id;
+
+            // SimConnect supports only FLOAT64 for L-vars
+            m_oSimConnect?.AddToDataDefinition(definitionId, simVar.Name, simVar.Unit, SIMCONNECT_DATATYPE.FLOAT64, 0, SimConnect.SIMCONNECT_UNUSED);
+            m_oSimConnect?.RegisterDataDefineStruct<DirectSimVarValue>(definitionId);
+            m_oSimConnect?.RequestDataOnSimObject((SIMCONNECT_REQUEST_ID)simVar.Id, definitionId, SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD.VISUAL_FRAME, SIMCONNECT_DATA_REQUEST_FLAG.CHANGED, 0, 0, 0);
+        }
+
+        private void CancelDirectSimVar(DirectSimVar simVar)
+        {
+            var definitionId = (SIMCONNECT_DEFINE_ID)simVar.Id;
+
+            m_oSimConnect?.RequestDataOnSimObject((SIMCONNECT_REQUEST_ID)simVar.Id, definitionId, SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD.NEVER, SIMCONNECT_DATA_REQUEST_FLAG.DEFAULT, 0, 0, 0);
+            m_oSimConnect?.ClearDataDefinition(definitionId);
+        }
+
+        // A connected or removed board calls Stop on a worker thread. The post waits for the current
+        // config execution, so a variable that it requests is cancelled too.
+        private void CancelDirectSimVars()
+        {
+            var isOnUiThread = uiContext is null || Environment.CurrentManagedThreadId == uiThreadId;
+            if (isOnUiThread)
+            {
+                directSimVarReader.CancelAll();
+                return;
+            }
+
+            uiContext.Post(_ => directSimVarReader.CancelAll(), null);
         }
 
         public void SetSimVar(String SimVarCode)
