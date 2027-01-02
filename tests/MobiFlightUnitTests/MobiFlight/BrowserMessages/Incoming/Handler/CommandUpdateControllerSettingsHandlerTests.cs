@@ -158,6 +158,57 @@ namespace MobiFlightUnitTests.MobiFlight.BrowserMessages.Incoming.Handler
             mockExecutionManager.Verify(m => m.SetSerialPortControllerEnabled("PORT-COM7", false), Times.Once);
         }
 
+        [TestMethod]
+        public void Handle_ShouldRefuseVariantChangeAndPreserveSettings_WhenExecutionIsRunning()
+        {
+            mockExecutionManager.Setup(m => m.IsStarted()).Returns(true);
+            store.SetEnabled("MI-1", true);
+
+            handler.Handle(new CommandUpdateControllerSettings
+            {
+                Serial = "MI-1",
+                Enabled = false,
+                DefinitionId = "behringer.xtouch-mini.mackie"
+            });
+
+            Assert.IsNull(store.GetAll()["MI-1"].DefinitionId);
+            Assert.IsTrue(store.GetAll()["MI-1"].Enabled);
+            mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Never);
+        }
+
+        [TestMethod]
+        public void Handle_ShouldRefuseVariantChange_WhenTestModeIsRunning()
+        {
+            mockExecutionManager.Setup(m => m.TestModeIsStarted()).Returns(true);
+
+            handler.Handle(new CommandUpdateControllerSettings
+            {
+                Serial = "MI-1",
+                Enabled = true,
+                DefinitionId = "behringer.xtouch-mini.mackie"
+            });
+
+            Assert.IsNull(store.GetAll()["MI-1"].DefinitionId);
+            mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Never);
+        }
+
+        [TestMethod]
+        public void Handle_ShouldPreserveVariant_WhenTogglingEnabledWithNullDefinitionId()
+        {
+            store.SetDefinitionId("MI-1", "behringer.xtouch-mini.mackie");
+
+            handler.Handle(new CommandUpdateControllerSettings
+            {
+                Serial = "MI-1",
+                Enabled = false,
+                DefinitionId = null
+            });
+
+            Assert.IsFalse(store.GetAll()["MI-1"].Enabled);
+            Assert.AreEqual("behringer.xtouch-mini.mackie", store.GetAll()["MI-1"].DefinitionId);
+            mockExecutionManager.Verify(m => m.RestartMidiBoardManager(), Times.Once);
+        }
+
         #endregion
     }
 }

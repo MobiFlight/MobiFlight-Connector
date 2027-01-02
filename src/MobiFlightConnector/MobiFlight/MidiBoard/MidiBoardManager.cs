@@ -1,4 +1,5 @@
 ﻿using M;
+using MobiFlight.Base;
 using MobiFlight.Controllers;
 using MobiFlight.UI.Dialogs;
 using Newtonsoft.Json;
@@ -23,6 +24,7 @@ namespace MobiFlight
         private readonly List<MidiBoard> ExcludedMidiBoards = new List<MidiBoard>();        
         private readonly List<MidiBoard> BoardsToBeRemoved = new List<MidiBoard>();
         public readonly Dictionary<string, MidiBoardDefinition> Definitions = new Dictionary<string, MidiBoardDefinition>();
+        public readonly Dictionary<string, List<MidiBoardDefinition>> VariantDefinitions = new Dictionary<string, List<MidiBoardDefinition>>();
         private readonly Timer ProcessTimer = new System.Windows.Forms.Timer();
         private int CheckAttachedRemovedCounter = 0;
 
@@ -118,8 +120,46 @@ namespace MobiFlight
                     continue;
                 }
 
-                Definitions.Add(definition.InstanceName, definition);
+                if (!VariantDefinitions.TryGetValue(definition.InstanceName, out var variants))
+                {
+                    variants = new List<MidiBoardDefinition>();
+                    VariantDefinitions[definition.InstanceName] = variants;
+                }
+
+                bool duplicateVariant = variants.Exists(v =>
+                    string.Equals(v.DefinitionId ?? string.Empty, definition.DefinitionId ?? string.Empty, StringComparison.OrdinalIgnoreCase));
+                if (duplicateVariant)
+                {
+                    Log.Instance.log($"[{definition.InstanceName}]: Duplicate DefinitionId '{definition.DefinitionId ?? "<default>"}' ignored.", LogSeverity.Warn);
+                    continue;
+                }
+                variants.Add(definition);
+
+                // Preserve historical/default definition (unnamed or Standard) as primary fallback.
+                if (!Definitions.ContainsKey(definition.InstanceName) || string.IsNullOrEmpty(definition.DefinitionId))
+                {
+                    Definitions[definition.InstanceName] = definition;
+                }
             }
+        }
+
+        public List<MidiBoardDefinition> GetVariantsForInstance(string instanceName)
+        {
+            if (string.IsNullOrEmpty(instanceName) || !VariantDefinitions.TryGetValue(instanceName, out var variants))
+                return new List<MidiBoardDefinition>();
+            return new List<MidiBoardDefinition>(variants);
+        }
+
+        public MidiBoardDefinition ResolveDefinition(string instanceName, string boardSerial)
+        {
+            if (string.IsNullOrEmpty(instanceName)) return null;
+            string selectedId = controllerSettings.GetDefinitionId(boardSerial);
+            if (!string.IsNullOrEmpty(selectedId) && VariantDefinitions.TryGetValue(instanceName, out var variants))
+            {
+                var match = variants.Find(v => string.Equals(v.DefinitionId, selectedId, StringComparison.OrdinalIgnoreCase));
+                if (match != null) return match;
+            }
+            return Definitions.TryGetValue(instanceName, out var def) ? def : null;
         }
 
         public bool AreMidiBoardsConnected()
@@ -221,9 +261,21 @@ namespace MobiFlight
             {
                 MidiInputDevice midiInput = inputList[0];
                 MidiOutputDevice midiOutput = null;                
-                string name = midiInput.Name;                
-                MidiBoardDefinition def = Definitions.ContainsKey(name) ? Definitions[name] : null;
-                string outputName = (def != null && !string.IsNullOrEmpty(def.DifferingOutputName)) ? def.DifferingOutputName : name;
+                string instanceName = midiInput.Name;
+                inputList.RemoveAt(0);
+                string boardName = instanceName;
+                if (registeredBoards.ContainsKey(instanceName))
+                {
+                    boardName += $"_{++registeredBoards[instanceName]}";
+                }
+                else
+                {
+                    registeredBoards[instanceName] = 1;
+                }
+
+                string boardSerial = MidiBoard.SerialPrefix + boardName.GenerateSimpleHash().ToString();
+                MidiBoardDefinition def = ResolveDefinition(instanceName, boardSerial);
+                string outputName = (def != null && !string.IsNullOrEmpty(def.DifferingOutputName)) ? def.DifferingOutputName : instanceName;
 
                 int index = outputList.FindIndex(o => o.Name == outputName);
                 if (index >= 0)
@@ -231,17 +283,8 @@ namespace MobiFlight
                     midiOutput = outputList[index];
                     outputList.RemoveAt(index);                   
                 }
-                inputList.RemoveAt(0);
-                if (registeredBoards.ContainsKey(name))
-                {
-                    name += $"_{++registeredBoards[name]}";
-                }
-                else
-                {
-                    registeredBoards[name] = 1;
-                }
                                     
-                MidiBoard mb = new MidiBoard(midiInput, midiOutput, name, def);
+                MidiBoard mb = new MidiBoard(midiInput, midiOutput, boardName, def);
 
                 if (!TryExcludeMidiBoard(mb, settingsExcludedBoards))
                 {

@@ -387,10 +387,26 @@ namespace MobiFlight
 
             midiBoardManager.GetMidiBoards().ToList().ForEach(controller =>
             {
+                var variants = midiBoardManager.GetVariantsForInstance(controller.InstanceName);
+                var variantOptions = variants.Count > 1
+                    ? variants
+                        .OrderBy(v => string.IsNullOrEmpty(v.DefinitionId) ? 0 : 1)
+                        .ThenBy(v => v.DisplayName ?? v.DefinitionId ?? string.Empty)
+                        .Select(v => new ControllerVariantOption
+                        {
+                            DefinitionId = v.DefinitionId ?? string.Empty,
+                            DisplayName = string.IsNullOrWhiteSpace(v.DisplayName)
+                                ? (string.IsNullOrWhiteSpace(v.DefinitionId) ? "Standard (Default)" : v.DefinitionId)
+                                : v.DisplayName
+                        }).ToList()
+                    : null;
+
                 connectedControllers.Add(new Controller()
                 {
                     Name = controller.Name,
                     Serial = controller.Serial,
+                    DefinitionId = controller.DefinitionId ?? string.Empty,
+                    DefinitionVariants = variantOptions,
                     Devices = controller.GetAvailableDevices()
                                         .Union(controller.GetAvailableOutputDevices())
                                         .ToList<DeviceReference>()
@@ -1757,7 +1773,7 @@ namespace MobiFlight
             OnConfigHasChanged?.Invoke(sender, null);
         }
 
-        public bool IsStarted()
+        public virtual bool IsStarted()
         {
             return timer.Enabled;
         }
@@ -1789,7 +1805,7 @@ namespace MobiFlight
             Log.Instance.log("Stopped test timer.", LogSeverity.Debug);
         }
 
-        public bool TestModeIsStarted()
+        public virtual bool TestModeIsStarted()
         {
             return testModeTimer.Enabled;
         }

@@ -27,6 +27,10 @@ export type Controller = {
   /** For serial ports without MobiFlight firmware */
   Port?: string
   Serial: string
+  /** Active protocol variant DefinitionId for MIDI controllers */
+  DefinitionId?: string
+  /** Available protocol variants when multiple definitions share the same InstanceName */
+  DefinitionVariants?: { DefinitionId: string; DisplayName: string }[]
   ImageUrl: string | null
   certified: boolean
   /** For MobiFlight controllers */

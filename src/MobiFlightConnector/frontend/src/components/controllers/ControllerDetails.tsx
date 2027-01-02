@@ -8,6 +8,7 @@ import FirmwareActionIcon from "@/components/icons/FirmwareActionIcon"
 import TwoStateIcon from "@/components/icons/TwoStateIcon"
 import ControllerIcon from "@/components/project/ControllerIcon"
 import { Alert } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -16,7 +17,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   canBeDisabled,
@@ -37,6 +40,7 @@ import { useSucceededFirmwareJobs } from "@/lib/hooks/useSucceededFirmwareJobs"
 import messageExchange from "@/lib/messageExchange"
 import { cn } from "@/lib/utils"
 import { useControllerStore } from "@/stores/controllerStore"
+import { useExecutionStateStore } from "@/stores/executionStateStore"
 import { CommandRemoveController } from "@/types/commands"
 import { DeviceReference, OutputDeviceType } from "@/types/controller"
 import { DeviceElementType } from "@/types/deviceElements"
@@ -207,6 +211,7 @@ const ControllerDetails = () => {
   const analogInputMaxValue = getAnalogInputMaxValue(controller.Serial)
 
   const controllerType = getControllerType(controller.Serial)
+  const isRunning = useExecutionStateStore((state) => state.isRunning)
   const { FirmwareJob: job } = controller
   const runningJob = job && !job.Failed ? job : undefined
   const failedJob = job?.Failed ? job : undefined
@@ -236,6 +241,70 @@ const ControllerDetails = () => {
           {
             label: t("ControllerManagement.Details.VidPid"),
             value: `${controller.VendorId} / ${controller.ProductId}`,
+          },
+        ]
+      : []),
+    ...(controller.DefinitionVariants && controller.DefinitionVariants.length > 1
+      ? [
+          {
+            label: t("ControllerManagement.Details.ProtocolVariant"),
+            value: (
+              <div className="flex min-w-0 flex-col gap-2 py-1">
+                <RadioGroup
+                  aria-label={t("ControllerManagement.Details.ProtocolVariant")}
+                  disabled={isRunning || controller.Enabled === false}
+                  value={controller.DefinitionId ?? ""}
+                  onValueChange={(newVariant) => {
+                    messageExchange.publish({
+                      key: "CommandUpdateControllerSettings",
+                      payload: {
+                        Serial: controller.Serial,
+                        Enabled: controller.Enabled ?? true,
+                        DefinitionId: newVariant,
+                      },
+                    })
+                  }}
+                >
+                  {controller.DefinitionVariants.map((variant) => {
+                    const id = `variant-${controller.Serial}-${variant.DefinitionId || "default"}`
+                    return (
+                      <div
+                        key={variant.DefinitionId}
+                        className="flex items-center gap-2"
+                      >
+                        <RadioGroupItem
+                          value={variant.DefinitionId}
+                          id={id}
+                        />
+                        <Label
+                          htmlFor={id}
+                          className="cursor-pointer font-normal leading-snug"
+                        >
+                          {variant.DisplayName}
+                        </Label>
+                      </div>
+                    )
+                  })}
+                </RadioGroup>
+                <p className="text-muted-foreground text-xs leading-snug">
+                  {isRunning
+                    ? t("ControllerManagement.Details.ProtocolVariantRunningHint")
+                    : t("ControllerManagement.Details.ProtocolVariantHint")}
+                </p>
+              </div>
+            ),
+          },
+          {
+            label: t("ControllerManagement.Details.ActiveDefinition"),
+            value: (
+              <Badge variant="secondary" className="w-fit font-normal">
+                {controller.DefinitionVariants.find(
+                  (v) => v.DefinitionId === (controller.DefinitionId ?? ""),
+                )?.DisplayName ||
+                  controller.DefinitionId ||
+                  "Standard (Default)"}
+              </Badge>
+            ),
           },
         ]
       : []),
@@ -447,13 +516,13 @@ const ControllerDetails = () => {
                 controller={controller}
                 className="h-64 w-64 shrink-0 rounded-lg p-2 [&_img]:object-contain"
               />
-              <dl className="grid auto-rows-[minmax(2.25rem,auto)] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-6 text-sm">
+              <dl className="grid min-w-0 flex-1 auto-rows-[minmax(2.25rem,auto)] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-6 text-sm">
                 {metaInfo.map(({ label, value }) => (
                   <Fragment key={label}>
                     <dt className="text-muted-foreground self-start leading-9">
                       {label}
                     </dt>
-                    <dd className="break-all">{value}</dd>
+                    <dd className="min-w-0 break-words">{value}</dd>
                   </Fragment>
                 ))}
               </dl>

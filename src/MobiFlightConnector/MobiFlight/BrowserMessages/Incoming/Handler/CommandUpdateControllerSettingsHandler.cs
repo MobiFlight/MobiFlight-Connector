@@ -27,14 +27,27 @@ namespace MobiFlight.BrowserMessages.Incoming.Handler
                 return;
             }
 
+            if (message.DefinitionId != null && (execManager.IsStarted() || execManager.TestModeIsStarted()))
+            {
+                Log.Instance.log($"Cannot change protocol variant on {message.Serial} while MobiFlight is running.", LogSeverity.Warn);
+                return;
+            }
+
             if (!execManager.ControllerSettings.SetEnabled(message.Serial, message.Enabled))
             {
                 Log.Instance.log($"Cannot update settings of unknown controller {message.Serial}.", LogSeverity.Warn);
                 return;
             }
 
+            if (message.DefinitionId != null && !execManager.ControllerSettings.SetDefinitionId(message.Serial, message.DefinitionId))
+            {
+                Log.Instance.log($"Cannot update protocol variant of unknown controller {message.Serial}.", LogSeverity.Warn);
+                return;
+            }
+
             Properties.Settings.Default.Save();
-            Log.Instance.log($"Controller {message.Serial} {(message.Enabled ? "enabled" : "disabled")}.", LogSeverity.Info);
+            Log.Instance.log($"Controller {message.Serial} {(message.Enabled ? "enabled" : "disabled")}" +
+                (message.DefinitionId != null ? $" (variant: '{message.DefinitionId}')" : "") + ".", LogSeverity.Info);
 
             try
             {

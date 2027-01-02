@@ -55,6 +55,9 @@ namespace MobiFlight
             get { return SerialPrefix + this.serial; }
         }
 
+        public string DefinitionId => Definition?.DefinitionId;
+        public string InstanceName => Definition?.InstanceName ?? this.name;
+
         public bool HasMidiOutput
         {
             get { return this.MidiOutput != null; }
@@ -462,15 +465,17 @@ namespace MobiFlight
 
         public void Shutdown()
         {
+            IsDisconnected = true;
             try
             {
-                if (this.MidiOutput.IsOpen)
+                if (this.MidiOutput != null && this.MidiOutput.IsOpen)
                 {
                     MidiOutput.Close();
                 }
-                if (this.MidiInput.IsOpen)
+                if (this.MidiInput != null && this.MidiInput.IsOpen)
                 {
                     MidiInput.Input -= MidiBoard_Input;
+                    MidiInput.Stop();
                     MidiInput.Close();
                 }
             }

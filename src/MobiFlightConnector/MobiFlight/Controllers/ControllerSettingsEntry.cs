@@ -18,5 +18,11 @@ namespace MobiFlight.Controllers
         /// </summary>
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string Port { get; set; }
+
+        /// <summary>
+        /// Optional protocol/variant definition identifier selected for this controller (e.g. Standard vs Mackie Control).
+        /// </summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string DefinitionId { get; set; }
     }
 }

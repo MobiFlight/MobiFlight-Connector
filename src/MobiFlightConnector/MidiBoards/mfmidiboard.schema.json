@@ -15,6 +15,18 @@
       "type": "string",
       "description": "Instance name for the device. Required. This is used to match the definition with a connected device."
     },
+    "DefinitionId": {
+      "$id": "#root/DefinitionId",
+      "title": "DefinitionId",
+      "type": "string",
+      "description": "Optional unique identifier for protocol variants sharing the same InstanceName."
+    },
+    "DisplayName": {
+      "$id": "#root/DisplayName",
+      "title": "DisplayName",
+      "type": "string",
+      "description": "Optional human-friendly variant display name."
+    },
     "DifferingOutputName": {
       "$id": "#root/DifferingOutputName",
       "title": "DifferingOutputName",
